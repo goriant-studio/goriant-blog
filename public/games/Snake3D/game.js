@@ -200,6 +200,7 @@ function step() {
       bestScore = score;
       bestEl.textContent = bestScore.toString();
       localStorage.setItem('snake3d_best', bestScore.toString());
+      window.GoriantCloud?.save('Snake3D', { best: bestScore }).catch(() => {});
     }
     placeFood();
   } else {
@@ -434,3 +435,15 @@ renderer.setAnimationLoop(() => {
 
 // ---- Init ----
 bestEl.textContent = bestScore.toString();
+
+// Cloud save: when signed in on goriant.com, keep the higher of local vs cloud best score.
+window.GoriantCloud?.load('Snake3D').then((cloud) => {
+  const cloudBest = Number(cloud?.best) || 0;
+  if (cloudBest > bestScore) {
+    bestScore = cloudBest;
+    bestEl.textContent = bestScore.toString();
+    localStorage.setItem('snake3d_best', bestScore.toString());
+  } else if (bestScore > cloudBest) {
+    window.GoriantCloud.save('Snake3D', { best: bestScore }).catch(() => {});
+  }
+}).catch(() => {});

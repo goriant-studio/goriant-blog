@@ -1,0 +1,175 @@
+---
+// Sign-in button + dialog in the header. Talks to api.goriant.com via /js/goriant-cloud.js.
+interface Props {
+  t: {
+    signIn: string; signUp: string; signOut: string; email: string; password: string; name: string;
+    noAccount: string; haveAccount: string; continueWith: string; or: string; cloudSave: string; error: string;
+  };
+}
+const { t } = Astro.props;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<div class="auth-menu relative" data-i18n={JSON.stringify(t)}>
+  <!-- signed out -->
+  <button
+    type="button"
+    data-auth-open
+    class="hidden rounded-full bg-primary-pink/90 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-pink"
+  >
+    {t.signIn}
+  </button>
+
+  <!-- signed in -->
+  <details data-auth-user class="group relative hidden">
+    <summary
+      class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-white/15
+             bg-white/5 px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white"
+    >
+      <span data-auth-avatar class="grid h-6 w-6 place-items-center overflow-hidden rounded-full bg-primary-pink text-xs font-bold text-white"></span>
+      <span data-auth-name class="hidden max-w-[10rem] truncate sm:inline"></span>
+    </summary>
+    <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0f172a] shadow-lg">
+      <p data-auth-email class="truncate border-b border-white/10 px-4 py-2 text-xs text-white/50"></p>
+      <button type="button" data-auth-signout class="block w-full px-4 py-2 text-left text-sm text-white/80 hover:bg-white/10">
+        {t.signOut}
+      </button>
+    </div>
+  </details>
+
+  <dialog
+    data-auth-dialog
+    class="m-auto w-[min(92vw,24rem)] rounded-2xl border border-white/10 bg-[#0f172a] p-0 text-white backdrop:bg-black/60"
+  >
+    <form data-auth-form class="flex flex-col gap-3 p-6">
+      <div class="flex items-center justify-between">
+        <h3 data-auth-title class="text-xl font-bold">{t.signIn}</h3>
+        <button type="button" data-auth-close class="text-2xl leading-none text-white/50 hover:text-white" aria-label="Close">×</button>
+      </div>
+      <p class="text-sm text-white/60">{t.cloudSave}</p>
+
+      <div data-auth-providers class="hidden flex-col gap-2"></div>
+      <div data-auth-divider class="hidden items-center gap-3 text-xs uppercase text-white/40">
+        <span class="h-px flex-1 bg-white/10"></span>{t.or}<span class="h-px flex-1 bg-white/10"></span>
+      </div>
+
+      <input data-auth-name-input name="name" type="text" autocomplete="nickname" placeholder={t.name}
+        class="hidden rounded-lg border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-primary-pink" />
+      <input name="email" type="email" required autocomplete="email" placeholder={t.email}
+        class="rounded-lg border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-primary-pink" />
+      <input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder={t.password}
+        class="rounded-lg border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-primary-pink" />
+
+      <p data-auth-error class="hidden text-sm text-red-400"></p>
+
+      <button type="submit" data-auth-submit
+        class="rounded-lg bg-primary-pink px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50">
+        {t.signIn}
+      </button>
+      <button type="button" data-auth-toggle class="text-sm text-white/60 hover:text-white">{t.noAccount}</button>
+    </form>
+  </dialog>
+</div>
+
+<script>
+  type Cloud = {
+    getUser(): Promise<any>;
+    getConfig(): Promise<{ providers: string[] }>;
+    signIn(e: string, p: string): Promise<any>;
+    signUp(e: string, p: string, n?: string): Promise<any>;
+    signInWithProvider(p: string): Promise<void>;
+    signOut(): Promise<null>;
+    onAuthChange(fn: (u: any) => void): void;
+  };
+
+  const PROVIDER_LABEL: Record<string, string> = { github: 'GitHub', google: 'Google', discord: 'Discord' };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.auth-menu')) {
+    const cloud = (window as any).GoriantCloud as Cloud | undefined;
+    if (!cloud) continue;
+    const t = JSON.parse(root.dataset.i18n!);
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+
+    const openBtn = $('[data-auth-open]');
+    const userBox = $<HTMLDetailsElement>('[data-auth-user]');
+    const dialog = $<HTMLDialogElement>('[data-auth-dialog]');
+    const form = $<HTMLFormElement>('[data-auth-form]');
+    const errorEl = $('[data-auth-error]');
+    const submit = $<HTMLButtonElement>('[data-auth-submit]');
+    const nameInput = $<HTMLInputElement>('[data-auth-name-input]');
+    let mode: 'signIn' | 'signUp' = 'signIn';
+
+    const render = (user: any) => {
+      openBtn.classList.toggle('hidden', !!user);
+      userBox.classList.toggle('hidden', !user);
+      if (!user) return;
+      const label = user.name || user.email;
+      $('[data-auth-name]').textContent = label;
+      $('[data-auth-email]').textContent = user.email;
+      const avatar = $('[data-auth-avatar]');
+      if (user.image) {
+        const img = document.createElement('img');
+        img.src = user.image;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        avatar.replaceChildren(img);
+      } else {
+        avatar.textContent = label.charAt(0).toUpperCase();
+      }
+    };
+
+    const setMode = (m: typeof mode) => {
+      mode = m;
+      $('[data-auth-title]').textContent = t[m];
+      submit.textContent = t[m];
+      $('[data-auth-toggle]').textContent = m === 'signIn' ? t.noAccount : t.haveAccount;
+      nameInput.classList.toggle('hidden', m === 'signIn');
+      form.password.autocomplete = m === 'signIn' ? 'current-password' : 'new-password';
+      errorEl.classList.add('hidden');
+    };
+
+    cloud.onAuthChange(render);
+    cloud.getUser().then(render);
+
+    // Social buttons only for providers configured on the server.
+    cloud.getConfig().then(({ providers }) => {
+      if (!providers?.length) return;
+      const box = $('[data-auth-providers]');
+      for (const p of providers) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm hover:bg-white/10';
+        b.textContent = `${t.continueWith} ${PROVIDER_LABEL[p] ?? p}`;
+        b.onclick = () => cloud.signInWithProvider(p);
+        box.append(b);
+      }
+      box.classList.replace('hidden', 'flex');
+      $('[data-auth-divider]').classList.replace('hidden', 'flex');
+    }).catch(() => {});
+
+    openBtn.onclick = () => { setMode('signIn'); dialog.showModal(); };
+    $('[data-auth-close]').onclick = () => dialog.close();
+    $('[data-auth-toggle]').onclick = () => setMode(mode === 'signIn' ? 'signUp' : 'signIn');
+    $('[data-auth-signout]').onclick = () => { userBox.open = false; cloud.signOut(); };
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      submit.disabled = true;
+      errorEl.classList.add('hidden');
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      try {
+        if (mode === 'signIn') await cloud.signIn(email, password);
+        else await cloud.signUp(email, password, nameInput.value.trim() || undefined);
+        form.reset();
+        dialog.close();
+      } catch (err: any) {
+        errorEl.textContent = err?.message || t.error;
+        errorEl.classList.remove('hidden');
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+</script>

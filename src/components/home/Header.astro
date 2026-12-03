@@ -1,6 +1,7 @@
 ---
 import vi from "../../i18n/vi";
 import en from "../../i18n/en";
+import AuthMenu from "./AuthMenu.astro";
 
 const pathname = Astro.url.pathname;
 const lang = pathname.startsWith("/en") ? "en" : "vi";
@@ -65,8 +66,9 @@ const switchTo = (target: "vi" | "en") => `/${target}${rawPath}`;
         </li>
       </ul>
 
-      {/* RIGHT: Language switch */}
-      <div class="flex-1 flex justify-end relative">
+      {/* RIGHT: Account + language switch */}
+      <div class="flex-1 flex justify-end items-center gap-3 relative">
+        <AuthMenu t={t.auth} />
         <details class="group relative">
           <summary
             class="flex items-center gap-2 cursor-pointer

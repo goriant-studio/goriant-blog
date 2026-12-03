@@ -1,0 +1,24 @@
+# goriant.com auth + game saves API (Node, 127.0.0.1:8795) — fronted by nginx api.goriant.com
+[Unit]
+Description=Goriant API (auth + game saves)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=goriantapi
+Group=goriantapi
+WorkingDirectory=/opt/goriant-api
+EnvironmentFile=/etc/goriant-api.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8795
+ExecStart=/usr/bin/env node src/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

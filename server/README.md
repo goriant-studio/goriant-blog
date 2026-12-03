@@ -1,0 +1,45 @@
+# goriant-api
+
+Login + game cloud saves for goriant.com. Hono + Better Auth + Postgres, running on **star**.
+
+```
+browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 api.goriant.com
+  → systemd goriant-api (127.0.0.1:8795) → Postgres 18 db "goriant" (role goriant_api)
+```
+
+## Endpoints
+
+| Method | Path | |
+|---|---|---|
+| `*` | `/api/auth/*` | Better Auth (sign-up/sign-in email, social, sign-out, get-session) |
+| GET | `/api/config` | enabled social providers |
+| GET | `/api/saves` | list current user's saves |
+| GET/PUT/DELETE | `/api/saves/:gameId` | one save; PUT body `{"data": <json>}`, max 256KB |
+| GET | `/health` | |
+
+Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
+
+## On the server
+
+- Code: `/opt/goriant-api` (user `goriantapi`)
+- Secrets: `/etc/goriant-api.env` (DATABASE_URL, BETTER_AUTH_SECRET, OAuth keys) — not in git
+- Logs: `journalctl -u goriant-api -f`
+
+## Deploy
+
+```sh
+bash server/deploy/deploy.sh   # uploads, npm ci, migrate, installs systemd + nginx conf, restarts
+```
+
+## Enable GitHub / Google login
+
+1. GitHub: Settings → Developer settings → OAuth Apps → callback `https://api.goriant.com/api/auth/callback/github`
+2. Google: Cloud Console → Credentials → OAuth client (Web) → redirect `https://api.goriant.com/api/auth/callback/google`
+3. Put `GITHUB_CLIENT_ID/SECRET`, `GOOGLE_CLIENT_ID/SECRET` in `/etc/goriant-api.env`, then `systemctl restart goriant-api`.
+   The buttons appear automatically.
+
+## Local dev
+
+The production API only accepts `https://*.goriant.com` origins. To work on the site locally, run the API locally
+(`server/.env` with a local DATABASE_URL, `BETTER_AUTH_URL=http://localhost:8795`, no COOKIE_DOMAIN), `npm run migrate && npm run dev`,
+and set `window.GORIANT_API_URL = 'http://localhost:8795'` before `goriant-cloud.js` loads.
