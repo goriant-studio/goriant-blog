@@ -1,4 +1,6 @@
 ---
+import Comments from "../../../../components/Comments.astro";
+import vi from "../../../../i18n/vi";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
 ---
 
@@ -76,5 +78,6 @@ import BaseLayout from "../../../../layouts/BaseLayout.astro";
         </div>
       </div>
     </section>
+    <Comments lang="vi" target="game:neon-survivor" t={vi.comments} />
   </main>
 </BaseLayout>

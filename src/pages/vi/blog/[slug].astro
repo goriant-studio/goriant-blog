@@ -2,6 +2,8 @@
 import DevlogLayout from "../../../layouts/DevlogLayout.astro";
 import { getCollection, getEntry, render } from "astro:content";
 import Image from "astro/components/Image.astro";
+import Comments from "../../../components/Comments.astro";
+import vi from "../../../i18n/vi";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog-vi");
@@ -66,4 +68,6 @@ const cover = post.data.heroImage;
   <article class="mt-10">
     <Content />
   </article>
+
+  <Comments lang="vi" target={`blog-vi/${currentSlug}`} t={vi.comments} />
 </DevlogLayout>

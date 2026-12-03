@@ -1,4 +1,6 @@
 ---
+import Comments from "../../../../components/Comments.astro";
+import vi from "../../../../i18n/vi";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
 ---
 
@@ -59,5 +61,6 @@ import BaseLayout from "../../../../layouts/BaseLayout.astro";
         />
       </div>
     </section>
+    <Comments lang="vi" target="game:hearth" t={vi.comments} />
   </main>
 </BaseLayout>

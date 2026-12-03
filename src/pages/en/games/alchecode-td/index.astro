@@ -1,4 +1,6 @@
 ---
+import Comments from "../../../../components/Comments.astro";
+import en from "../../../../i18n/en";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
 ---
 
@@ -77,5 +79,6 @@ import BaseLayout from "../../../../layouts/BaseLayout.astro";
         </div>
       </div>
     </section>
+    <Comments lang="en" target="game:alchecode-td" t={en.comments} />
   </main>
 </BaseLayout>

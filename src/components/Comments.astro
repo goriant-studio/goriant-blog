@@ -1,0 +1,380 @@
+---
+// Comments under a devlog post. Client-side only; talks to api.goriant.com via /js/goriant-cloud.js.
+// Comment text is always rendered with textContent (never innerHTML).
+interface Props {
+  lang: "en" | "vi";
+  /** Comment thread key, e.g. "blog-en/maze-escape-devlog-07-fog-of-war". */
+  target: string;
+  t: Record<string, string>;
+}
+const { lang, target, t } = Astro.props;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<section
+  class="comments mt-16 border-t border-white/10 pt-10"
+  data-target={target}
+  data-lang={lang}
+  data-i18n={JSON.stringify(t)}
+>
+  <h2 class="text-xl font-semibold text-white">{t.title}</h2>
+  <div data-composer class="mt-4"></div>
+  <div data-list></div>
+  <p data-status class="hidden mt-4 text-sm text-red-400"></p>
+  <button type="button" data-more class="hidden mt-6 text-sm text-amber-300 hover:text-amber-200 transition">
+    {t.loadMore}
+  </button>
+</section>
+
+<script>
+  type Author = { name: string; image: string | null };
+  type Comment = {
+    id: string;
+    body: string;
+    created_at: string;
+    edited_at: string | null;
+    reply_count: number;
+    me: boolean;
+    author: Author;
+  };
+  type ApiError = Error & { status?: number };
+
+  const G = () => (window as any).GoriantCloud;
+
+  async function api(method: string, path: string, body?: unknown): Promise<any> {
+    const res = await fetch(G().apiUrl + path, {
+      method,
+      credentials: "include",
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err: ApiError = new Error(json?.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return json;
+  }
+
+  // Small DOM builder: string children become text nodes, so user content is never parsed as HTML.
+  function node(tag: string, props: Record<string, any> = {}, ...kids: any[]): HTMLElement {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "onclick") el.addEventListener("click", v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+    return el;
+  }
+
+  const BTN_LINK = "hover:text-white transition disabled:opacity-40";
+  const INPUT =
+    "w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-amber-400/50";
+
+  function initComments(root: HTMLElement) {
+    const target = root.dataset.target!;
+    const lang = root.dataset.lang!;
+    const T: Record<string, string> = JSON.parse(root.dataset.i18n || "{}");
+    const composerBox = root.querySelector<HTMLElement>("[data-composer]")!;
+    const listEl = root.querySelector<HTMLElement>("[data-list]")!;
+    const statusEl = root.querySelector<HTMLElement>("[data-status]")!;
+    const moreBtn = root.querySelector<HTMLButtonElement>("[data-more]")!;
+
+    let user: any = null;
+    let cursor: string | null = null;
+    let loading = false;
+
+    const errMsg = (e: ApiError) =>
+      e.status === 429 ? T.tooFast : e.status === 401 ? T.signInToComment : T.error;
+
+    const fmtDate = (iso: string) =>
+      new Date(iso).toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeStyle: "short" });
+
+    const metaText = (c: Comment) => fmtDate(c.created_at) + (c.edited_at ? ` · ${T.edited}` : "");
+
+    function avatar(a: Author) {
+      if (a.image)
+        return node("img", {
+          src: a.image,
+          alt: "",
+          referrerpolicy: "no-referrer",
+          loading: "lazy",
+          class: "h-8 w-8 shrink-0 rounded-full object-cover",
+        });
+      return node(
+        "span",
+        { class: "grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-pink text-xs font-bold text-white" },
+        (a.name || "?").charAt(0).toUpperCase(),
+      );
+    }
+
+    // Textarea + submit button. onSubmit receives the trimmed body and may throw an ApiError.
+    function composer(placeholder: string, onSubmit: (body: string) => Promise<void>, onCancel?: () => void) {
+      const ta = node("textarea", { rows: 3, maxlength: 2000, placeholder, class: INPUT }) as HTMLTextAreaElement;
+      const err = node("p", { class: "hidden text-xs text-red-400" });
+      const submit = node(
+        "button",
+        { type: "submit", class: "rounded-full bg-amber-400 px-4 py-1.5 text-sm font-semibold text-black hover:bg-amber-300 disabled:opacity-50" },
+        T.post,
+      ) as HTMLButtonElement;
+      const cancel = onCancel
+        ? node("button", { type: "button", class: `text-sm text-white/60 ${BTN_LINK}`, onclick: onCancel }, T.cancel)
+        : null;
+      const form = node("form", { class: "flex flex-col gap-2" }, ta, err, node("div", { class: "flex justify-end gap-3" }, cancel, submit));
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const body = ta.value.trim();
+        if (!body) return;
+        submit.disabled = true;
+        err.classList.add("hidden");
+        try {
+          await onSubmit(body);
+          ta.value = "";
+          onCancel?.();
+        } catch (x) {
+          err.textContent = errMsg(x as ApiError);
+          err.classList.remove("hidden");
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      return form;
+    }
+
+    function commentEl(c: Comment, isReply: boolean): HTMLElement {
+      const meta = node("p", { class: "text-xs text-white/40" }, metaText(c));
+      const bodyEl = node("p", { class: "mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/80" }, c.body);
+      const actions = node("div", { class: "mt-2 flex flex-wrap gap-4 text-xs text-white/50" });
+      const extra = node("div", {});
+      const wrap = node(
+        "article",
+        { class: isReply ? "ml-6 mt-4 border-l border-white/10 pl-4" : "border-t border-white/10 py-6" },
+        node(
+          "div",
+          { class: "flex items-center gap-3" },
+          avatar(c.author),
+          node(
+            "div",
+            {},
+            node(
+              "p",
+              { class: "text-sm font-medium text-white" },
+              c.author.name,
+              c.me ? node("span", { class: "ml-2 text-xs text-amber-300" }, T.you) : null,
+            ),
+            meta,
+          ),
+        ),
+        bodyEl,
+        actions,
+        extra,
+      );
+
+      // --- replies (top-level only) ---
+      if (!isReply) {
+        const repliesBox = node("div", {});
+        let loaded = false;
+        let open = false;
+        let count = c.reply_count;
+        const toggleBtn = node("button", { type: "button", class: BTN_LINK });
+        const setLabel = () => {
+          toggleBtn.textContent = open ? T.hideReplies : `${count} ${T.replies}`;
+          toggleBtn.classList.toggle("hidden", count === 0);
+        };
+        const loadReplies = async () => {
+          const { replies } = await api("GET", `/api/comments/${c.id}/replies`);
+          repliesBox.replaceChildren(...replies.map((r: Comment) => commentEl(r, true)));
+          loaded = true;
+        };
+        toggleBtn.addEventListener("click", async () => {
+          if (count === 0 && !open) return;
+          open = !open;
+          if (open && !loaded) {
+            toggleBtn.disabled = true;
+            try {
+              await loadReplies();
+            } catch {
+              open = false;
+            } finally {
+              toggleBtn.disabled = false;
+            }
+          }
+          repliesBox.classList.toggle("hidden", !open);
+          setLabel();
+        });
+        repliesBox.classList.add("hidden");
+        setLabel();
+        actions.append(toggleBtn);
+
+        // Reply composer, opened from the Reply link.
+        const replyBox = node("div", { class: "mt-4" });
+        if (user) {
+          const replyLink = node(
+            "button",
+            {
+              type: "button",
+              class: BTN_LINK,
+              onclick: () => {
+                if (replyBox.childElementCount) return replyBox.replaceChildren();
+                replyBox.append(
+                  composer(
+                    T.replyPlaceholder,
+                    async (body) => {
+                      const r: Comment = await api("POST", "/api/comments", { target, body, parent_id: c.id });
+                      count += 1;
+                      if (!loaded) await loadReplies();
+                      else repliesBox.append(commentEl(r, true));
+                      open = true;
+                      repliesBox.classList.remove("hidden");
+                      setLabel();
+                    },
+                    () => replyBox.replaceChildren(),
+                  ),
+                );
+              },
+            },
+            T.reply,
+          );
+          actions.append(replyLink);
+        }
+        extra.append(repliesBox, replyBox);
+      }
+
+      // --- owner / report actions (appended after Reply and the replies toggle) ---
+      if (c.me) {
+        const editBtn = node("button", { type: "button", class: BTN_LINK, onclick: () => startEdit() }, T.edit);
+        const delBtn = node("button", { type: "button", class: BTN_LINK, onclick: async () => {
+          if (!confirm(T.confirmDelete)) return;
+          try {
+            await api("DELETE", `/api/comments/${c.id}`);
+            wrap.remove();
+          } catch (x) {
+            statusEl.textContent = errMsg(x as ApiError);
+            statusEl.classList.remove("hidden");
+          }
+        } }, T.delete);
+        actions.append(editBtn, delBtn);
+      } else if (user) {
+        const reportBtn = node("button", { type: "button", class: BTN_LINK, onclick: async () => {
+          reportBtn.disabled = true;
+          try {
+            await api("POST", `/api/comments/${c.id}/report`, {});
+            reportBtn.textContent = T.reported;
+          } catch (x) {
+            reportBtn.disabled = false;
+            statusEl.textContent = errMsg(x as ApiError);
+            statusEl.classList.remove("hidden");
+          }
+        } }, T.report);
+        actions.append(reportBtn);
+      }
+
+      function startEdit() {
+        const ta = node("textarea", { rows: 3, maxlength: 2000, class: INPUT }, c.body) as HTMLTextAreaElement;
+        const err = node("p", { class: "hidden text-xs text-red-400" });
+        const save = node("button", { type: "button", class: "rounded-full bg-amber-400 px-4 py-1.5 text-sm font-semibold text-black hover:bg-amber-300" }, T.save);
+        const cancel = node("button", { type: "button", class: `text-sm text-white/60 ${BTN_LINK}` }, T.cancel);
+        const editor = node("div", { class: "mt-2 flex flex-col gap-2" }, ta, err, node("div", { class: "flex justify-end gap-3" }, cancel, save));
+        bodyEl.replaceWith(editor);
+        cancel.addEventListener("click", () => editor.replaceWith(bodyEl));
+        save.addEventListener("click", async () => {
+          const body = ta.value.trim();
+          if (!body) return;
+          (save as HTMLButtonElement).disabled = true;
+          try {
+            const updated: Comment = await api("PATCH", `/api/comments/${c.id}`, { body });
+            c.body = updated.body;
+            c.edited_at = updated.edited_at;
+            bodyEl.textContent = updated.body;
+            meta.textContent = metaText(c);
+            editor.replaceWith(bodyEl);
+          } catch (x) {
+            err.textContent = errMsg(x as ApiError);
+            err.classList.remove("hidden");
+            (save as HTMLButtonElement).disabled = false;
+          }
+        });
+      }
+
+      return wrap;
+    }
+
+    function renderComposer() {
+      composerBox.replaceChildren();
+      if (user) {
+        composerBox.append(
+          composer(T.placeholder, async (body) => {
+            const c: Comment = await api("POST", "/api/comments", { target, body });
+            listEl.querySelector("[data-empty]")?.remove();
+            listEl.prepend(commentEl(c, false));
+          }),
+        );
+        return;
+      }
+      const providersBox = node("div", { class: "mt-3 flex flex-wrap gap-2" });
+      const box = node("div", { class: "rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-white/60" }, T.signInToComment, providersBox);
+      composerBox.append(box);
+      G()
+        .getConfig()
+        .then((cfg: { providers: string[] }) => {
+          for (const p of cfg.providers) {
+            const name = p.charAt(0).toUpperCase() + p.slice(1);
+            providersBox.append(
+              node(
+                "button",
+                {
+                  type: "button",
+                  class: "rounded-full border border-white/20 px-4 py-1.5 text-xs text-white hover:bg-white/10 transition",
+                  onclick: () => G().signInWithProvider(p, location.href).catch(() => {}),
+                },
+                `${T.signInWith} ${name}`,
+              ),
+            );
+          }
+        })
+        .catch(() => {});
+    }
+
+    async function loadPage() {
+      if (loading) return;
+      loading = true;
+      moreBtn.disabled = true;
+      try {
+        const q = new URLSearchParams({ target, limit: "20" });
+        if (cursor) q.set("cursor", cursor);
+        const data = await api("GET", `/api/comments?${q}`);
+        if (!cursor && data.comments.length === 0) {
+          listEl.append(node("p", { "data-empty": "", class: "py-8 text-center text-sm text-white/50" }, T.empty));
+        }
+        listEl.append(...data.comments.map((c: Comment) => commentEl(c, false)));
+        cursor = data.next_cursor;
+        moreBtn.classList.toggle("hidden", !cursor);
+      } catch (x) {
+        statusEl.textContent = errMsg(x as ApiError);
+        statusEl.classList.remove("hidden");
+      } finally {
+        loading = false;
+        moreBtn.disabled = false;
+      }
+    }
+
+    moreBtn.addEventListener("click", loadPage);
+
+    (async () => {
+      if (!G()) {
+        statusEl.textContent = T.error;
+        statusEl.classList.remove("hidden");
+        return;
+      }
+      user = await G().getUser();
+      renderComposer();
+      await loadPage();
+    })();
+  }
+
+  document.querySelectorAll<HTMLElement>("section.comments").forEach(initComments);
+</script>

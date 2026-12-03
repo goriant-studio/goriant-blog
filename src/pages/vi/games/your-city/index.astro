@@ -1,4 +1,6 @@
 ---
+import Comments from "../../../../components/Comments.astro";
+import vi from "../../../../i18n/vi";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
 ---
 
@@ -49,5 +51,6 @@ import BaseLayout from "../../../../layouts/BaseLayout.astro";
         ></iframe>
       </div>
     </section>
+    <Comments lang="vi" target="game:your-city" t={vi.comments} />
   </main>
 </BaseLayout>

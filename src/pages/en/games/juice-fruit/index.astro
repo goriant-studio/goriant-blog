@@ -1,4 +1,6 @@
 ---
+import Comments from "../../../../components/Comments.astro";
+import en from "../../../../i18n/en";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
 ---
 
@@ -57,6 +59,7 @@ import BaseLayout from "../../../../layouts/BaseLayout.astro";
         />
       </div>
     </section>
+    <Comments lang="en" target="game:juice-fruit" t={en.comments} />
   </main>
 </BaseLayout>
 
