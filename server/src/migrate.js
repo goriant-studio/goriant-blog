@@ -44,4 +44,30 @@ await pool.query(`
 `);
 console.log('game_scores: ok');
 
+// Comments: top-level (parent_id null) or one-level replies; reports auto-hide via the API.
+await pool.query(`
+  create table if not exists comments (
+    id         uuid        primary key default gen_random_uuid(),
+    target     text        not null check (char_length(target) between 1 and 200),
+    user_id    text        not null references "user"(id) on delete cascade,
+    parent_id  uuid        references comments(id) on delete cascade,
+    body       text        not null check (char_length(body) between 1 and 2000),
+    status     text        not null default 'visible' check (status in ('visible', 'hidden')),
+    created_at timestamptz not null default now(),
+    edited_at  timestamptz
+  );
+  create index if not exists comments_target_idx on comments (target, created_at desc, id desc) where parent_id is null;
+  create index if not exists comments_parent_idx on comments (parent_id, created_at, id);
+  create index if not exists comments_user_recent_idx on comments (user_id, created_at);
+
+  create table if not exists comment_reports (
+    comment_id uuid        not null references comments(id) on delete cascade,
+    user_id    text        not null references "user"(id) on delete cascade,
+    reason     text,
+    created_at timestamptz not null default now(),
+    primary key (comment_id, user_id)
+  );
+`);
+console.log('comments: ok');
+
 await pool.end();

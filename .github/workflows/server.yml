@@ -85,6 +85,22 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -X PUT -d '{"score":-1}' "$B/api/scores/Snake3D")" = 400
           curl -fsS "$B/api/leaderboard" | tee /dev/stderr | grep -q '"score":42'
           curl -fsS -b jar "$B/api/leaderboard/Snake3D" | grep -q '"me":true'
+          # comments: auth, create, read, escape-safe body, reply, edit, validation, delete
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"target":"blog/ci-post","body":"x"}' "$B/api/comments")" = 401
+          curl -fsS "$B/api/comments?target=blog/ci-post" | grep -q '"comments":\[\]'
+          C=$(curl -fsS -b jar -H "$O" -H "$J" -d '{"target":"blog/ci-post","body":"hello <b>x</b>"}' "$B/api/comments")
+          PARENT=$(echo "$C" | jq -r .id)
+          echo "$C" | jq -e '.me == true and .author.name == "CI" and .body == "hello <b>x</b>"' > /dev/null
+          curl -fsS "$B/api/comments?target=blog/ci-post" | jq -e '.comments[0].id == "'"$PARENT"'"' > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -d '{"target":"blog/ci-post","body":"   "}' "$B/api/comments")" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -d '{"target":"other","body":"r","parent_id":"'"$PARENT"'"}' "$B/api/comments")" = 400
+          curl -fsS -b jar -H "$O" -H "$J" -d '{"target":"blog/ci-post","body":"reply","parent_id":"'"$PARENT"'"}' "$B/api/comments" > /dev/null
+          curl -fsS "$B/api/comments/$PARENT/replies" | jq -e '.replies | length == 1' > /dev/null
+          curl -fsS -b jar -H "$O" -H "$J" -X PATCH -d '{"body":"edited"}' "$B/api/comments/$PARENT" | jq -e '.edited_at != null and .body == "edited"' > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PATCH -H "$J" -d '{"body":"hack"}' "$B/api/comments/$PARENT")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" "$B/api/admin/comments/reported")" = 403
+          curl -fsS -b jar -H "$O" -X DELETE "$B/api/comments/$PARENT" > /dev/null
+          test "$(curl -s "$B/api/comments?target=blog/ci-post" | jq '.comments | length')" = 0
           echo "smoke test passed"
 
       - name: Server log

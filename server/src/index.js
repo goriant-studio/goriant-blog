@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { auth, enabledProviders, isAllowedOrigin } from './auth.js';
 import { pool } from './db.js';
+import { comments, adminComments } from './comments.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -16,7 +17,7 @@ app.use(
     origin: (origin) => (isAllowedOrigin(origin) ? origin : null),
     credentials: true,
     allowHeaders: ['Content-Type'],
-    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     maxAge: 86400,
   }),
 );
@@ -187,6 +188,10 @@ app.get('/api/leaderboard/:gameId', async (c) => {
   const uid = await viewerId(c);
   return c.json({ game_id: gameId, top: rows.map((r, i) => publicEntry(r, i, uid)) });
 });
+
+// ---- comments ----
+app.route('/api/comments', comments);
+app.route('/api/admin/comments', adminComments);
 
 app.onError((err, c) => {
   console.error(err);

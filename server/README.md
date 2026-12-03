@@ -18,7 +18,18 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | PUT | `/api/scores/:gameId` | submit score `{"score": <int>}` (signed in); keeps the player's best |
 | GET | `/api/leaderboard` | public; top 5 (`?limit=`, max 50) for every game with scores |
 | GET | `/api/leaderboard/:gameId` | public; top 10 (`?limit=`, max 50) for one game |
+| GET | `/api/comments?target=&limit=&cursor=` | public; top-level comments, newest first (max 50), returns `next_cursor` |
+| GET | `/api/comments/:id/replies` | public; replies to one comment, oldest first (max 100) |
+| POST | `/api/comments` | signed in; `{target, body, parent_id?}`; body 1–2000 chars plain text; 5 comments / 30s per user |
+| PATCH | `/api/comments/:id` | signed in, owner only; `{body}`; sets `edited_at` |
+| DELETE | `/api/comments/:id` | owner, or admin; removes the comment and its replies |
+| POST | `/api/comments/:id/report` | signed in; `{reason?}`; 3 distinct reports auto-hide the comment |
+| GET | `/api/admin/comments/reported` | admin; most-reported comments (incl. hidden) |
+| PATCH | `/api/admin/comments/:id` | admin; `{status: "visible" \| "hidden"}` |
 | GET | `/health` | |
+
+Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-3` (`[A-Za-z0-9_:./-]`, max 200).
+Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git).
 
 Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
 
