@@ -6,8 +6,10 @@ interface Props {
     label: string; title: string; subtitle: string; loading: string; empty: string; error: string;
     players: string; play: string; you: string; signInHint: string;
   };
+  /** Sidebar variant: no page section wrapper, tighter spacing. */
+  compact?: boolean;
 }
-const { lang, t } = Astro.props;
+const { lang, t, compact = false } = Astro.props;
 
 // gameId (as sent to /api/scores) → display name + game page slug.
 const games: Record<string, { name: string; slug: string }> = {
@@ -20,20 +22,23 @@ const games: Record<string, { name: string; slug: string }> = {
 
 <script is:inline src="/js/goriant-cloud.js"></script>
 
-<section class="relative pb-20">
+<section class:list={["relative", !compact && "pb-20"]}>
   <div
-    class="leaderboard mx-auto max-w-6xl px-6"
+    class:list={["leaderboard", !compact && "mx-auto max-w-6xl px-6"]}
     data-i18n={JSON.stringify(t)}
     data-games={JSON.stringify(games)}
     data-lang={lang}
+    data-compact={compact ? "1" : undefined}
   >
     <p class="text-sm font-medium text-amber-300">🏆 {t.label}</p>
-    <h2 class="mt-2 text-2xl font-semibold text-white">{t.title}</h2>
-    <p class="mt-2 text-white/60">{t.subtitle}</p>
+    <h2 class:list={["font-semibold text-white", compact ? "mt-1 text-lg" : "mt-2 text-2xl"]}>{t.title}</h2>
+    <p class:list={["text-white/60", compact ? "mt-1 text-xs" : "mt-2"]}>{t.subtitle}</p>
 
     <div
-      class="mt-6 rounded-2xl bg-white/5 backdrop-blur border border-amber-400/25 p-6
-             shadow-[0_0_25px_rgba(251,191,36,0.08)]"
+      class:list={[
+        "rounded-2xl bg-white/5 backdrop-blur border border-amber-400/25 shadow-[0_0_25px_rgba(251,191,36,0.08)]",
+        compact ? "mt-4 p-4" : "mt-6 p-6",
+      ]}
     >
       <div data-lb-tabs class="flex flex-wrap gap-2"></div>
       <div data-lb-body class="mt-4">
@@ -62,6 +67,7 @@ const games: Record<string, { name: string; slug: string }> = {
     const body = root.querySelector<HTMLElement>("[data-lb-body]")!;
     const play = root.querySelector<HTMLAnchorElement>("[data-lb-play]")!;
     const hint = root.querySelector<HTMLElement>("[data-lb-hint]")!;
+    const compact = root.dataset.compact === "1";
     const fmt = new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US");
 
     const message = (text: string) => {
@@ -98,7 +104,8 @@ const games: Record<string, { name: string; slug: string }> = {
       for (const b of tabs.querySelectorAll<HTMLButtonElement>("button")) {
         const on = b.dataset.id === active;
         b.className =
-          "rounded-full px-4 py-1.5 text-sm font-medium transition " +
+          "rounded-full font-medium transition " +
+          (compact ? "px-3 py-1 text-xs " : "px-4 py-1.5 text-sm ") +
           (on ? "bg-amber-400 text-black" : "bg-white/10 text-white/70 hover:bg-white/15 hover:text-white");
         b.setAttribute("aria-selected", String(on));
       }
@@ -124,7 +131,7 @@ const games: Record<string, { name: string; slug: string }> = {
           name.append(tag);
         }
         const score = document.createElement("span");
-        score.className = "font-mono text-lg font-semibold tabular-nums text-amber-300";
+        score.className = (compact ? "text-sm " : "text-lg ") + "font-mono font-semibold tabular-nums text-amber-300";
         score.textContent = fmt.format(e.score);
         li.append(rank, avatar(e), name, score);
         list.append(li);

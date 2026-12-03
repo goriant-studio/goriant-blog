@@ -2,6 +2,9 @@
 import { categories, gamesFor, type Lang } from "../../data/games";
 import FeaturedHero from "./FeaturedHero.astro";
 import GameCard from "./GameCard.astro";
+import Leaderboard from "../home/Leaderboard.astro";
+import en from "../../i18n/en";
+import viT from "../../i18n/vi";
 
 interface Props {
   lang: Lang;
@@ -40,8 +43,8 @@ const rows = categories
   .filter((r) => r.games.length > 0);
 ---
 
-<main class="mx-auto max-w-7xl px-4 pt-32 pb-24 sm:px-6">
-  <div class="lg:grid lg:grid-cols-[240px_1fr] lg:gap-8">
+<main class="mx-auto max-w-7xl px-4 pt-32 pb-24 sm:px-6 2xl:max-w-[1600px]">
+  <div class="lg:grid lg:grid-cols-[240px_1fr] lg:gap-8 2xl:grid-cols-[240px_1fr_340px]">
     <!-- Sidebar (horizontal chips on mobile) -->
     <aside class="mb-6 lg:mb-0">
       <nav
@@ -142,6 +145,13 @@ const rows = categories
         <p data-grid-empty class="hidden py-16 text-center text-white/50">{t.empty}</p>
       </section>
     </div>
+
+    <!-- Leaderboard: right column on wide screens, below content otherwise -->
+    <aside class="mt-12 lg:col-start-2 2xl:col-start-3 2xl:mt-0">
+      <div class="2xl:sticky 2xl:top-28">
+        <Leaderboard lang={lang} t={(vi ? viT : en).leaderboard} compact />
+      </div>
+    </aside>
   </div>
 </main>
 
