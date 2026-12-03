@@ -1,0 +1,34 @@
+---
+import type { Game, Lang } from "../../data/games";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+  class?: string;
+  eager?: boolean;
+}
+
+const { game, lang, class: cls = "", eager = false } = Astro.props;
+const name = game.name[lang];
+---
+
+{
+  game.image ? (
+    <img
+      src={game.image}
+      alt={name}
+      class={`h-full w-full object-cover ${cls}`}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+    />
+  ) : (
+    <div
+      class={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br ${game.gradient ?? "from-slate-800 to-slate-900"} ${cls}`}
+    >
+      <span class="text-5xl drop-shadow-lg">{game.emoji ?? "🎮"}</span>
+      <span class="mt-2 px-3 text-center text-[10px] font-bold uppercase tracking-widest text-white/60">
+        {name}
+      </span>
+    </div>
+  )
+}

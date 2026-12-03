@@ -1,0 +1,247 @@
+---
+import { categories, gamesFor, type Lang } from "../../data/games";
+import FeaturedHero from "./FeaturedHero.astro";
+import GameCard from "./GameCard.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const all = gamesFor(lang);
+const featured = all.filter((g) => g.featured);
+const vi = lang === "vi";
+
+const t = {
+  title: vi ? "Kho game" : "Game Arcade",
+  subtitle: vi
+    ? `${all.length} game indie do mình tự làm — chơi ngay trên trình duyệt, không cần cài đặt.`
+    : `${all.length} indie games I build in public — play instantly in your browser, no install.`,
+  search: vi ? "Tìm game..." : "Search games...",
+  recent: vi ? "⏱ Chơi gần đây" : "⏱ Recently played",
+  clear: vi ? "Xoá" : "Clear",
+  seeAll: vi ? "Xem tất cả →" : "See all →",
+  allGames: vi ? "🎮 Tất cả game" : "🎮 All games",
+  empty: vi ? "Không tìm thấy game nào 😢" : "No games found 😢",
+  results: vi ? "kết quả" : "results",
+};
+
+const filters = [
+  { id: "all", icon: "🏠", label: vi ? "Tất cả" : "All" },
+  { id: "hot", icon: "🔥", label: vi ? "Hot" : "Hot" },
+  { id: "new", icon: "🆕", label: vi ? "Mới" : "New" },
+  ...categories.map((c) => ({ id: c.id, icon: c.icon, label: c[lang] })),
+  { id: "wip", icon: "🛠️", label: vi ? "Đang phát triển" : "In development" },
+];
+const filterLabels = Object.fromEntries(filters.map((f) => [f.id, `${f.icon} ${f.label}`]));
+
+const rows = categories
+  .map((c) => ({ ...c, games: all.filter((g) => g.categories.includes(c.id)) }))
+  .filter((r) => r.games.length > 0);
+---
+
+<main class="mx-auto max-w-7xl px-4 pt-32 pb-24 sm:px-6">
+  <div class="lg:grid lg:grid-cols-[200px_1fr] lg:gap-8">
+    <!-- Sidebar (horizontal chips on mobile) -->
+    <aside class="mb-6 lg:mb-0">
+      <nav
+        class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:sticky lg:top-28 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"
+        aria-label={vi ? "Danh mục game" : "Game categories"}
+      >
+        {
+          filters.map((f, i) => (
+            <button
+              type="button"
+              data-filter={f.id}
+              class:list={[
+                "filter-btn flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm transition lg:rounded-xl",
+                i === 0 ? "bg-white/15 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
+              ]}
+            >
+              <span>{f.icon}</span>
+              <span>{f.label}</span>
+            </button>
+          ))
+        }
+      </nav>
+    </aside>
+
+    <div class="min-w-0">
+      <!-- Title + search -->
+      <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-3xl font-extrabold text-white">{t.title}</h1>
+          <p class="mt-1 text-sm text-white/60">{t.subtitle}</p>
+        </div>
+        <label class="relative block sm:w-72">
+          <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40">🔍</span>
+          <input
+            type="search"
+            data-search-input
+            placeholder={t.search}
+            class="w-full rounded-full border border-white/10 bg-white/5 py-2.5 pl-11 pr-4 text-sm text-white
+                   placeholder:text-white/40 outline-none transition focus:border-purple-400 focus:bg-white/10"
+          />
+        </label>
+      </header>
+
+      <!-- Browse mode (hidden while filtering) -->
+      <div data-browse class="space-y-10">
+        {featured.length > 0 && <FeaturedHero games={featured} lang={lang} />}
+
+        <section data-recent class="hidden">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white">{t.recent}</h2>
+            <button type="button" data-recent-clear class="text-xs text-white/50 hover:text-white">
+              {t.clear}
+            </button>
+          </div>
+          <div data-recent-list class="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+            {
+              all
+                .filter((g) => g.playable)
+                .map((g) => (
+                  <div class="hidden" data-recent-item={g.slug}>
+                    <GameCard game={g} lang={lang} variant="row" />
+                  </div>
+                ))
+            }
+          </div>
+        </section>
+
+        {
+          rows.map((r) => (
+            <section>
+              <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-white">
+                  {r.icon} {r[lang]}
+                </h2>
+                <button type="button" data-goto={r.id} class="text-xs text-purple-300 hover:text-purple-200">
+                  {t.seeAll}
+                </button>
+              </div>
+              <div class="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+                {r.games.map((g) => (
+                  <GameCard game={g} lang={lang} variant="row" />
+                ))}
+              </div>
+            </section>
+          ))
+        }
+      </div>
+
+      <!-- All games grid (filtered) -->
+      <section class="mt-12" data-grid-section>
+        <div class="mb-4 flex items-baseline gap-3">
+          <h2 class="text-lg font-bold text-white" data-grid-title>{t.allGames}</h2>
+          <span class="text-xs text-white/40" data-grid-count></span>
+        </div>
+        <div data-grid class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          {all.map((g) => <GameCard game={g} lang={lang} />)}
+        </div>
+        <p data-grid-empty class="hidden py-16 text-center text-white/50">{t.empty}</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script define:vars={{ filterLabels, allGamesLabel: t.allGames, resultsLabel: t.results }}>
+  const KEY = "goriant:recent-games";
+  const MAX_RECENT = 8;
+
+  const browse = document.querySelector("[data-browse]");
+  const gridSection = document.querySelector("[data-grid-section]");
+  const gridCards = [...document.querySelectorAll("[data-grid] .game-card")];
+  const gridTitle = document.querySelector("[data-grid-title]");
+  const gridCount = document.querySelector("[data-grid-count]");
+  const gridEmpty = document.querySelector("[data-grid-empty]");
+  const searchInput = document.querySelector("[data-search-input]");
+  const filterBtns = [...document.querySelectorAll(".filter-btn")];
+
+  let activeFilter = "all";
+
+  function apply() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    const filtering = activeFilter !== "all" || q !== "";
+    let visible = 0;
+
+    gridCards.forEach((card) => {
+      const cats = card.dataset.cats.split(" ");
+      const matchFilter =
+        activeFilter === "all" || cats.includes(activeFilter) || card.dataset.badge === activeFilter;
+      const matchSearch = !q || card.dataset.search.includes(q);
+      const show = matchFilter && matchSearch;
+      card.classList.toggle("hidden", !show);
+      if (show) visible++;
+    });
+
+    browse.classList.toggle("hidden", filtering);
+    gridSection.classList.toggle("mt-12", !filtering);
+    gridTitle.textContent = activeFilter === "all" ? allGamesLabel : filterLabels[activeFilter];
+    gridCount.textContent = filtering ? `${visible} ${resultsLabel}` : "";
+    gridEmpty.classList.toggle("hidden", visible > 0);
+
+    filterBtns.forEach((b) => {
+      const on = b.dataset.filter === activeFilter;
+      b.classList.toggle("bg-white/15", on);
+      b.classList.toggle("text-white", on);
+      b.classList.toggle("text-white/70", !on);
+    });
+  }
+
+  function setFilter(id) {
+    activeFilter = id;
+    apply();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  filterBtns.forEach((b) => b.addEventListener("click", () => setFilter(b.dataset.filter)));
+  document.querySelectorAll("[data-goto]").forEach((b) =>
+    b.addEventListener("click", () => setFilter(b.dataset.goto)),
+  );
+  searchInput.addEventListener("input", apply);
+
+  // Recently played (localStorage)
+  const readRecent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "[]");
+    } catch {
+      return [];
+    }
+  };
+
+  function renderRecent() {
+    const section = document.querySelector("[data-recent]");
+    const list = document.querySelector("[data-recent-list]");
+    const recent = readRecent();
+    let shown = 0;
+    list.querySelectorAll("[data-recent-item]").forEach((el) => el.classList.add("hidden"));
+    recent.forEach((slug) => {
+      const el = list.querySelector(`[data-recent-item="${CSS.escape(slug)}"]`);
+      if (!el) return;
+      el.classList.remove("hidden");
+      list.appendChild(el); // keep most-recent-first order
+      shown++;
+    });
+    section.classList.toggle("hidden", shown === 0);
+  }
+
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest(".game-card[data-playable='1']");
+    if (!card) return;
+    const slug = card.dataset.slug;
+    const recent = [slug, ...readRecent().filter((s) => s !== slug)].slice(0, MAX_RECENT);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(recent));
+    } catch {}
+  });
+
+  document.querySelector("[data-recent-clear]").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+    renderRecent();
+  });
+
+  renderRecent();
+</script>

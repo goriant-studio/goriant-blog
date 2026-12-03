@@ -1,0 +1,119 @@
+---
+import { detailUrl, isExternal, primaryUrl, type Game, type Lang } from "../../data/games";
+import GameArt from "./GameArt.astro";
+
+interface Props {
+  games: Game[];
+  lang: Lang;
+}
+
+const { games, lang } = Astro.props;
+const t = {
+  play: lang === "vi" ? "▶ Chơi ngay" : "▶ Play now",
+  details: lang === "vi" ? "Chi tiết" : "Details",
+  featured: lang === "vi" ? "Nổi bật" : "Featured",
+};
+---
+
+<section class="featured-hero relative overflow-hidden rounded-2xl border border-white/10" data-hero>
+  <div class="relative aspect-[16/9] sm:aspect-[21/8]">
+    {
+      games.map((g, i) => (
+        <div
+          class:list={[
+            "hero-slide absolute inset-0 transition-opacity duration-700",
+            i === 0 ? "opacity-100" : "pointer-events-none opacity-0",
+          ]}
+          data-slide={i}
+        >
+          <GameArt game={g} lang={lang} eager={i === 0} />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent sm:bg-gradient-to-r sm:from-black/90 sm:via-black/50" />
+          <div class="absolute inset-x-0 bottom-0 p-5 sm:inset-y-0 sm:right-auto sm:flex sm:max-w-md sm:flex-col sm:justify-center sm:p-10">
+            <span class="text-xs font-bold uppercase tracking-widest text-purple-300">
+              ⭐ {t.featured}
+            </span>
+            <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-4xl">{g.name[lang]}</h2>
+            <p class="mt-2 line-clamp-2 hidden text-sm text-white/80 sm:block">{g.desc[lang]}</p>
+            <div class="mt-4 flex gap-3">
+              <a
+                href={primaryUrl(g, lang)}
+                target={isExternal(primaryUrl(g, lang)) ? "_blank" : undefined}
+                rel={isExternal(primaryUrl(g, lang)) ? "noopener" : undefined}
+                class="game-card rounded-full bg-gradient-to-r from-purple-500 to-blue-500 px-5 py-2
+                       text-sm font-semibold text-white transition hover:from-blue-500 hover:to-purple-500"
+                data-slug={g.slug}
+                data-playable={g.playable ? "1" : "0"}
+              >
+                {t.play}
+              </a>
+              {g.hasPage !== false && (
+              <a
+                href={detailUrl(g, lang)}
+                class="rounded-full border border-white/30 px-5 py-2 text-sm text-white/90 transition hover:border-white/60"
+              >
+                {t.details}
+              </a>
+              )}
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  {
+    games.length > 1 && (
+      <div class="absolute bottom-3 right-4 flex gap-2">
+        {games.map((g, i) => (
+          <button
+            type="button"
+            class:list={["hero-dot h-2 rounded-full transition-all", i === 0 ? "w-6 bg-white" : "w-2 bg-white/40"]}
+            data-dot={i}
+            aria-label={g.name[lang]}
+          />
+        ))}
+      </div>
+    )
+  }
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-hero]").forEach((hero) => {
+    const slides = hero.querySelectorAll<HTMLElement>(".hero-slide");
+    const dots = hero.querySelectorAll<HTMLElement>(".hero-dot");
+    if (slides.length < 2) return;
+    let current = 0;
+    let timer: number | undefined;
+
+    const show = (n: number) => {
+      current = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => {
+        const on = i === current;
+        s.classList.toggle("opacity-100", on);
+        s.classList.toggle("opacity-0", !on);
+        s.classList.toggle("pointer-events-none", !on);
+      });
+      dots.forEach((d, i) => {
+        const on = i === current;
+        d.classList.toggle("w-6", on);
+        d.classList.toggle("bg-white", on);
+        d.classList.toggle("w-2", !on);
+        d.classList.toggle("bg-white/40", !on);
+      });
+    };
+    const start = () => {
+      clearInterval(timer);
+      timer = window.setInterval(() => show(current + 1), 6000);
+    };
+
+    dots.forEach((d) =>
+      d.addEventListener("click", () => {
+        show(Number(d.dataset.dot));
+        start();
+      }),
+    );
+    hero.addEventListener("mouseenter", () => clearInterval(timer));
+    hero.addEventListener("mouseleave", start);
+    start();
+  });
+</script>

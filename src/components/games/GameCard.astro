@@ -1,0 +1,78 @@
+---
+import { categories, isExternal, primaryUrl, type Game, type Lang } from "../../data/games";
+import GameArt from "./GameArt.astro";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+  /** "row" = fixed width for horizontal scrollers, "grid" = fills grid cell. */
+  variant?: "row" | "grid";
+}
+
+const { game, lang, variant = "grid" } = Astro.props;
+
+const badgeStyle: Record<string, { label: string; cls: string }> = {
+  new: { label: "NEW", cls: "bg-emerald-500 text-white" },
+  hot: { label: "HOT", cls: "bg-gradient-to-r from-orange-500 to-rose-500 text-white" },
+  wip: { label: lang === "vi" ? "SẮP RA" : "SOON", cls: "bg-amber-400 text-black" },
+  archived: { label: "ARCHIVED", cls: "bg-white/20 text-white" },
+};
+const href = primaryUrl(game, lang);
+const external = isExternal(href);
+const badge = game.badge ? badgeStyle[game.badge] : null;
+const cats = categories.filter((c) => game.categories.includes(c.id));
+const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} ${c.vi}`).join(" ")}`.toLowerCase();
+---
+
+<a
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noopener" : undefined}
+  class:list={[
+    "game-card group",
+    variant === "row" && "w-44 shrink-0 snap-start sm:w-56",
+  ]}
+  data-slug={game.slug}
+  data-cats={game.categories.join(" ")}
+  data-badge={game.badge ?? ""}
+  data-search={searchText}
+  data-playable={game.playable ? "1" : "0"}
+>
+  <div
+    class="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-white/5
+           transition duration-300 group-hover:-translate-y-1 group-hover:border-white/30
+           group-hover:shadow-[0_10px_30px_-10px_rgba(166,0,244,0.6)]"
+  >
+    <GameArt game={game} lang={lang} class="transition duration-500 group-hover:scale-110" />
+
+    {
+      badge && (
+        <span class={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${badge.cls}`}>
+          {badge.label}
+        </span>
+      )
+    }
+
+    <div
+      class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0
+             transition duration-300 group-hover:opacity-100"
+    >
+      <span
+        class="flex h-12 w-12 items-center justify-center rounded-full
+               bg-gradient-to-r from-purple-500 to-blue-500 text-lg text-white shadow-lg"
+        aria-hidden="true"
+      >
+        {game.playable ? "▶" : "ℹ"}
+      </span>
+    </div>
+  </div>
+
+  <div class="mt-2 px-0.5">
+    <h3 class="truncate text-sm font-semibold text-white group-hover:text-purple-300">
+      {game.name[lang]}
+    </h3>
+    <p class="truncate text-xs text-white/50">
+      {cats.map((c) => c[lang]).join(" · ")}
+    </p>
+  </div>
+</a>
