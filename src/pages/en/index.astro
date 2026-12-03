@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import Leaderboard from "../../components/home/Leaderboard.astro";
+import en from "../../i18n/en";
 import Footer from "../../components/home/Header.astro"
 ---
 
@@ -128,6 +130,9 @@ import Footer from "../../components/home/Header.astro"
       </div>
     </div>
   </section>
+
+  <!-- LEADERBOARD -->
+  <Leaderboard lang="en" t={en.leaderboard} />
 
   <!-- PRINCIPLES -->
   <section class="relative pb-20">

@@ -15,6 +15,9 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET | `/api/config` | enabled social providers |
 | GET | `/api/saves` | list current user's saves |
 | GET/PUT/DELETE | `/api/saves/:gameId` | one save; PUT body `{"data": <json>}`, max 256KB |
+| PUT | `/api/scores/:gameId` | submit score `{"score": <int>}` (signed in); keeps the player's best |
+| GET | `/api/leaderboard` | public; top 5 (`?limit=`, max 50) for every game with scores |
+| GET | `/api/leaderboard/:gameId` | public; top 10 (`?limit=`, max 50) for one game |
 | GET | `/health` | |
 
 Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
@@ -30,6 +33,24 @@ Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
 ```sh
 bash server/deploy/deploy.sh   # uploads, npm ci, migrate, installs systemd + nginx conf, restarts
 ```
+
+### CI/CD (GitHub Actions)
+
+`.github/workflows/server.yml` runs on pushes/PRs touching `server/**`:
+
+1. **test** — `npm ci`, syntax check, migrate twice against a Postgres 18 service, boot the API and smoke-test
+   health, auth, saves, scores and leaderboard.
+2. **deploy** (master only, after test passes) — runs `server/deploy/deploy.sh` over SSH, then checks
+   `https://api.goriant.com/health`.
+
+Secrets (repo → Settings → Secrets → Actions): `STAR_SSH_KEY` (dedicated ed25519 private key),
+`STAR_HOST`, `STAR_KNOWN_HOSTS` (pinned host key). Create them once with:
+
+```sh
+bash server/deploy/setup-ci.sh   # needs working `ssh star` + `gh auth login`
+```
+
+The deploy job uses the `production-api` environment — add required reviewers there if you want a manual approval gate.
 
 ## Enable GitHub / Google login
 

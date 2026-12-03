@@ -6,6 +6,8 @@
  *   const user = await GoriantCloud.getUser();          // null when signed out
  *   await GoriantCloud.save('Snake3D', { best: 120 });  // no-op (returns null) when signed out
  *   const data = await GoriantCloud.load('Snake3D');    // null when signed out / no save
+ *   await GoriantCloud.submitScore('Snake3D', 120);      // leaderboard; no-op (null) when signed out
+ *   const { top } = await GoriantCloud.leaderboard('Snake3D');
  *
  * The session cookie is shared across *.goriant.com, so signing in on goriant.com
  * also signs the player in on rpg.goriant.com, quantum.goriant.com, etc.
@@ -114,6 +116,18 @@
 
     remove: function (gameId) {
       return request('DELETE', '/api/saves/' + encodeURIComponent(gameId));
+    },
+
+    /** Submits a score (non-negative integer). Server keeps the best. Returns { best, improved } or null if signed out. */
+    submitScore: function (gameId, score) {
+      return request('PUT', '/api/scores/' + encodeURIComponent(gameId), { score: Math.floor(score) })
+        .catch(function (e) { if (e.status === 401) return null; throw e; });
+    },
+
+    /** Public. With gameId: { game_id, top: [...] }. Without: { games: [{ game_id, players, top }] }. */
+    leaderboard: function (gameId, limit) {
+      var path = '/api/leaderboard' + (gameId ? '/' + encodeURIComponent(gameId) : '');
+      return request('GET', path + (limit ? '?limit=' + limit : ''));
     },
   };
 

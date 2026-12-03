@@ -201,6 +201,7 @@ function step() {
       bestEl.textContent = bestScore.toString();
       localStorage.setItem('snake3d_best', bestScore.toString());
       window.GoriantCloud?.save('Snake3D', { best: bestScore }).catch(() => {});
+      window.GoriantCloud?.submitScore('Snake3D', bestScore).catch(() => {});
     }
     placeFood();
   } else {
@@ -446,4 +447,5 @@ window.GoriantCloud?.load('Snake3D').then((cloud) => {
   } else if (bestScore > cloudBest) {
     window.GoriantCloud.save('Snake3D', { best: bestScore }).catch(() => {});
   }
+  if (bestScore > 0) window.GoriantCloud.submitScore('Snake3D', bestScore).catch(() => {});
 }).catch(() => {});

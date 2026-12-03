@@ -23,4 +23,25 @@ await pool.query(`
 `);
 console.log('game_saves: ok');
 
+// Leaderboard: one best score per player per game.
+await pool.query(`
+  create table if not exists game_scores (
+    user_id    text        not null references "user"(id) on delete cascade,
+    game_id    text        not null,
+    score      bigint      not null,
+    updated_at timestamptz not null default now(),
+    primary key (user_id, game_id)
+  );
+  create index if not exists game_scores_rank on game_scores (game_id, score desc, updated_at asc);
+`);
+// Backfill from Snake3D cloud saves ({ best }) made before the leaderboard existed.
+await pool.query(`
+  insert into game_scores (user_id, game_id, score, updated_at)
+  select user_id, game_id, (data->>'best')::bigint, updated_at
+  from game_saves
+  where game_id = 'Snake3D' and data->>'best' ~ '^[0-9]{1,12}$' and (data->>'best')::bigint > 0
+  on conflict (user_id, game_id) do update set score = greatest(game_scores.score, excluded.score);
+`);
+console.log('game_scores: ok');
+
 await pool.end();

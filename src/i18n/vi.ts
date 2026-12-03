@@ -38,6 +38,18 @@ export default {
     title: "Nhật ký phát triển",
     readVi: "Đọc tiếng Việt",
   },
+  leaderboard: {
+    label: "Bảng xếp hạng",
+    title: "Người chơi hàng đầu",
+    subtitle: "Điểm cao nhất của người chơi đã đăng nhập trong các game Goriant.",
+    loading: "Đang tải điểm…",
+    empty: "Chưa có điểm nào — hãy là người đầu tiên!",
+    error: "Không tải được bảng xếp hạng lúc này.",
+    players: "người chơi được xếp hạng",
+    play: "Chơi",
+    you: "Bạn",
+    signInHint: "Đăng nhập để ghi điểm cao nhất của bạn lên bảng.",
+  },
   auth: {
     signIn: "Đăng nhập",
     signUp: "Đăng ký",

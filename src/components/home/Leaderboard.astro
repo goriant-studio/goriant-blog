@@ -1,0 +1,173 @@
+---
+// Homepage leaderboard: top players per game, fetched client-side from api.goriant.com.
+interface Props {
+  lang: "en" | "vi";
+  t: {
+    label: string; title: string; subtitle: string; loading: string; empty: string; error: string;
+    players: string; play: string; you: string; signInHint: string;
+  };
+}
+const { lang, t } = Astro.props;
+
+// gameId (as sent to /api/scores) → display name + game page slug.
+const games: Record<string, { name: string; slug: string }> = {
+  Snake3D: { name: "Snake 3D", slug: "snake-3d" },
+  Maze: { name: "Maze Escape", slug: "maze-escape" },
+  JuiceFruite: { name: "Juice Fruit", slug: "juice-fruit" },
+  NeonSurvivor: { name: "Neon Survivor", slug: "neon-survivor" },
+};
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<section class="relative pb-20">
+  <div
+    class="leaderboard mx-auto max-w-6xl px-6"
+    data-i18n={JSON.stringify(t)}
+    data-games={JSON.stringify(games)}
+    data-lang={lang}
+  >
+    <p class="text-sm font-medium text-amber-300">🏆 {t.label}</p>
+    <h2 class="mt-2 text-2xl font-semibold text-white">{t.title}</h2>
+    <p class="mt-2 text-white/60">{t.subtitle}</p>
+
+    <div
+      class="mt-6 rounded-2xl bg-white/5 backdrop-blur border border-amber-400/25 p-6
+             shadow-[0_0_25px_rgba(251,191,36,0.08)]"
+    >
+      <div data-lb-tabs class="flex flex-wrap gap-2"></div>
+      <div data-lb-body class="mt-4">
+        <p class="py-6 text-center text-sm text-white/50">{t.loading}</p>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <p data-lb-hint class="text-xs text-white/50">{t.signInHint}</p>
+        <a data-lb-play class="hidden text-sm font-medium text-amber-300 hover:text-amber-200 transition"></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  type Entry = { rank: number; me: boolean; name: string; image: string | null; score: number };
+  type Game = { game_id: string; players: number; top: Entry[] };
+
+  const MEDALS = ["🥇", "🥈", "🥉"];
+
+  for (const root of document.querySelectorAll<HTMLElement>(".leaderboard")) {
+    const cloud = (window as any).GoriantCloud;
+    const t = JSON.parse(root.dataset.i18n!);
+    const meta: Record<string, { name: string; slug: string }> = JSON.parse(root.dataset.games!);
+    const lang = root.dataset.lang;
+    const tabs = root.querySelector<HTMLElement>("[data-lb-tabs]")!;
+    const body = root.querySelector<HTMLElement>("[data-lb-body]")!;
+    const play = root.querySelector<HTMLAnchorElement>("[data-lb-play]")!;
+    const hint = root.querySelector<HTMLElement>("[data-lb-hint]")!;
+    const fmt = new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US");
+
+    const message = (text: string) => {
+      const p = document.createElement("p");
+      p.className = "py-6 text-center text-sm text-white/50";
+      p.textContent = text;
+      body.replaceChildren(p);
+    };
+
+    if (!cloud) { message(t.error); continue; }
+
+    let games: Game[] = [];
+    let active = "";
+
+    const avatar = (e: Entry) => {
+      const el = document.createElement("span");
+      el.className = "grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 text-xs font-bold text-white";
+      if (e.image) {
+        const img = document.createElement("img");
+        img.src = e.image;
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.loading = "lazy";
+        img.className = "h-full w-full object-cover";
+        el.append(img);
+      } else {
+        el.textContent = (e.name || "?").charAt(0).toUpperCase();
+      }
+      return el;
+    };
+
+    const renderGame = () => {
+      const game = games.find((g) => g.game_id === active);
+      for (const b of tabs.querySelectorAll<HTMLButtonElement>("button")) {
+        const on = b.dataset.id === active;
+        b.className =
+          "rounded-full px-4 py-1.5 text-sm font-medium transition " +
+          (on ? "bg-amber-400 text-black" : "bg-white/10 text-white/70 hover:bg-white/15 hover:text-white");
+        b.setAttribute("aria-selected", String(on));
+      }
+      if (!game) return;
+
+      const list = document.createElement("ol");
+      list.className = "divide-y divide-white/5";
+      for (const e of game.top) {
+        const isMe = e.me;
+        const li = document.createElement("li");
+        li.className =
+          "flex items-center gap-3 rounded-lg px-2 py-2.5 " + (isMe ? "bg-amber-400/10" : "");
+        const rank = document.createElement("span");
+        rank.className = "w-8 text-center text-lg font-bold " + (e.rank > 3 ? "text-sm text-white/40" : "");
+        rank.textContent = MEDALS[e.rank - 1] ?? `#${e.rank}`;
+        const name = document.createElement("span");
+        name.className = "min-w-0 flex-1 truncate text-white/90";
+        name.textContent = e.name;
+        if (isMe) {
+          const tag = document.createElement("span");
+          tag.className = "ml-2 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] uppercase text-amber-300";
+          tag.textContent = t.you;
+          name.append(tag);
+        }
+        const score = document.createElement("span");
+        score.className = "font-mono text-lg font-semibold tabular-nums text-amber-300";
+        score.textContent = fmt.format(e.score);
+        li.append(rank, avatar(e), name, score);
+        list.append(li);
+      }
+      const footer = document.createElement("p");
+      footer.className = "mt-3 text-xs text-white/40";
+      footer.textContent = `${fmt.format(game.players)} ${t.players}`;
+      body.replaceChildren(list, footer);
+
+      const m = meta[game.game_id];
+      play.classList.toggle("hidden", !m);
+      if (m) {
+        play.href = `/${lang}/games/${m.slug}`;
+        play.textContent = `▶ ${t.play} ${m.name} →`;
+      }
+    };
+
+    const render = () => {
+      if (!games.length) { message(t.empty); tabs.replaceChildren(); play.classList.add("hidden"); return; }
+      if (!games.some((g) => g.game_id === active)) active = games[0].game_id;
+      tabs.replaceChildren(
+        ...games.map((g) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.role = "tab";
+          b.dataset.id = g.game_id;
+          b.textContent = meta[g.game_id]?.name ?? g.game_id;
+          b.onclick = () => { active = g.game_id; renderGame(); };
+          return b;
+        }),
+      );
+      renderGame();
+    };
+
+    const load = () =>
+      cloud
+        .leaderboard(null, 10)
+        .then((r: { games: Game[] }) => { games = r?.games ?? []; render(); })
+        .catch(() => message(t.error));
+
+    const onUser = (u: any) => hint.classList.toggle("hidden", !!u);
+    cloud.onAuthChange((u: any) => { onUser(u); load(); });
+    cloud.getUser().then(onUser);
+    load();
+  }
+</script>

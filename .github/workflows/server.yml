@@ -1,0 +1,131 @@
+name: goriant-api CI/CD
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goriant-api-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: server
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: goriant
+          POSTGRES_PASSWORD: goriant
+          POSTGRES_DB: goriant
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U goriant"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://goriant:goriant@localhost:5432/goriant
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      BETTER_AUTH_URL: http://localhost:8795
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Syntax check
+        run: for f in src/*.js; do node --check "$f"; done
+
+      - name: Migrate (twice, must be idempotent)
+        run: npm run migrate && npm run migrate
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8795/health && break; sleep 1; done
+          B=http://127.0.0.1:8795
+          O="Origin: http://localhost:4321"
+          J="Content-Type: application/json"
+
+          curl -fsS "$B/api/config"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$B/api/saves")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$J" -d '{"score":1}' "$B/api/scores/Snake3D")" = 401
+
+          # sign up → submit scores → leaderboard keeps the best and flags "me"
+          curl -fsS -c jar -H "$O" -H "$J" -d '{"email":"ci@example.com","password":"ci-password-123","name":"CI"}' "$B/api/auth/sign-up/email" > /dev/null
+          curl -fsS -b jar -H "$O" -H "$J" -X PUT -d '{"data":{"best":7}}' "$B/api/saves/Snake3D" > /dev/null
+          curl -fsS -b jar -H "$O" -H "$J" -X PUT -d '{"score":42}' "$B/api/scores/Snake3D" | grep -q '"best":42'
+          curl -fsS -b jar -H "$O" -H "$J" -X PUT -d '{"score":10}' "$B/api/scores/Snake3D" | grep -q '"improved":false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -X PUT -d '{"score":-1}' "$B/api/scores/Snake3D")" = 400
+          curl -fsS "$B/api/leaderboard" | tee /dev/stderr | grep -q '"score":42'
+          curl -fsS -b jar "$B/api/leaderboard/Snake3D" | grep -q '"me":true'
+          echo "smoke test passed"
+
+      - name: Server log
+        if: always()
+        run: cat server.log || true
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-api
+      url: https://api.goriant.com/health
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure SSH
+        working-directory: .
+        env:
+          SSH_KEY: ${{ secrets.STAR_SSH_KEY }}
+          SSH_HOST: ${{ secrets.STAR_HOST }}
+          KNOWN_HOSTS: ${{ secrets.STAR_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host star
+            HostName $SSH_HOST
+            User root
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Deploy
+        working-directory: .
+        run: bash server/deploy/deploy.sh
+
+      - name: Public health check
+        working-directory: .
+        run: |
+          for i in $(seq 1 10); do curl -fsS https://api.goriant.com/health && exit 0; sleep 3; done
+          exit 1

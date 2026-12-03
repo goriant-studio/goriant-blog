@@ -98,6 +98,96 @@ saves.delete('/:gameId', async (c) => {
 
 app.route('/api/saves', saves);
 
+// ---- leaderboard ----
+const MAX_SCORE = 1e12;
+const clampLimit = (v, def) => Math.min(Math.max(parseInt(v, 10) || def, 1), 50);
+
+// Submit a score; only the player's best per game is kept.
+app.put('/api/scores/:gameId', async (c) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (!session) return c.json({ error: 'unauthorized' }, 401);
+  const gameId = c.req.param('gameId');
+  if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
+  let body;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'invalid json' }, 400);
+  }
+  const score = body?.score;
+  if (!Number.isSafeInteger(score) || score < 0 || score > MAX_SCORE) {
+    return c.json({ error: 'score must be a non-negative integer' }, 400);
+  }
+  const { rows } = await pool.query(
+    `insert into game_scores (user_id, game_id, score)
+     values ($1, $2, $3)
+     on conflict (user_id, game_id) do update
+       set score = excluded.score, updated_at = now()
+       where excluded.score > game_scores.score
+     returning score`,
+    [session.user.id, gameId, score],
+  );
+  const best = rows[0]
+    ? Number(rows[0].score)
+    : Number(
+        (await pool.query('select score from game_scores where user_id = $1 and game_id = $2', [session.user.id, gameId]))
+          .rows[0].score,
+      );
+  return c.json({ best, improved: !!rows[0] });
+});
+
+const viewerId = async (c) => (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user.id;
+
+const publicEntry = (r, i, uid) => ({
+  rank: i + 1,
+  me: !!uid && r.user_id === uid,
+  name: r.name || 'Player',
+  image: r.image || null,
+  score: Number(r.score),
+  updated_at: r.updated_at,
+});
+
+// Top N for every game that has scores: { games: [{ game_id, players, top: [...] }] }
+app.get('/api/leaderboard', async (c) => {
+  const limit = clampLimit(c.req.query('limit'), 5);
+  const { rows } = await pool.query(
+    `select s.game_id, s.user_id, s.score, s.updated_at, u.name, u.image, s.rn, s.players
+     from (
+       select *, row_number() over w as rn, count(*) over (partition by game_id) as players
+       from game_scores
+       window w as (partition by game_id order by score desc, updated_at asc)
+     ) s
+     join "user" u on u.id = s.user_id
+     where s.rn <= $1
+     order by s.players desc, s.game_id, s.rn`,
+    [limit],
+  );
+  const uid = await viewerId(c);
+  const games = [];
+  for (const r of rows) {
+    let g = games[games.length - 1];
+    if (!g || g.game_id !== r.game_id) games.push((g = { game_id: r.game_id, players: Number(r.players), top: [] }));
+    g.top.push(publicEntry(r, g.top.length, uid));
+  }
+  return c.json({ games });
+});
+
+app.get('/api/leaderboard/:gameId', async (c) => {
+  const gameId = c.req.param('gameId');
+  if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
+  const limit = clampLimit(c.req.query('limit'), 10);
+  const { rows } = await pool.query(
+    `select s.user_id, s.score, s.updated_at, u.name, u.image
+     from game_scores s join "user" u on u.id = s.user_id
+     where s.game_id = $1
+     order by s.score desc, s.updated_at asc
+     limit $2`,
+    [gameId, limit],
+  );
+  const uid = await viewerId(c);
+  return c.json({ game_id: gameId, top: rows.map((r, i) => publicEntry(r, i, uid)) });
+});
+
 app.onError((err, c) => {
   console.error(err);
   return c.json({ error: 'internal error' }, 500);

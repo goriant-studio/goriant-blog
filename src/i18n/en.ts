@@ -9,6 +9,18 @@ export default {
     games: "Games",
     blog: "Devlog",
   },
+  leaderboard: {
+    label: "Leaderboard",
+    title: "Top players",
+    subtitle: "Best scores from signed-in players across Goriant games.",
+    loading: "Loading scores…",
+    empty: "No scores yet — be the first on the board!",
+    error: "Couldn't load the leaderboard right now.",
+    players: "players ranked",
+    play: "Play",
+    you: "You",
+    signInHint: "Sign in to put your best score on the board.",
+  },
   auth: {
     signIn: "Sign in",
     signUp: "Sign up",
