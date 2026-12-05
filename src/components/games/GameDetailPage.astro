@@ -1,0 +1,123 @@
+---
+// Detail page of one game, rendered from `src/data/games.ts`.
+import Comments from "../Comments.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { accents, hasLang, type Game, type Lang } from "../../data/games";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+}
+
+const { game, lang } = Astro.props;
+const page = game.page!;
+const i18n = lang === "en" ? en : vi;
+const t = i18n.gamePage;
+const a = accents[game.accent ?? "purple"];
+const title = page.title?.[lang] ?? game.name[lang];
+const preview = page.preview;
+const previewLabel = preview.label ? preview.label[lang] : t.preview;
+const features = page.features[lang];
+const base = `/${lang}/games/${game.slug}`;
+const other: Lang = lang === "en" ? "vi" : "en";
+---
+
+<BaseLayout
+  lang={lang}
+  title={title}
+  description={game.desc[lang]}
+  image={game.image}
+  alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}` : null }}
+  fallbackPath="/games"
+>
+  <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
+    <a href={`/${lang}/games`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
+
+    <header class="mt-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-white">{title}</h1>
+        {page.pill && (
+          <span class={`rounded-full border px-3 py-1 text-xs font-medium ${a.pill}`}>
+            {page.pill[lang]}
+          </span>
+        )}
+      </div>
+      <p class="mt-3 max-w-2xl text-white/70">{page.intro[lang]}</p>
+    </header>
+
+    <section class="mt-10 grid gap-8 md:grid-cols-2">
+      <div>
+        {features.length > 0 && (
+          <>
+            <h2 class="text-lg font-semibold text-white">{page.featuresTitle?.[lang] ?? t.featuresTitle}</h2>
+            <ul class="mt-3 text-sm text-white/70 space-y-1.5">
+              {features.map((f) => <li>• {f}</li>)}
+            </ul>
+          </>
+        )}
+
+        <div class="mt-6 flex flex-wrap gap-4">
+          {game.play && (
+            <a
+              href={`${base}/play`}
+              class={`rounded-full px-5 py-2.5 text-sm font-medium text-white transition ${a.button}`}
+            >
+              {t.play}
+            </a>
+          )}
+          {game.devlog && (
+            <a
+              href={`${base}/devlog`}
+              class={`inline-flex items-center justify-center rounded-full bg-gradient-to-r px-6 py-2.5 text-sm font-medium text-white transition ${a.gradient}`}
+            >
+              {page.devlogLabel?.[lang] ?? t.devlog}
+            </a>
+          )}
+        </div>
+
+        {page.footnote && <p class="mt-4 text-xs text-white/50">{page.footnote[lang]}</p>}
+      </div>
+
+      {preview.kind === "iframe" ? (
+        <div class="rounded-xl overflow-hidden border border-white/10 bg-black">
+          <iframe src={preview.src} title={title} class="w-full aspect-video" loading="lazy"></iframe>
+        </div>
+      ) : (
+        <div class="rounded-xl bg-white/10 border border-white/10 p-4 text-white/60">
+          {page.extraLink && (
+            <a
+              href={page.extraLink.href}
+              target="_blank"
+              rel="noopener"
+              class="mb-4 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-red-500 to-red-600 px-5 py-2 text-sm font-medium text-white hover:from-red-600 hover:to-red-700 transition"
+            >
+              {page.extraLink.label[lang]}
+            </a>
+          )}
+          {previewLabel}
+          {preview.kind === "image" ? (
+            <img
+              src={preview.src}
+              alt={preview.alt[lang]}
+              class={`mt-2 mb-2 aspect-video w-full rounded-xl object-cover border ${a.border}`}
+              loading="lazy"
+            />
+          ) : (
+            <div
+              class={`mt-2 mb-2 aspect-video w-full rounded-xl flex flex-col items-center justify-center bg-gradient-to-br border text-center p-6 ${a.art} ${a.border}`}
+            >
+              <span class="text-5xl mb-3">{preview.emoji}</span>
+              {preview.title && (
+                <p class={`text-lg font-bold tracking-widest ${a.text}`}>{preview.title[lang]}</p>
+              )}
+              {preview.subtitle && <p class="mt-1 text-xs text-white/60">{preview.subtitle[lang]}</p>}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+    <Comments lang={lang} target={`game:${game.slug}`} t={i18n.comments} />
+  </main>
+</BaseLayout>

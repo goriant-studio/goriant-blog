@@ -1,0 +1,47 @@
+---
+// Devlog list of one game: posts whose frontmatter `game` matches `devlog.key`.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostCard from "../blog/PostCard.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { hasLang, type Game, type Lang } from "../../data/games";
+import { getPosts } from "../../lib/blog";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+}
+
+const { game, lang } = Astro.props;
+const devlog = game.devlog!;
+const t = (lang === "en" ? en : vi).gamePage;
+const name = devlog.title?.[lang] ?? game.page?.title?.[lang] ?? game.name[lang];
+const posts = (await getPosts(lang)).filter((p) => p.data.game === devlog.key);
+const other: Lang = lang === "en" ? "vi" : "en";
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${t.devlogTitle} – ${name}`}
+  description={devlog.intro[lang]}
+  image={game.image}
+  alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}/devlog` : null }}
+  fallbackPath="/blog"
+>
+  <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
+    <a href={`/${lang}/games/${game.slug}`} class="text-sm text-white/60 hover:text-white">
+      {t.backTo} {name}
+    </a>
+
+    <header class="mt-6 mb-8">
+      <h1 class="text-2xl font-bold text-primary-pink">{t.devlogTitle} – {name}</h1>
+      <p class="mt-2 text-white/70 text-sm">{devlog.intro[lang]}</p>
+    </header>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      {posts.map((post) => <PostCard post={post} lang={lang} />)}
+    </div>
+
+    {posts.length === 0 && <p class="text-white/60">{t.devlogEmpty}</p>}
+  </main>
+</BaseLayout>

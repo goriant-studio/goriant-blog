@@ -1,0 +1,47 @@
+---
+// Devlog card: whole card is clickable (stretched title link), tags link to tag pages.
+import { Image } from "astro:assets";
+import { postUrl, tagUrl, type Post } from "../../lib/blog";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  post: Post;
+  lang: Lang;
+  /** Show the game name next to the date. */
+  showGame?: boolean;
+}
+
+const { post, lang, showGame = false } = Astro.props;
+const { title, description, date, game, tags = [], heroImage } = post.data;
+---
+
+<article
+  class="relative rounded-xl bg-white/5 backdrop-blur border border-white/10 p-6 transition hover:bg-white/10"
+>
+  {heroImage && (
+    <Image class="w-full h-auto aspect-[2/1] object-cover rounded-lg" alt={title} width={1020} height={510} src={heroImage} />
+  )}
+  <p class="mt-4 mb-2 text-xs text-white/50">
+    {date.toLocaleDateString(lang === "en" ? "en-US" : "vi-VN")}
+    {showGame && game && ` – ${game}`}
+  </p>
+
+  <h2 class="mt-2 text-lg font-semibold text-white">
+    <a href={postUrl(lang, post)} class="after:absolute after:inset-0">{title}</a>
+  </h2>
+
+  {description && <p class="mt-2 text-sm text-white/70">{description}</p>}
+
+  {tags.length > 0 && (
+    <div class="relative z-10 mt-4 flex flex-wrap gap-2">
+      {tags.map((tag) => (
+        <a
+          href={tagUrl(lang, tag)}
+          class="text-xs rounded-full bg-white/10 border border-white/10 px-2 py-1 text-white/70 hover:text-white hover:bg-white/20 transition"
+        >
+          #{tag}
+        </a>
+      ))}
+    </div>
+  )}
+</article>

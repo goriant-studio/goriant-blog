@@ -1,0 +1,12 @@
+---
+import GameDetailPage from "../../../../components/games/GameDetailPage.astro";
+import { pageGames } from "../../../../data/games";
+
+export function getStaticPaths() {
+  return pageGames("en").map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+
+const { game } = Astro.props;
+---
+
+<GameDetailPage game={game} lang="en" />

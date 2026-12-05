@@ -1,21 +1,98 @@
 ---
 import Header from "../components/home/Header.astro";
-import Footer from "../components/home/Footer.astro"
+import Footer from "../components/home/Footer.astro";
 import "../styles/global.css";
+
+type Lang = "en" | "vi";
+
+interface Props {
+  lang?: Lang;
+  title?: string;
+  description?: string;
+  /** Absolute or site-relative image used for social previews. */
+  image?: string;
+  /**
+   * URL of this page in each language. `null` = no translation exists
+   * (the language switch then falls back to that language's section index).
+   * Defaults to swapping the /en or /vi prefix.
+   */
+  alternates?: Partial<Record<Lang, string | null>>;
+  /** Fallback target of the language switch when a translation is missing. */
+  fallbackPath?: string;
+}
+
+const SITE_NAME = "Goriant";
+const DEFAULT_TITLE = "Goriant — Indie Games Built in Public";
+const DEFAULT_DESC = {
+  en: "Indie games, devlogs, and game development journey.",
+  vi: "Game indie, nhật ký phát triển và hành trình làm game.",
+};
+
+const pathname = Astro.url.pathname;
+const lang: Lang = Astro.props.lang ?? (pathname.startsWith("/en") ? "en" : "vi");
+const DEFAULT_IMAGE = "/images/quantum-adventure.jpg";
+const {
+  title,
+  description = DEFAULT_DESC[lang],
+  image,
+  alternates = {},
+  fallbackPath = "",
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
+const site = Astro.site ?? Astro.url;
+const canonical = new URL(pathname, site);
+// Social networks don't render SVG previews.
+const ogImage = image && !/\.svg(\?|$)/.test(image) ? image : DEFAULT_IMAGE;
+const imageUrl = new URL(ogImage, site);
+
+// Same path in the other language, unless the page says otherwise.
+const rest = pathname.replace(/^\/(en|vi)(?=\/|$)/, "");
+// Match this page's trailing-slash style so canonical/hreflang URLs agree.
+const slash = pathname.endsWith("/");
+const fmt = (p: string) => (slash && !p.endsWith("/") ? `${p}/` : p);
+const hrefFor = (l: Lang): string | null => {
+  const href = l in alternates ? (alternates[l] ?? null) : `/${l}${rest}`;
+  return href && fmt(href);
+};
+const langs: Lang[] = ["en", "vi"];
+const real = langs.filter((l) => hrefFor(l) !== null);
+const switchHrefs = Object.fromEntries(
+  langs.map((l) => [l, hrefFor(l) ?? fmt(`/${l}${fallbackPath}`)]),
+) as Record<Lang, string>;
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Goriant — Indie Games Built in Public</title>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta
-      name="description"
-      content="Indie games, devlogs, and game development journey."
-    />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} devlog (${lang.toUpperCase()})`} href={`/${lang}/rss.xml`} />
+
+    {real.length > 1 && real.map((l) => (
+      <link rel="alternate" hreflang={l} href={new URL(hrefFor(l)!, site)} />
+    ))}
+    {real.length > 1 && real.includes("en") && (
+      <link rel="alternate" hreflang="x-default" href={new URL(hrefFor("en")!, site)} />
+    )}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content={lang === "en" ? "en_US" : "vi_VN"} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
 
     <!-- Google Font (Poppins – giống goriant.com) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,7 +103,7 @@ import "../styles/global.css";
     />
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-NKK2J5VMHS"></script>
-    <script>
+    <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
@@ -35,8 +112,8 @@ import "../styles/global.css";
     </script>
   </head>
   <body>
-    <Header />
+    <Header switchHrefs={switchHrefs} />
     <slot />
-    <Footer />
+    <Footer switchHrefs={switchHrefs} />
   </body>
 </html>

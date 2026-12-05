@@ -30,17 +30,6 @@ const baseBlogSchema = ({ image }: { image: any }) =>
   });
 
 /* --------------------------------------------------
- * Blog (legacy / global) – nếu bạn còn dùng
- * -------------------------------------------------- */
-const blog = defineCollection({
-  loader: glob({
-    base: "./src/content/blog",
-    pattern: "**/*.{md,mdx}",
-  }),
-  schema: baseBlogSchema,
-});
-
-/* --------------------------------------------------
  * Blog tiếng Việt (primary)
  * -------------------------------------------------- */
 const blogVi = defineCollection({
@@ -66,7 +55,6 @@ const blogEn = defineCollection({
  * Export collections
  * -------------------------------------------------- */
 export const collections = {
-  blog,     // có thể xoá sau nếu không dùng
   "blog-vi": blogVi,
   "blog-en": blogEn,
 };

@@ -1,0 +1,58 @@
+---
+// Devlog list with a tag cloud. Used by the blog index and tag pages.
+import PostCard from "./PostCard.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+import { tagCounts, tagUrl, type Post } from "../../lib/blog";
+
+interface Props {
+  lang: Lang;
+  posts: Post[];
+  /** All posts of this language, used to build the tag cloud. */
+  allPosts: Post[];
+  heading: string;
+  intro?: string;
+  activeTag?: string;
+  backHref?: string;
+  backLabel?: string;
+}
+
+const { lang, posts, allPosts, heading, intro, activeTag, backHref, backLabel } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const tags = tagCounts(allPosts);
+---
+
+<main class="mx-auto max-w-6xl px-6 pt-40 pb-24">
+  {backHref && (
+    <a href={backHref} class="text-sm text-white/60 hover:text-white transition">{backLabel}</a>
+  )}
+  <header class="mb-8 mt-4">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-primary-pink">{heading}</h1>
+    {intro && <p class="mt-3 text-white/70 max-w-2xl">{intro}</p>}
+  </header>
+
+  {tags.length > 0 && (
+    <nav aria-label={t.tagsTitle} class="mb-10 flex flex-wrap gap-2">
+      {tags.map(([tag, count]) => (
+        <a
+          href={tagUrl(lang, tag)}
+          aria-current={tag === activeTag ? "page" : undefined}
+          class={`text-xs rounded-full border px-3 py-1 transition ${
+            tag === activeTag
+              ? "bg-pink-400/20 border-pink-300/50 text-white"
+              : "bg-white/5 border-white/10 text-white/70 hover:text-white hover:bg-white/10"
+          }`}
+        >
+          #{tag} <span class="text-white/40">{count}</span>
+        </a>
+      ))}
+    </nav>
+  )}
+
+  <div class="grid gap-6 md:grid-cols-2">
+    {posts.map((post) => <PostCard post={post} lang={lang} showGame />)}
+  </div>
+
+  {posts.length === 0 && <p class="text-white/60">{t.empty}</p>}
+</main>

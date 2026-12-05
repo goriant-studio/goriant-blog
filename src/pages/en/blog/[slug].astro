@@ -3,60 +3,63 @@ import DevlogLayout from "../../../layouts/DevlogLayout.astro";
 import { getCollection, getEntry, render } from "astro:content";
 import Image from "astro/components/Image.astro";
 import Comments from "../../../components/Comments.astro";
-import en from "../../../i18n/en";
+import t from "../../../i18n/en";
+import { slugOf, tagUrl } from "../../../lib/blog";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog-en");
+  const translated = new Set((await getCollection("blog-vi")).map(slugOf));
 
   return posts.map((entry) => {
-    const slug = entry.id.split("/").pop()?.replace(/\.(md|mdx)$/, "");
+    const slug = slugOf(entry);
     return {
       params: { slug },
-      props: { id: entry.id },
+      props: { id: entry.id, hasTranslation: translated.has(slug) },
     };
   });
 }
 
-const { id } = Astro.props;
+const { id, hasTranslation } = Astro.props;
 
 const post: any = await getEntry("blog-en", id);
 const { Content } = await render(post);
 
-// GET POSTS FOR SIDEBAR
-const posts = (await getCollection("blog-en"))
-  .filter((p) => p.data.game === "maze-escape")
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-
-const currentSlug = post.id.split("/").pop()?.replace(/\.(md|mdx)$/, "");
+const currentSlug = slugOf(post);
 const cover = post.data.heroImage;
+const tags: string[] = post.data.tags ?? [];
+const translationUrl = hasTranslation ? `/vi/blog/${currentSlug}` : null;
 ---
 
 <DevlogLayout
   lang="en"
-  posts={posts}
   currentSlug={currentSlug}
+  title={post.data.title}
+  description={post.data.description}
+  image={cover?.src}
+  alternates={{ vi: translationUrl }}
 >
-  <a
-    href="/en/blog"
-    class="text-sm text-white/60 hover:text-white transition"
-  >
-    ← Back to devlog list
-  </a>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="/en/blog" class="text-sm text-white/60 hover:text-white transition">
+      {t.blog.backToList}
+    </a>
+    {translationUrl && (
+      <a
+        href={translationUrl}
+        hreflang="vi"
+        class="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/80 hover:text-white hover:bg-white/10 transition"
+      >
+        🌐 {t.blog.readIn}
+      </a>
+    )}
+  </div>
 
   <header class="mt-6">
-
     {cover && (
-      <Image 
-        class="w-auto h-auto"
-        alt={post.data.title}
-        width={1020}
-        height={510}
-        src={cover}
-      />
+      <Image class="w-full h-auto" alt={post.data.title} width={1020} height={510} src={cover} />
     )}
 
-    <p class="text-sm text-white/50">
-      {post.data.date.toLocaleDateString("en-US")}
+    <p class="mt-4 text-sm text-white/50">
+      {post.data.date.toLocaleDateString(t.blog.dateLocale)}
     </p>
 
     <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-white">
@@ -68,11 +71,24 @@ const cover = post.data.heroImage;
         {post.data.description}
       </p>
     )}
+
+    {tags.length > 0 && (
+      <div class="mt-4 flex flex-wrap gap-2">
+        {tags.map((tag) => (
+          <a
+            href={tagUrl("en", tag)}
+            class="text-xs rounded-full bg-white/10 border border-white/10 px-2 py-1 text-white/70 hover:text-white hover:bg-white/20 transition"
+          >
+            #{tag}
+          </a>
+        ))}
+      </div>
+    )}
   </header>
 
   <article class="mt-10">
     <Content />
   </article>
 
-  <Comments lang="en" target={`blog-en/${currentSlug}`} t={en.comments} />
+  <Comments lang="en" target={`blog-en/${currentSlug}`} t={t.comments} />
 </DevlogLayout>

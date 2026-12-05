@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "./BaseLayout.astro";
 
-const { lang = "vi" } = Astro.props;
+const { lang = "vi", title, description, image, alternates } = Astro.props;
 const { slug } = Astro.params;
 
 // 🔁 Collection theo ngôn ngữ
@@ -49,7 +49,7 @@ const t = {
 };
 ---
 
-<BaseLayout lang={lang}>
+<BaseLayout lang={lang} title={title} description={description} image={image} alternates={alternates} fallbackPath="/blog">
 <style>
     .devlog-layout {
       max-width: 100rem;

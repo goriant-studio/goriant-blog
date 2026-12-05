@@ -8,7 +8,9 @@ const t = lang === "en" ? en : vi;
 
 // remove /vi or /en from path
 const rawPath = pathname.replace(/^\/(vi|en)/, "") || "/";
-const switchTo = (target: "vi" | "en") => `/${target}${rawPath}`;
+const switchTo = (target: "vi" | "en") =>
+  (Astro.props as { switchHrefs?: Record<"vi" | "en", string> }).switchHrefs?.[target] ??
+  `/${target}${rawPath}`;
 ---
 
 <footer

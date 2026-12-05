@@ -7,9 +7,15 @@ const pathname = Astro.url.pathname;
 const lang = pathname.startsWith("/en") ? "en" : "vi";
 const t = lang === "en" ? en : vi;
 
+interface Props {
+  /** Language-switch targets computed by BaseLayout (handles missing translations). */
+  switchHrefs?: Record<"vi" | "en", string>;
+}
+
 // remove /vi or /en from path
 const rawPath = pathname.replace(/^\/(vi|en)/, "") || "/";
-const switchTo = (target: "vi" | "en") => `/${target}${rawPath}`;
+const switchTo = (target: "vi" | "en") =>
+  Astro.props.switchHrefs?.[target] ?? `/${target}${rawPath}`;
 ---
 
 <header
