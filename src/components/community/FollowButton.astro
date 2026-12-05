@@ -1,0 +1,98 @@
+---
+// Follow devlogs: topic "all" or "game:<slug>". Signed-out visitors get the sign-in dialog.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+
+interface Props {
+  lang: "en" | "vi";
+  topic: string;
+  /** Button text when not following (default: "Follow devlogs"). */
+  label?: string;
+  showHint?: boolean;
+}
+
+const { lang, topic, label, showHint = false } = Astro.props;
+const t = (lang === "en" ? en : vi).community;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<div
+  class="follow-btn inline-flex flex-col gap-1"
+  data-topic={topic}
+  data-lang={lang}
+  data-i18n={JSON.stringify({ label: label ?? t.follow, following: t.following, signIn: t.signInToFollow, email: t.emailToggle })}
+>
+  <div class="flex flex-wrap items-center gap-3">
+    <button
+      type="button"
+      data-follow
+      class="rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-medium text-white/90 transition hover:bg-white/10 disabled:opacity-50"
+    >
+      {label ?? t.follow}
+    </button>
+    <label data-email-box class="hidden items-center gap-2 text-xs text-white/60">
+      <input type="checkbox" data-email class="accent-pink-400" checked />
+      {t.emailToggle}
+    </label>
+  </div>
+  {showHint && <p class="text-xs text-white/50">{t.followHint}</p>}
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>(".follow-btn")) {
+    const cloud = (window as any).GoriantCloud;
+    if (!cloud) continue;
+    const topic = root.dataset.topic!;
+    const lang = root.dataset.lang!;
+    const t = JSON.parse(root.dataset.i18n!);
+    const btn = root.querySelector<HTMLButtonElement>("[data-follow]")!;
+    const emailBox = root.querySelector<HTMLElement>("[data-email-box]")!;
+    const email = root.querySelector<HTMLInputElement>("[data-email]")!;
+    let following = false;
+    let signedIn = false;
+
+    const render = () => {
+      btn.textContent = following ? t.following : t.label;
+      btn.classList.toggle("border-pink-300/50", following);
+      btn.classList.toggle("bg-pink-400/15", following);
+      emailBox.classList.toggle("hidden", !following);
+      emailBox.classList.toggle("flex", following);
+    };
+
+    const load = async (user: any) => {
+      signedIn = !!user;
+      following = false;
+      if (user) {
+        const r = await cloud.follows().catch(() => null);
+        const f = r?.follows.find((x: any) => x.topic === topic);
+        following = !!f;
+        if (f) email.checked = f.email;
+      }
+      render();
+    };
+
+    btn.addEventListener("click", async () => {
+      if (!signedIn) {
+        document.querySelector<HTMLButtonElement>("[data-auth-open]")?.click();
+        return;
+      }
+      btn.disabled = true;
+      try {
+        if (following) await cloud.unfollow(topic);
+        else await cloud.follow(topic, { email: email.checked, lang });
+        following = !following;
+        render();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    email.addEventListener("change", () => {
+      if (following) cloud.follow(topic, { email: email.checked, lang }).catch(() => {});
+    });
+
+    cloud.onAuthChange(load);
+    cloud.getUser().then(load);
+  }
+</script>

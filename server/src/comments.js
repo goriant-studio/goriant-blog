@@ -4,6 +4,8 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { auth } from './auth.js';
 import { pool } from './db.js';
+import { notify } from './notify.js';
+import { checkAchievementsLater } from './community.js';
 
 export const TARGET_RE = /^[A-Za-z0-9_:./-]{1,200}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -77,7 +79,7 @@ const shape = (r, uid) => ({
   edited_at: r.edited_at,
   reply_count: r.reply_count ?? 0,
   me: !!uid && r.user_id === uid,
-  author: { name: r.name || 'Player', image: r.image || null },
+  author: { id: r.user_id, name: r.name || 'Player', image: r.image || null },
 });
 
 const loadOne = async (id) =>
@@ -152,10 +154,11 @@ comments.post('/', requireUser, bodyTooLarge, async (c) => {
   );
   if (recent.n >= RATE_MAX) return c.json({ error: 'too many comments, try again shortly' }, 429);
 
+  let parent = null;
   if (parentId) {
-    const {
+    ({
       rows: [parent],
-    } = await pool.query('select target, parent_id, status from comments where id = $1', [parentId]);
+    } = await pool.query('select target, parent_id, status, user_id from comments where id = $1', [parentId]));
     if (!parent || parent.status !== 'visible') return c.json({ error: 'parent not found' }, 404);
     if (parent.target !== b.target) return c.json({ error: 'parent belongs to another target' }, 400);
     if (parent.parent_id) return c.json({ error: 'replies can only be one level deep' }, 400);
@@ -167,6 +170,17 @@ comments.post('/', requireUser, bodyTooLarge, async (c) => {
     'insert into comments (target, user_id, parent_id, body) values ($1, $2, $3, $4) returning id',
     [b.target, user.id, parentId, body],
   );
+  // Tell the parent's author someone replied (not when replying to yourself).
+  if (parent && parent.user_id !== user.id) {
+    await notify(parent.user_id, 'reply', {
+      comment_id: created.id,
+      parent_id: parentId,
+      target: b.target,
+      excerpt: [...body].slice(0, 140).join(''),
+      by: { id: user.id, name: user.name || 'Player' },
+    });
+  }
+  checkAchievementsLater(user.id);
   return c.json(shape(await loadOne(created.id), user.id), 201);
 });
 

@@ -74,5 +74,7 @@ const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} $
     <p class="truncate text-xs text-white/50">
       {cats.map((c) => c[lang]).join(" · ")}
     </p>
+    <!-- Filled client-side by GamesPortal from /api/games/stats -->
+    <p data-stats class="hidden truncate text-[11px] text-white/40"></p>
   </div>
 </a>

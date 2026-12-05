@@ -155,7 +155,8 @@ const rows = categories
   </div>
 </main>
 
-<script define:vars={{ filterLabels, allGamesLabel: t.allGames, resultsLabel: t.results }}>
+<script is:inline src="/js/goriant-cloud.js"></script>
+<script define:vars={{ filterLabels, allGamesLabel: t.allGames, resultsLabel: t.results, lang }}>
   const KEY = "goriant:recent-games";
   const MAX_RECENT = 8;
 
@@ -169,6 +170,10 @@ const rows = categories
   const filterBtns = [...document.querySelectorAll(".filter-btn")];
 
   let activeFilter = "all";
+  const grid = document.querySelector("[data-grid]");
+  // Live popularity from the API: hot = plays in the last 7 days + 3 × likes.
+  let stats = {};
+  const hotOf = (card) => stats[card.dataset.slug]?.hot ?? 0;
 
   function apply() {
     const q = (searchInput.value || "").trim().toLowerCase();
@@ -178,12 +183,19 @@ const rows = categories
     gridCards.forEach((card) => {
       const cats = card.dataset.cats.split(" ");
       const matchFilter =
-        activeFilter === "all" || cats.includes(activeFilter) || card.dataset.badge === activeFilter;
+        activeFilter === "all" ||
+        cats.includes(activeFilter) ||
+        card.dataset.badge === activeFilter ||
+        (activeFilter === "hot" && hotOf(card) > 0);
       const matchSearch = !q || card.dataset.search.includes(q);
       const show = matchFilter && matchSearch;
       card.classList.toggle("hidden", !show);
       if (show) visible++;
     });
+
+    // "Hot" lists the most played/liked first; other views keep the default order.
+    const ordered = activeFilter === "hot" ? [...gridCards].sort((a, b) => hotOf(b) - hotOf(a)) : gridCards;
+    ordered.forEach((card) => grid.appendChild(card));
 
     browse.classList.toggle("hidden", filtering);
     gridSection.classList.toggle("mt-12", !filtering);
@@ -239,6 +251,8 @@ const rows = categories
   document.addEventListener("click", (e) => {
     const card = e.target.closest(".game-card[data-playable='1']");
     if (!card) return;
+    // External games open on their own site, so count the play here.
+    if (card.target === "_blank") window.GoriantCloud?.trackPlay(card.dataset.slug);
     const slug = card.dataset.slug;
     const recent = [slug, ...readRecent().filter((s) => s !== slug)].slice(0, MAX_RECENT);
     try {
@@ -254,4 +268,24 @@ const rows = categories
   });
 
   renderRecent();
+
+  const cloud = window.GoriantCloud;
+  if (cloud) {
+    const slugs = [...new Set(gridCards.map((c) => c.dataset.slug))];
+    const nf = new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US", { notation: "compact" });
+    cloud
+      .gameStats(slugs)
+      .then((s) => {
+        stats = s || {};
+        document.querySelectorAll(".game-card").forEach((card) => {
+          const st = stats[card.dataset.slug];
+          const line = card.querySelector("[data-stats]");
+          if (!st || !line || (st.plays === 0 && st.likes === 0)) return;
+          line.textContent = `▶ ${nf.format(st.plays)} · ❤ ${nf.format(st.likes)}`;
+          line.classList.remove("hidden");
+        });
+        if (activeFilter === "hot") apply();
+      })
+      .catch(() => {});
+  }
 </script>

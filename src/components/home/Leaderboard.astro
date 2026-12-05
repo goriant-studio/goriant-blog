@@ -53,7 +53,7 @@ const games: Record<string, { name: string; slug: string }> = {
 </section>
 
 <script>
-  type Entry = { rank: number; me: boolean; name: string; image: string | null; score: number };
+  type Entry = { rank: number; me: boolean; user_id?: string; name: string; image: string | null; score: number };
   type Game = { game_id: string; players: number; top: Entry[] };
 
   const MEDALS = ["🥇", "🥈", "🥉"];
@@ -121,9 +121,10 @@ const games: Record<string, { name: string; slug: string }> = {
         const rank = document.createElement("span");
         rank.className = "w-8 text-center text-lg font-bold " + (e.rank > 3 ? "text-sm text-white/40" : "");
         rank.textContent = MEDALS[e.rank - 1] ?? `#${e.rank}`;
-        const name = document.createElement("span");
-        name.className = "min-w-0 flex-1 truncate text-white/90";
+        const name = document.createElement(e.user_id ? "a" : "span");
+        name.className = "min-w-0 flex-1 truncate text-white/90" + (e.user_id ? " hover:text-amber-300 transition" : "");
         name.textContent = e.name;
+        if (e.user_id) (name as HTMLAnchorElement).href = `/${lang}/u/?id=${encodeURIComponent(e.user_id)}`;
         if (isMe) {
           const tag = document.createElement("span");
           tag.className = "ml-2 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] uppercase text-amber-300";

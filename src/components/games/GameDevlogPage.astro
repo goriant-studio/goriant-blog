@@ -2,6 +2,7 @@
 // Devlog list of one game: posts whose frontmatter `game` matches `devlog.key`.
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PostCard from "../blog/PostCard.astro";
+import FollowButton from "../community/FollowButton.astro";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { hasLang, type Game, type Lang } from "../../data/games";
@@ -36,6 +37,7 @@ const other: Lang = lang === "en" ? "vi" : "en";
     <header class="mt-6 mb-8">
       <h1 class="text-2xl font-bold text-primary-pink">{t.devlogTitle} – {name}</h1>
       <p class="mt-2 text-white/70 text-sm">{devlog.intro[lang]}</p>
+      <div class="mt-4"><FollowButton lang={lang} topic={`game:${game.slug}`} showHint /></div>
     </header>
 
     <div class="grid gap-6 md:grid-cols-2">

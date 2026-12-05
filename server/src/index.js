@@ -5,6 +5,8 @@ import { bodyLimit } from 'hono/body-limit';
 import { auth, enabledProviders, isAllowedOrigin } from './auth.js';
 import { pool } from './db.js';
 import { comments, adminComments } from './comments.js';
+import { checkAchievementsLater, gamesApi, users } from './community.js';
+import { announcements, follows, notifications } from './notify.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -134,6 +136,7 @@ app.put('/api/scores/:gameId', async (c) => {
         (await pool.query('select score from game_scores where user_id = $1 and game_id = $2', [session.user.id, gameId]))
           .rows[0].score,
       );
+  if (rows[0]) checkAchievementsLater(session.user.id);
   return c.json({ best, improved: !!rows[0] });
 });
 
@@ -141,6 +144,7 @@ const viewerId = async (c) => (await auth.api.getSession({ headers: c.req.raw.he
 
 const publicEntry = (r, i, uid) => ({
   rank: i + 1,
+  user_id: r.user_id,
   me: !!uid && r.user_id === uid,
   name: r.name || 'Player',
   image: r.image || null,
@@ -192,6 +196,13 @@ app.get('/api/leaderboard/:gameId', async (c) => {
 // ---- comments ----
 app.route('/api/comments', comments);
 app.route('/api/admin/comments', adminComments);
+
+// ---- community: plays/likes, profiles + achievements, notifications, follows ----
+app.route('/api/games', gamesApi);
+app.route('/api/users', users);
+app.route('/api/notifications', notifications);
+app.route('/api/follows', follows);
+app.route('/api/admin/devlogs', announcements);
 
 app.onError((err, c) => {
   console.error(err);

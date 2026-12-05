@@ -5,8 +5,10 @@ interface Props {
     signIn: string; signUp: string; signOut: string; email: string; password: string; name: string;
     noAccount: string; haveAccount: string; continueWith: string; or: string; cloudSave: string; error: string;
   };
+  lang?: "en" | "vi";
+  profileLabel?: string;
 }
-const { t } = Astro.props;
+const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
 ---
 
 <script is:inline src="/js/goriant-cloud.js"></script>
@@ -32,6 +34,9 @@ const { t } = Astro.props;
     </summary>
     <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0f172a] shadow-lg">
       <p data-auth-email class="truncate border-b border-white/10 px-4 py-2 text-xs text-white/50"></p>
+      <a data-auth-profile data-lang={lang} href={`/${lang}/u/`} class="block px-4 py-2 text-sm text-white/80 hover:bg-white/10">
+        👤 {profileLabel}
+      </a>
       <button type="button" data-auth-signout class="block w-full px-4 py-2 text-left text-sm text-white/80 hover:bg-white/10">
         {t.signOut}
       </button>
@@ -107,6 +112,8 @@ const { t } = Astro.props;
       const label = user.name || user.email;
       $('[data-auth-name]').textContent = label;
       $('[data-auth-email]').textContent = user.email;
+      const profile = $<HTMLAnchorElement>('[data-auth-profile]');
+      profile.href = `/${profile.dataset.lang}/u/?id=${encodeURIComponent(user.id)}`;
       const avatar = $('[data-auth-avatar]');
       if (user.image) {
         const img = document.createElement('img');

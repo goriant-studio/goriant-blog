@@ -129,6 +129,60 @@
       var path = '/api/leaderboard' + (gameId ? '/' + encodeURIComponent(gameId) : '');
       return request('GET', path + (limit ? '?limit=' + limit : ''));
     },
+
+    // ---- community ----
+
+    /** Counts a play of a site game slug (e.g. "juice-fruit"); once per visitor per day. Never throws. */
+    trackPlay: function (slug) {
+      return request('POST', '/api/games/' + encodeURIComponent(slug) + '/play').catch(function () { return null; });
+    },
+
+    /** { slug: { plays, plays_7d, likes, liked, hot } } for up to 50 slugs. */
+    gameStats: function (slugs) {
+      return request('GET', '/api/games/stats?ids=' + slugs.map(encodeURIComponent).join(','))
+        .then(function (r) { return r.stats; });
+    },
+
+    /** Like / unlike a game (signed in). Returns that game's stats. */
+    like: function (slug, on) {
+      return request(on === false ? 'DELETE' : 'PUT', '/api/games/' + encodeURIComponent(slug) + '/like');
+    },
+
+    /** Public profile: { user, me, stats, played, scores, likes, comments, achievements }. */
+    profile: function (userId) {
+      return request('GET', '/api/users/' + encodeURIComponent(userId));
+    },
+
+    /** Renames the signed-in player. */
+    rename: function (name) {
+      return request('PATCH', '/api/users/me', { name: name }).then(function (r) {
+        GoriantCloud.getUser(true).then(setUser);
+        return r;
+      });
+    },
+
+    /** { notifications: [{ id, kind, data, read, created_at }], unread } (signed in). */
+    notifications: function (limit) {
+      return request('GET', '/api/notifications' + (limit ? '?limit=' + limit : ''));
+    },
+
+    /** Marks the given notification ids as read, or all when ids is omitted. */
+    markRead: function (ids) {
+      return request('POST', '/api/notifications/read', ids ? { ids: ids } : {});
+    },
+
+    /** { follows: [{ topic, email, lang }], email_available } (signed in). Topic: "all" or "game:<slug>". */
+    follows: function () {
+      return request('GET', '/api/follows');
+    },
+
+    follow: function (topic, opts) {
+      return request('PUT', '/api/follows/' + encodeURIComponent(topic), opts || {});
+    },
+
+    unfollow: function (topic) {
+      return request('DELETE', '/api/follows/' + encodeURIComponent(topic));
+    },
   };
 
   window.GoriantCloud = GoriantCloud;

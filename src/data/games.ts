@@ -706,3 +706,8 @@ export function primaryUrl(g: Game, lang: Lang) {
   if (g.playUrl) return g.playUrl;
   return g.playable ? `/${lang}/games/${g.slug}/play` : (detailUrl(g, lang) ?? "#");
 }
+
+/** slug → display name, for client-side rendering (profiles, notifications). */
+export function gameNames(lang: Lang): Record<string, string> {
+  return Object.fromEntries(games.map((g) => [g.slug, g.page?.title?.[lang] ?? g.name[lang]]));
+}

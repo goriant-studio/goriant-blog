@@ -1,0 +1,214 @@
+---
+// Player profile, rendered client-side from /api/users/:id. URL: /{lang}/u/?id=<userId> (no id = yourself).
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { gameNames } from "../../data/games";
+
+interface Props {
+  lang: "en" | "vi";
+}
+
+const { lang } = Astro.props;
+const t = (lang === "en" ? en : vi).community;
+---
+
+<BaseLayout lang={lang} title={t.profileTitle} description={t.profileTitle}>
+  <script is:inline src="/js/goriant-cloud.js"></script>
+  <main
+    class="profile-page mx-auto max-w-5xl px-6 pt-40 pb-28"
+    data-lang={lang}
+    data-i18n={JSON.stringify(t)}
+    data-games={JSON.stringify(gameNames(lang))}
+  >
+    <p data-status class="py-16 text-center text-white/60">{t.loading}</p>
+    <div data-profile class="hidden"></div>
+  </main>
+</BaseLayout>
+
+<script>
+  import { achievementLabel, avatar, el, relTime, targetUrl, type Lang } from "../../lib/community-client";
+
+  const root = document.querySelector<HTMLElement>(".profile-page")!;
+  const cloud = (window as any).GoriantCloud;
+  const lang = root.dataset.lang as Lang;
+  const t = JSON.parse(root.dataset.i18n!);
+  const games: Record<string, string> = JSON.parse(root.dataset.games!);
+  const status = root.querySelector<HTMLElement>("[data-status]")!;
+  const box = root.querySelector<HTMLElement>("[data-profile]")!;
+  const fmt = new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US");
+  const date = (iso: string) => new Date(iso).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium" });
+  const gameLink = (slug: string | null, fallback: string) =>
+    slug && games[slug]
+      ? el("a", { href: `/${lang}/games/${slug}/`, class: "text-white hover:text-amber-300 transition" }, games[slug])
+      : el("span", { class: "text-white" }, fallback);
+
+  const card = (title: string, ...kids: any[]) =>
+    el("section", { class: "rounded-2xl border border-white/10 bg-white/5 p-6" }, el("h2", { class: "text-lg font-semibold text-white" }, title), ...kids);
+  const empty = () => el("p", { class: "mt-3 text-sm text-white/50" }, t.nothingYet);
+
+  const showStatus = (text: string) => {
+    status.textContent = text;
+    status.classList.remove("hidden");
+    box.classList.add("hidden");
+  };
+
+  function header(p: any) {
+    const name = el("h1", { class: "text-3xl font-extrabold text-white break-words" }, p.user.name);
+    const head = el(
+      "div",
+      { class: "flex flex-wrap items-center gap-5" },
+      avatar(p.user.name, p.user.image, "h-20 w-20 text-3xl"),
+      el("div", { class: "min-w-0 flex-1" }, name, el("p", { class: "mt-1 text-sm text-white/50" }, `${t.joined} ${date(p.user.created_at)}`)),
+    );
+    if (p.me) {
+      const form = el("form", { class: "hidden w-full gap-2" }) as HTMLFormElement;
+      const input = el("input", {
+        value: p.user.name, maxlength: "40", required: true,
+        class: "min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-white outline-none focus:border-pink-300",
+      }) as HTMLInputElement;
+      const cancel = el("button", { type: "button", class: "rounded-lg px-3 py-2 text-sm text-white/60 hover:text-white" }, t.cancel);
+      form.append(input, el("button", { class: "rounded-lg bg-pink-500 px-4 py-2 text-sm font-semibold text-white" }, t.save), cancel);
+      const edit = el("button", { type: "button", class: "rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/70 hover:bg-white/10" }, `✏️ ${t.rename}`);
+      const toggle = (on: boolean) => { form.classList.toggle("hidden", !on); form.classList.toggle("flex", on); edit.classList.toggle("hidden", on); };
+      edit.addEventListener("click", () => { toggle(true); input.focus(); });
+      cancel.addEventListener("click", () => toggle(false));
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const r = await cloud.rename(input.value);
+          name.textContent = r.name;
+          toggle(false);
+        } catch (x: any) {
+          input.setCustomValidity(x?.message ?? "error");
+          input.reportValidity();
+          input.setCustomValidity("");
+        }
+      });
+      head.append(edit, form);
+    }
+    return head;
+  }
+
+  function stats(p: any) {
+    const tile = (n: number, label: string) =>
+      el("div", { class: "rounded-2xl border border-white/10 bg-white/5 p-4 text-center" },
+        el("p", { class: "text-3xl font-bold text-white" }, fmt.format(n)),
+        el("p", { class: "mt-1 text-xs uppercase tracking-wide text-white/50" }, label));
+    return el("div", { class: "grid grid-cols-3 gap-4" },
+      tile(p.stats.played, t.gamesPlayed), tile(p.stats.comments, t.comments), tile(p.stats.likes, t.likedGames));
+  }
+
+  function achievements(p: any) {
+    const unlocked = new Map<string, string>(p.achievements.map((a: any) => [a.id, a.unlocked_at]));
+    // Fixed achievements always show (locked ones greyed); per-game ones only once earned.
+    const fixed = Object.keys(t.achievementNames).filter((k) => k !== "top10" && k !== "champion");
+    const ids = [...fixed, ...p.achievements.map((a: any) => a.id).filter((id: string) => id.includes(":"))];
+    const grid = el("div", { class: "mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" });
+    for (const id of ids) {
+      const [icon, name, desc] = achievementLabel(id, t.achievementNames, games);
+      const at = unlocked.get(id);
+      grid.append(
+        el("div", {
+          class: `rounded-xl border p-3 ${at ? "border-amber-400/40 bg-amber-400/10" : "border-white/10 bg-white/[0.02] opacity-40 grayscale"}`,
+          title: at ? date(at) : "",
+        },
+          el("p", { class: "text-2xl" }, icon),
+          el("p", { class: "mt-1 text-sm font-semibold text-white" }, name),
+          el("p", { class: "text-xs text-white/60" }, desc)),
+      );
+    }
+    return card(`🏆 ${t.achievements} (${unlocked.size})`, grid);
+  }
+
+  function scores(p: any) {
+    if (!p.scores.length) return card(`📊 ${t.bestScores}`, empty());
+    const list = el("ul", { class: "mt-3 divide-y divide-white/5" });
+    for (const s of p.scores) {
+      list.append(el("li", { class: "flex items-center gap-3 py-2.5 text-sm" },
+        el("span", { class: "min-w-0 flex-1 truncate" }, gameLink(s.slug, s.game_id)),
+        el("span", { class: "text-white/50" }, `${t.rank} #${s.rank} ${t.of} ${s.players}`),
+        el("span", { class: "w-24 text-right font-mono font-semibold text-amber-300" }, fmt.format(s.score))));
+    }
+    return card(`📊 ${t.bestScores}`, list);
+  }
+
+  function played(p: any) {
+    const liked = new Set<string>(p.likes);
+    const rows = p.played.map((g: any) =>
+      el("li", { class: "flex items-center gap-3 py-2.5 text-sm" },
+        el("span", { class: "min-w-0 flex-1 truncate" }, gameLink(g.game_id, g.game_id), liked.has(g.game_id) ? " ❤️" : ""),
+        el("span", { class: "text-xs text-white/40" }, `${t.lastPlayed} ${relTime(g.last_played, lang)}`)));
+    const likedOnly = p.likes.filter((s: string) => !p.played.some((g: any) => g.game_id === s));
+    const chips = likedOnly.length
+      ? el("div", { class: "mt-3 flex flex-wrap gap-2" }, ...likedOnly.map((s: string) =>
+          el("span", { class: "rounded-full bg-pink-400/10 px-3 py-1 text-xs" }, "❤️ ", gameLink(s, s))))
+      : null;
+    return card(`🎮 ${t.gamesPlayed}`, rows.length ? el("ul", { class: "mt-3 divide-y divide-white/5" }, ...rows) : empty(), chips);
+  }
+
+  function comments(p: any) {
+    if (!p.comments.length) return card(`💬 ${t.recentComments}`, empty());
+    return card(`💬 ${t.recentComments}`, el("ul", { class: "mt-3 space-y-3" }, ...p.comments.map((c: any) => {
+      const href = targetUrl(lang, c.target, c.parent_id ?? c.id);
+      return el("li", { class: "rounded-lg bg-white/[0.03] p-3 text-sm" },
+        el("p", { class: "line-clamp-3 whitespace-pre-wrap break-words text-white/80" }, c.body),
+        el("p", { class: "mt-1 text-xs text-white/40" }, relTime(c.created_at, lang), href ? " · " : "",
+          href ? el("a", { href, class: "text-amber-300 hover:text-amber-200" }, "→") : null));
+    })));
+  }
+
+  async function follows() {
+    const r = await cloud.follows().catch(() => null);
+    if (!r) return null;
+    const list = el("ul", { class: "mt-3 divide-y divide-white/5" });
+    const render = (items: any[]) => {
+      if (!items.length) { list.replaceChildren(empty()); return; }
+      list.replaceChildren(...items.map((f) => {
+        const slug = f.topic.startsWith("game:") ? f.topic.slice(5) : null;
+        const remove = el("button", { type: "button", class: "text-xs text-white/50 hover:text-white" }, t.unfollow);
+        remove.addEventListener("click", async () => {
+          await cloud.unfollow(f.topic).catch(() => {});
+          render(items.filter((x) => x !== f));
+        });
+        return el("li", { class: "flex items-center gap-3 py-2.5 text-sm" },
+          el("span", { class: "min-w-0 flex-1" }, slug ? gameLink(slug, slug) : el("span", { class: "text-white" }, t.allDevlogs)),
+          el("span", { class: "text-xs text-white/40" }, f.email ? "✉️" : "🔔"),
+          remove);
+      }));
+    };
+    render(r.follows);
+    return card(`🔔 ${t.follows}`, list);
+  }
+
+  async function main() {
+    if (!cloud) return showStatus(t.notFound);
+    let id = new URLSearchParams(location.search).get("id");
+    const me = await cloud.getUser();
+    if (!id) {
+      if (!me) {
+        showStatus(t.signInForProfile);
+        cloud.onAuthChange((u: any) => u && location.replace(`?id=${encodeURIComponent(u.id)}`));
+        return;
+      }
+      id = me.id as string;
+      history.replaceState(null, "", `?id=${encodeURIComponent(id)}`);
+    }
+    let p;
+    try {
+      p = await cloud.profile(id);
+    } catch {
+      return showStatus(t.notFound);
+    }
+    document.title = `${p.user.name} | Goriant`;
+    const sections: (HTMLElement | null)[] = [header(p), stats(p), achievements(p)];
+    const grid = el("div", { class: "grid gap-6 md:grid-cols-2" }, scores(p), played(p));
+    sections.push(grid, comments(p));
+    if (p.me) sections.push(await follows());
+    box.replaceChildren(el("div", { class: "space-y-6" }, ...sections));
+    status.classList.add("hidden");
+    box.classList.remove("hidden");
+  }
+
+  main();
+</script>

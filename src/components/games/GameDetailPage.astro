@@ -1,6 +1,8 @@
 ---
 // Detail page of one game, rendered from `src/data/games.ts`.
 import Comments from "../Comments.astro";
+import GameSocial from "../community/GameSocial.astro";
+import FollowButton from "../community/FollowButton.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
@@ -45,6 +47,7 @@ const other: Lang = lang === "en" ? "vi" : "en";
         )}
       </div>
       <p class="mt-3 max-w-2xl text-white/70">{page.intro[lang]}</p>
+      <div class="mt-4"><GameSocial lang={lang} slug={game.slug} /></div>
     </header>
 
     <section class="mt-10 grid gap-8 md:grid-cols-2">
@@ -76,6 +79,12 @@ const other: Lang = lang === "en" ? "vi" : "en";
             </a>
           )}
         </div>
+
+        {game.devlog && (
+          <div class="mt-4">
+            <FollowButton lang={lang} topic={`game:${game.slug}`} />
+          </div>
+        )}
 
         {page.footnote && <p class="mt-4 text-xs text-white/50">{page.footnote[lang]}</p>}
       </div>

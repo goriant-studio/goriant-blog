@@ -46,6 +46,7 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       BETTER_AUTH_URL: http://localhost:8795
       NODE_ENV: test
+      ANNOUNCE_TOKEN: ci-only-announce-token
     steps:
       - uses: actions/checkout@v7
 
@@ -59,7 +60,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Syntax check
-        run: for f in src/*.js; do node --check "$f"; done
+        run: for f in src/*.js test/*.mjs; do node --check "$f"; done
 
       - name: Migrate (twice, must be idempotent)
         run: npm run migrate && npm run migrate
@@ -102,6 +103,8 @@ jobs:
           curl -fsS -b jar -H "$O" -X DELETE "$B/api/comments/$PARENT" > /dev/null
           test "$(curl -s "$B/api/comments?target=blog/ci-post" | jq '.comments | length')" = 0
           echo "smoke test passed"
+          # plays/likes, profiles + achievements, notifications, follows, announcements
+          node test/community.mjs
 
       - name: Server log
         if: always()

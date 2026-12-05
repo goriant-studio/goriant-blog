@@ -70,4 +70,65 @@ await pool.query(`
 `);
 console.log('comments: ok');
 
+// Plays: one row per visitor per game per day (visitor = "u:<userId>" or a salted hash for guests).
+// Likes, achievements, notifications, follows and devlog announcements.
+await pool.query(`
+  create table if not exists game_plays (
+    game_id    text        not null,
+    visitor    text        not null,
+    day        date        not null default current_date,
+    user_id    text        references "user"(id) on delete set null,
+    created_at timestamptz not null default now(),
+    primary key (game_id, visitor, day)
+  );
+  create index if not exists game_plays_day_idx on game_plays (game_id, day);
+  create index if not exists game_plays_user_idx on game_plays (user_id, created_at desc) where user_id is not null;
+
+  create table if not exists game_likes (
+    user_id    text        not null references "user"(id) on delete cascade,
+    game_id    text        not null,
+    created_at timestamptz not null default now(),
+    primary key (user_id, game_id)
+  );
+  create index if not exists game_likes_game_idx on game_likes (game_id);
+
+  create table if not exists user_achievements (
+    user_id     text        not null references "user"(id) on delete cascade,
+    achievement text        not null,
+    unlocked_at timestamptz not null default now(),
+    primary key (user_id, achievement)
+  );
+
+  create table if not exists notifications (
+    id         uuid        primary key default gen_random_uuid(),
+    user_id    text        not null references "user"(id) on delete cascade,
+    kind       text        not null,
+    data       jsonb       not null default '{}',
+    read_at    timestamptz,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists notifications_user_idx on notifications (user_id, created_at desc);
+  create index if not exists notifications_unread_idx on notifications (user_id) where read_at is null;
+
+  create table if not exists follows (
+    user_id    text        not null references "user"(id) on delete cascade,
+    topic      text        not null check (topic ~ '^(all|game:[a-z0-9][a-z0-9-]{0,63})$'),
+    email      boolean     not null default true,
+    lang       text        not null default 'vi' check (lang in ('en', 'vi')),
+    created_at timestamptz not null default now(),
+    primary key (user_id, topic)
+  );
+  create index if not exists follows_topic_idx on follows (topic);
+
+  create table if not exists devlog_announcements (
+    slug       text        primary key,
+    game       text,
+    posts      jsonb       not null,
+    recipients integer     not null default 0,
+    emailed    integer     not null default 0,
+    created_at timestamptz not null default now()
+  );
+`);
+console.log('community: ok');
+
 await pool.end();

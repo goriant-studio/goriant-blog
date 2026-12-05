@@ -1,0 +1,42 @@
+// Small helpers shared by the route modules.
+import { auth } from './auth.js';
+
+export const sessionOf = (c) => auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+export const viewerId = async (c) => (await sessionOf(c))?.user.id ?? null;
+
+export const ADMIN_EMAILS = new Set(
+  (process.env.COMMENT_ADMIN_EMAILS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+);
+export const isAdmin = (user) => !!user?.email && ADMIN_EMAILS.has(user.email.toLowerCase());
+
+/** Middleware: 401 unless signed in; sets c.get('user'). */
+export const requireUser = async (c, next) => {
+  const session = await sessionOf(c);
+  if (!session) return c.json({ error: 'unauthorized' }, 401);
+  c.set('user', session.user);
+  await next();
+};
+
+export const readJson = async (c) => {
+  try {
+    return await c.req.json();
+  } catch {
+    return null;
+  }
+};
+
+/** Site game slug, e.g. "juice-fruit". */
+export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** Better Auth user ids. */
+export const USER_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Score/save game ids used by the games themselves → site slug. */
+export const SCORE_GAME_SLUGS = {
+  Snake3D: 'snake-3d',
+  JuiceFruite: 'juice-fruit',
+  Maze: 'maze-escape',
+  NeonSurvivor: 'neon-survivor',
+};

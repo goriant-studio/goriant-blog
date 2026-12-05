@@ -1,0 +1,77 @@
+---
+// Play count + like button for one game (detail page).
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+
+interface Props {
+  lang: "en" | "vi";
+  slug: string;
+}
+
+const { lang, slug } = Astro.props;
+const t = (lang === "en" ? en : vi).community;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<div
+  class="game-social flex flex-wrap items-center gap-3 text-sm text-white/60"
+  data-slug={slug}
+  data-lang={lang}
+  data-i18n={JSON.stringify({ like: t.like, liked: t.liked, likes: t.likes, plays: t.plays, signIn: t.signInToLike })}
+>
+  <button
+    type="button"
+    data-like
+    aria-pressed="false"
+    class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-white/80 transition hover:bg-white/10 disabled:opacity-50"
+  >
+    <span data-heart>🤍</span> <span data-like-label>{t.like}</span> · <span data-likes>–</span>
+  </button>
+  <span>▶ <span data-plays>–</span> {t.plays}</span>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>(".game-social")) {
+    const cloud = (window as any).GoriantCloud;
+    if (!cloud) continue;
+    const slug = root.dataset.slug!;
+    const t = JSON.parse(root.dataset.i18n!);
+    const fmt = new Intl.NumberFormat(root.dataset.lang === "vi" ? "vi-VN" : "en-US", { notation: "compact" });
+    const btn = root.querySelector<HTMLButtonElement>("[data-like]")!;
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    let signedIn = false;
+
+    const render = (s: { plays: number; likes: number; liked: boolean }) => {
+      $("[data-plays]").textContent = fmt.format(s.plays);
+      $("[data-likes]").textContent = fmt.format(s.likes);
+      $("[data-heart]").textContent = s.liked ? "❤️" : "🤍";
+      $("[data-like-label]").textContent = s.liked ? t.liked : t.like;
+      btn.setAttribute("aria-pressed", String(s.liked));
+      btn.classList.toggle("border-pink-300/50", s.liked);
+    };
+
+    const load = () => cloud.gameStats([slug]).then((s: any) => s[slug] && render(s[slug])).catch(() => {});
+
+    btn.addEventListener("click", async () => {
+      if (!signedIn) {
+        btn.title = t.signIn;
+        document.querySelector<HTMLButtonElement>("[data-auth-open]")?.click();
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const liked = btn.getAttribute("aria-pressed") === "true";
+        render(await cloud.like(slug, !liked));
+      } catch {
+        /* keep the old state */
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    cloud.onAuthChange((u: any) => { signedIn = !!u; load(); });
+    cloud.getUser().then((u: any) => { signedIn = !!u; });
+    load();
+  }
+</script>

@@ -28,7 +28,7 @@ const { lang, target, t } = Astro.props;
 </section>
 
 <script>
-  type Author = { name: string; image: string | null };
+  type Author = { id?: string; name: string; image: string | null };
   type Comment = {
     id: string;
     body: string;
@@ -152,7 +152,7 @@ const { lang, target, t } = Astro.props;
       const extra = node("div", {});
       const wrap = node(
         "article",
-        { class: isReply ? "ml-6 mt-4 border-l border-white/10 pl-4" : "border-t border-white/10 py-6" },
+        { id: `comment-${c.id}`, class: (isReply ? "ml-6 mt-4 border-l border-white/10 pl-4" : "border-t border-white/10 py-6") + " scroll-mt-28" },
         node(
           "div",
           { class: "flex items-center gap-3" },
@@ -163,7 +163,9 @@ const { lang, target, t } = Astro.props;
             node(
               "p",
               { class: "text-sm font-medium text-white" },
-              c.author.name,
+              c.author.id
+                ? node("a", { href: `/${lang}/u/?id=${encodeURIComponent(c.author.id)}`, class: "hover:text-amber-300 transition" }, c.author.name)
+                : c.author.name,
               c.me ? node("span", { class: "ml-2 text-xs text-amber-300" }, T.you) : null,
             ),
             meta,
@@ -373,6 +375,12 @@ const { lang, target, t } = Astro.props;
       user = await G().getUser();
       renderComposer();
       await loadPage();
+      // Deep link from a notification: #comment-<id> (scroll once the list has rendered).
+      const hash = location.hash.startsWith("#comment-") ? document.getElementById(location.hash.slice(1)) : null;
+      if (hash) {
+        hash.scrollIntoView({ behavior: "smooth", block: "start" });
+        hash.classList.add("ring-1", "ring-amber-400/50", "rounded-xl");
+      }
     })();
   }
 

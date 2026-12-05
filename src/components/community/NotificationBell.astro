@@ -1,0 +1,133 @@
+---
+// Header bell: unread count + dropdown of replies, unlocked achievements and new devlogs.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { gameNames } from "../../data/games";
+
+interface Props {
+  lang: "en" | "vi";
+}
+
+const { lang } = Astro.props;
+const t = (lang === "en" ? en : vi).community;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<details
+  class="notif-bell group relative hidden"
+  data-lang={lang}
+  data-i18n={JSON.stringify(t)}
+  data-games={JSON.stringify(gameNames(lang))}
+>
+  <summary
+    class="relative grid h-9 w-9 cursor-pointer list-none place-items-center rounded-full border border-white/15 bg-white/5 text-base hover:bg-white/10"
+    aria-label={t.notifications}
+  >
+    🔔
+    <span
+      data-count
+      class="absolute -right-1 -top-1 hidden min-w-[1.1rem] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[1.1rem] text-white"
+    ></span>
+  </summary>
+  <div
+    class="absolute right-0 mt-2 w-[min(92vw,22rem)] overflow-hidden rounded-xl border border-white/10 bg-[#0f172a] shadow-lg"
+  >
+    <div class="flex items-center justify-between border-b border-white/10 px-4 py-2">
+      <p class="text-sm font-semibold text-white">{t.notifications}</p>
+      <button type="button" data-read-all class="text-xs text-white/50 hover:text-white">{t.markAllRead}</button>
+    </div>
+    <ul data-list class="max-h-[60vh] overflow-y-auto"></ul>
+  </div>
+</details>
+
+<script>
+  import { achievementLabel, el, profileUrl, relTime, targetUrl, type Lang } from "../../lib/community-client";
+
+  for (const root of document.querySelectorAll<HTMLDetailsElement>(".notif-bell")) {
+    const cloud = (window as any).GoriantCloud;
+    if (!cloud) continue;
+    const lang = root.dataset.lang as Lang;
+    const t = JSON.parse(root.dataset.i18n!);
+    const games = JSON.parse(root.dataset.games!);
+    const list = root.querySelector<HTMLElement>("[data-list]")!;
+    const count = root.querySelector<HTMLElement>("[data-count]")!;
+    let user: any = null;
+    let items: any[] = [];
+
+    const describe = (n: any): { icon: string; text: (string | HTMLElement)[]; href: string | null } => {
+      const d = n.data || {};
+      if (n.kind === "reply") {
+        return {
+          icon: "💬",
+          text: [el("b", { class: "text-white" }, d.by?.name ?? "?"), ` ${t.repliedTo}: “${d.excerpt ?? ""}”`],
+          href: targetUrl(lang, d.target ?? "", d.parent_id),
+        };
+      }
+      if (n.kind === "achievement") {
+        const [icon, name] = achievementLabel(d.id ?? "", t.achievementNames, games);
+        return { icon, text: [`${t.unlocked}: `, el("b", { class: "text-white" }, name)], href: profileUrl(lang, user.id) };
+      }
+      if (n.kind === "devlog") {
+        const post = d.posts?.[lang] ?? d.posts?.en ?? d.posts?.vi;
+        return {
+          icon: "📓",
+          text: [`${t.newDevlog}: `, el("b", { class: "text-white" }, post?.title ?? "")],
+          href: post?.url ? new URL(post.url).pathname : null,
+        };
+      }
+      return { icon: "•", text: [n.kind], href: null };
+    };
+
+    const render = (unread: number) => {
+      count.textContent = unread > 99 ? "99+" : String(unread);
+      count.classList.toggle("hidden", unread === 0);
+      if (!items.length) {
+        list.replaceChildren(el("li", { class: "px-4 py-6 text-center text-sm text-white/50" }, t.noNotifications));
+        return;
+      }
+      list.replaceChildren(
+        ...items.map((n) => {
+          const { icon, text, href } = describe(n);
+          const body = el(
+            href ? "a" : "div",
+            { href: href ?? undefined, class: `flex gap-3 px-4 py-3 text-sm hover:bg-white/5 ${n.read ? "text-white/50" : "text-white/80 bg-white/[0.03]"}` },
+            el("span", { class: "text-lg leading-none" }, icon),
+            el("span", { class: "min-w-0 flex-1" }, el("span", { class: "line-clamp-3 break-words" }, ...text), el("span", { class: "mt-1 block text-xs text-white/40" }, relTime(n.created_at, lang))),
+            n.read ? null : el("span", { class: "mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" }),
+          );
+          body.addEventListener("click", () => {
+            if (!n.read) cloud.markRead([n.id]).catch(() => {});
+          });
+          return el("li", { class: "border-b border-white/5 last:border-0" }, body);
+        }),
+      );
+    };
+
+    const load = async () => {
+      if (!user) return;
+      const r = await cloud.notifications(20).catch(() => null);
+      if (!r) return;
+      items = r.notifications;
+      render(r.unread);
+    };
+
+    root.querySelector<HTMLButtonElement>("[data-read-all]")!.addEventListener("click", async () => {
+      await cloud.markRead().catch(() => {});
+      items = items.map((n) => ({ ...n, read: true }));
+      render(0);
+    });
+
+    // Refresh when opened, and every 2 minutes while the tab is visible.
+    root.addEventListener("toggle", () => root.open && load());
+    setInterval(() => document.visibilityState === "visible" && load(), 120_000);
+
+    const onUser = (u: any) => {
+      user = u;
+      root.classList.toggle("hidden", !u);
+      if (u) load();
+    };
+    cloud.onAuthChange(onUser);
+    cloud.getUser().then(onUser);
+  }
+</script>

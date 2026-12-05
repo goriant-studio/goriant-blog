@@ -26,7 +26,31 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/comments/:id/report` | signed in; `{reason?}`; 3 distinct reports auto-hide the comment |
 | GET | `/api/admin/comments/reported` | admin; most-reported comments (incl. hidden) |
 | PATCH | `/api/admin/comments/:id` | admin; `{status: "visible" \| "hidden"}` |
+| GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
+| POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day |
+| PUT/DELETE | `/api/games/:slug/like` | signed in; like / unlike a game |
+| GET | `/api/users/:id` | public profile: name, avatar, stats, played games, best scores + rank, likes, recent comments, achievements (never email) |
+| PATCH | `/api/users/me` | signed in; `{name}` 1–40 chars |
+| GET | `/api/notifications` | signed in; latest (max 50) + `unread` count. Kinds: `reply`, `achievement`, `devlog` |
+| POST | `/api/notifications/read` | signed in; `{ids: [...]}` or `{}` for all |
+| GET | `/api/follows` | signed in; `{ follows: [{ topic, email, lang }], email_available }` |
+| PUT/DELETE | `/api/follows/:topic` | signed in; topic `all` or `game:<slug>`; PUT body `{email?, lang?}` |
+| GET/POST | `/api/follows/unsubscribe?u=&t=&s=` | HMAC-signed one-click email unsubscribe (link in every email) |
+| POST | `/api/admin/devlogs/announce` | `Authorization: Bearer $ANNOUNCE_TOKEN` (or admin session); `{slug, game?, posts: {en?, vi?: {title, url, description?}}}`; once per slug → notifies followers of `all` + `game:<game>`, emails those with email on |
 | GET | `/health` | |
+
+Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,
+`chatterbox`, `fan`, `on_the_board`, `top10:<game>`, `champion:<game>`), stored once in `user_achievements`, and announced
+with a notification. Replies notify the parent comment's author.
+
+### Devlog emails (optional)
+
+In-app notifications work without any of this. For email, add to `/etc/goriant-api.env` and restart:
+
+- `RESEND_API_KEY` — from resend.com, with goriant.com verified as a sending domain
+- `EMAIL_FROM` — e.g. `Goriant <devlog@goriant.com>`
+- `ANNOUNCE_TOKEN` — long random string; also set it as the `ANNOUNCE_TOKEN` repo secret so the site's
+  deploy workflow (`scripts/announce-devlogs.mjs`) announces devlogs added in each push.
 
 Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-3` (`[A-Za-z0-9_:./-]`, max 200).
 Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git).
