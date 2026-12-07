@@ -1,7 +1,10 @@
 // Admin API (mounted at /api/admin). Every route here requires an admin session.
 import { Hono } from 'hono';
 import { pool } from './db.js';
-import { requireAdmin } from './util.js';
+import { requireAdmin, logAdmin, USER_ID_RE } from './util.js';
+
+/** Leaderboard game ids (same rule as the score routes). */
+const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const admin = new Hono();
 
@@ -115,4 +118,107 @@ admin.get('/actions', async (c) => {
       admin: r.admin_id ? { id: r.admin_id, name: r.admin_name } : null,
     })),
   });
+});
+
+// Integer query param: missing → default; malformed or outside [min, max] → null (caller returns 400).
+const parseIntParam = (v, def, min, max) => {
+  if (v === undefined || v === '') return def;
+  if (!/^\d{1,6}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= min && n <= max ? n : null;
+};
+
+// Player list, newest signup first. ?q= matches name or email (case-insensitive),
+// ?limit= default 50 max 100, ?offset= default 0 max 10000.
+admin.get('/users', async (c) => {
+  const q = (c.req.query('q') ?? '').trim();
+  if (q.length > 100) return c.json({ error: 'q must be at most 100 characters' }, 400);
+  const limit = parseIntParam(c.req.query('limit'), 50, 1, 100);
+  const offset = parseIntParam(c.req.query('offset'), 0, 0, 10000);
+  if (limit === null || offset === null) {
+    return c.json({ error: 'limit must be 1-100 and offset 0-10000' }, 400);
+  }
+
+  // Escape LIKE wildcards so user input is matched literally (Postgres default ESCAPE is backslash).
+  const pattern = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  const where = `($1::text is null or u.name ilike $1 or u.email ilike $1)`;
+
+  const [list, count] = await Promise.all([
+    pool.query(
+      `select u.id, u.name, u.email, u.image, u."createdAt" as created_at,
+              (select count(*)::int from game_plays p where p.user_id = u.id) as plays,
+              (select count(*)::int from comments c where c.user_id = u.id) as comments,
+              (select count(*)::int from game_scores s where s.user_id = u.id) as scores
+       from "user" u
+       where ${where}
+       order by u."createdAt" desc, u.id
+       limit $2 offset $3`,
+      [pattern, limit, offset],
+    ),
+    pool.query(`select count(*)::int as total from "user" u where ${where}`, [pattern]),
+  ]);
+
+  return c.json({ users: list.rows, total: count.rows[0].total });
+});
+
+// Player detail: profile (incl. email), scores, 20 latest comments (hidden too),
+// active session count, and 20 audit-log entries targeting this user.
+admin.get('/users/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!USER_ID_RE.test(id)) return c.json({ error: 'invalid user id' }, 400);
+
+  const { rows: [user] } = await pool.query(
+    'select id, name, email, image, "createdAt" as created_at from "user" where id = $1',
+    [id],
+  );
+  if (!user) return c.json({ error: 'not found' }, 404);
+
+  const [scores, comments, sessions, actions] = await Promise.all([
+    pool.query(
+      'select game_id, score, updated_at from game_scores where user_id = $1 order by updated_at desc',
+      [id],
+    ),
+    pool.query(
+      `select id, target, body, status, created_at
+       from comments where user_id = $1
+       order by created_at desc limit 20`,
+      [id],
+    ),
+    pool.query(
+      'select count(*)::int as active from session where "userId" = $1 and "expiresAt" > now()',
+      [id],
+    ),
+    pool.query(
+      `select id, action, target, data, created_at
+       from admin_actions where target = $1
+       order by created_at desc limit 20`,
+      [id],
+    ),
+  ]);
+
+  return c.json({
+    user,
+    scores: scores.rows.map((r) => ({ game_id: r.game_id, score: Number(r.score), updated_at: r.updated_at })),
+    comments: comments.rows,
+    active_sessions: sessions.rows[0].active,
+    actions: actions.rows,
+  });
+});
+
+// Remove one player's leaderboard entry for a game. Logged as score.delete.
+admin.delete('/scores/:gameId/:userId', async (c) => {
+  const gameId = c.req.param('gameId');
+  const userId = c.req.param('userId');
+  if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
+  if (!USER_ID_RE.test(userId)) return c.json({ error: 'invalid user id' }, 400);
+
+  const { rows } = await pool.query(
+    'delete from game_scores where game_id = $1 and user_id = $2 returning score',
+    [gameId, userId],
+  );
+  if (!rows[0]) return c.json({ error: 'not found' }, 404);
+
+  const score = Number(rows[0].score);
+  await logAdmin(c, 'score.delete', userId, { game_id: gameId, score });
+  return c.json({ ok: true, score });
 });

@@ -1,0 +1,203 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Người chơi">
+  <div class="space-y-8">
+    <div id="ud-status" class="flex items-center gap-3 text-neutral-400">Đang tải…</div>
+
+    <div id="ud-content" class="space-y-8" hidden>
+      <section class="flex flex-wrap items-center gap-4">
+        <div id="ud-avatar"></div>
+        <div class="min-w-0 flex-1">
+          <h1 id="ud-name" class="text-2xl font-bold"></h1>
+          <p id="ud-email" class="text-sm text-neutral-300"></p>
+          <p id="ud-meta" class="text-sm text-neutral-400"></p>
+        </div>
+        <a id="ud-profile" class="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20" target="_blank" rel="noopener">Xem hồ sơ công khai</a>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold">Điểm leaderboard</h2>
+        <p id="ud-scores-empty" class="text-sm text-neutral-400" hidden>Chưa có điểm nào.</p>
+        <div class="overflow-x-auto rounded border border-white/10">
+          <table id="ud-scores" class="w-full text-left text-sm" hidden>
+            <thead class="bg-white/5 text-neutral-400">
+              <tr>
+                <th class="px-3 py-2 font-medium">Game</th>
+                <th class="px-3 py-2 text-right font-medium">Điểm</th>
+                <th class="px-3 py-2 font-medium">Cập nhật</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody id="ud-scores-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold">Comment gần đây (20)</h2>
+        <p id="ud-comments-empty" class="text-sm text-neutral-400" hidden>Chưa có comment nào.</p>
+        <ul id="ud-comments" class="space-y-2"></ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold">Hoạt động admin liên quan (20)</h2>
+        <p id="ud-actions-empty" class="text-sm text-neutral-400" hidden>Chưa có thao tác nào.</p>
+        <ul id="ud-actions" class="space-y-2 text-sm"></ul>
+      </section>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+  import { avatar, profileUrl } from "../../lib/community-client";
+
+  type Detail = {
+    user: { id: string; name: string; email: string; image: string | null; created_at: string };
+    scores: { game_id: string; score: number; updated_at: string }[];
+    comments: { id: string; target: string; body: string; status: "visible" | "hidden"; created_at: string }[];
+    active_sessions: number;
+    actions: { id: string; action: string; target: string | null; data: unknown; created_at: string }[];
+  };
+
+  const BTN = "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20 disabled:opacity-50";
+  const statusEl = document.getElementById("ud-status")!;
+  const contentEl = document.getElementById("ud-content")!;
+
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  const fmt = (iso: string) => new Date(iso).toLocaleString("vi-VN");
+
+  function showStatus(text: string, retry = false) {
+    statusEl.hidden = false;
+    statusEl.replaceChildren(el("span", "", text));
+    if (retry) {
+      const btn = el("button", BTN, "Thử lại") as HTMLButtonElement;
+      btn.type = "button";
+      btn.addEventListener("click", () => load());
+      statusEl.append(btn);
+    }
+  }
+
+  function renderHeader(d: Detail) {
+    const { user } = d;
+    document.getElementById("ud-avatar")!.replaceChildren(avatar(user.name, user.image, "h-16 w-16 text-xl"));
+    document.getElementById("ud-name")!.textContent = user.name || "Player";
+    document.getElementById("ud-email")!.textContent = user.email;
+    document.getElementById("ud-meta")!.textContent =
+      `Tham gia ${fmt(user.created_at)} · ${d.active_sessions} phiên đang hoạt động`;
+    (document.getElementById("ud-profile") as HTMLAnchorElement).href = profileUrl("vi", user.id);
+  }
+
+  function renderScores(d: Detail, userId: string) {
+    const empty = document.getElementById("ud-scores-empty")!;
+    const table = document.getElementById("ud-scores") as HTMLTableElement;
+    const body = document.getElementById("ud-scores-body")!;
+    empty.hidden = d.scores.length > 0;
+    table.hidden = d.scores.length === 0;
+
+    for (const s of d.scores) {
+      const tr = el("tr", "border-t border-white/10");
+      const del = el("button", `${BTN} text-red-300`, "Xoá điểm") as HTMLButtonElement;
+      del.type = "button";
+      const err = el("p", "text-xs text-red-300");
+      const actionCell = el("td", "px-3 py-2 text-right");
+      actionCell.append(del, err);
+
+      del.addEventListener("click", async () => {
+        if (!confirm(`Xoá điểm của người chơi này ở game "${s.game_id}"? Không thể hoàn tác.`)) return;
+        del.disabled = true;
+        err.textContent = "";
+        try {
+          await adminFetch(`/api/admin/scores/${encodeURIComponent(s.game_id)}/${encodeURIComponent(userId)}`, {
+            method: "DELETE",
+          });
+          tr.remove();
+          if (!body.children.length) {
+            empty.hidden = false;
+            table.hidden = true;
+          }
+        } catch (e) {
+          const ae = e as AdminApiError;
+          err.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+          del.disabled = false;
+        }
+      });
+
+      tr.append(
+        el("td", "px-3 py-2 font-mono text-xs", s.game_id),
+        el("td", "px-3 py-2 text-right tabular-nums", String(s.score)),
+        el("td", "px-3 py-2 text-neutral-400", fmt(s.updated_at)),
+        actionCell,
+      );
+      body.append(tr);
+    }
+  }
+
+  function renderComments(d: Detail) {
+    const empty = document.getElementById("ud-comments-empty")!;
+    const list = document.getElementById("ud-comments")!;
+    empty.hidden = d.comments.length > 0;
+    for (const c of d.comments) {
+      const li = el("li", "rounded border border-white/10 p-3");
+      const head = el("div", "mb-1 flex flex-wrap gap-3 text-xs text-neutral-400");
+      const badge = el(
+        "span",
+        `rounded px-2 py-0.5 ${c.status === "visible" ? "bg-green-500/20 text-green-300" : "bg-amber-500/20 text-amber-300"}`,
+        c.status === "visible" ? "Đang hiện" : "Đã ẩn",
+      );
+      head.append(badge, el("span", "", c.target), el("span", "", fmt(c.created_at)));
+      const body = el("p", "whitespace-pre-wrap break-words text-neutral-200", c.body);
+      li.append(head, body);
+      list.append(li);
+    }
+  }
+
+  function renderActions(d: Detail) {
+    const empty = document.getElementById("ud-actions-empty")!;
+    const list = document.getElementById("ud-actions")!;
+    empty.hidden = d.actions.length > 0;
+    for (const a of d.actions) {
+      const li = el("li", "flex flex-wrap items-center gap-3 rounded border border-white/10 p-3");
+      li.append(
+        el("span", "text-neutral-400", fmt(a.created_at)),
+        el("span", "font-semibold", a.action),
+        el("code", "text-xs text-neutral-300", JSON.stringify(a.data)),
+      );
+      list.append(li);
+    }
+  }
+
+  async function load() {
+    const id = new URLSearchParams(location.search).get("id") ?? "";
+    if (!id) {
+      showStatus("Thiếu id người chơi.");
+      return;
+    }
+    showStatus("Đang tải…");
+    contentEl.hidden = true;
+    try {
+      const d = await adminFetch<Detail>(`/api/admin/users/${encodeURIComponent(id)}`);
+      renderHeader(d);
+      renderScores(d, d.user.id);
+      renderComments(d);
+      renderActions(d);
+      statusEl.hidden = true;
+      contentEl.hidden = false;
+    } catch (err) {
+      const e = err as AdminApiError;
+      if (e.status === 404) showStatus("Không tìm thấy người chơi này.");
+      else if (e.status === 400) showStatus("Id người chơi không hợp lệ.");
+      else showStatus(`Không tải được hồ sơ${e.status ? ` (HTTP ${e.status})` : ""}.`, true);
+    }
+  }
+
+  document.addEventListener("admin:ready", load);
+</script>

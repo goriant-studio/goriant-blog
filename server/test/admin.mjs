@@ -1,4 +1,4 @@
-// Smoke test for the admin API: auth gates (401/403), admin session, stats, lists, moderation logging.
+// Smoke test for the admin API: auth gates (401/403), admin session, stats, lists, moderation and score-removal logging.
 // Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com:
 //   API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com node test/admin.mjs
 import assert from 'node:assert/strict';
@@ -82,6 +82,23 @@ const actions = ok(await admin('GET', '/api/admin/actions?limit=200'), 'actions 
 assert.ok(
   actions.some((a) => a.action === 'comment.hide' && a.target === comment.id),
   `comment.hide for ${comment.id} in audit log`,
+);
+
+// 5. Leaderboard entry removal: plain users get 403, admin deletes, the player leaves the board.
+const gameId = `ci-admin-${Date.now()}`;
+const { user: plainUser } = ok(await user('GET', '/api/auth/get-session'), 'user session');
+ok(await user('PUT', `/api/scores/${gameId}`, { score: 42 }), 'submit score');
+const scoreUrl = `/api/admin/scores/${gameId}/${plainUser.id}`;
+assert.equal((await user('DELETE', scoreUrl)).status, 403, 'non-admin delete score');
+const removed = ok(await admin('DELETE', scoreUrl), 'admin delete score');
+assert.deepEqual(removed, { ok: true, score: 42 });
+assert.equal((await admin('DELETE', scoreUrl)).status, 404, 'second delete is 404');
+const board = ok(await guest('GET', `/api/leaderboard/${gameId}`), 'leaderboard');
+assert.ok(!board.top.some((e) => e.user_id === plainUser.id), 'player removed from leaderboard');
+const afterDelete = ok(await admin('GET', '/api/admin/actions?limit=200'), 'actions after score delete').actions;
+assert.ok(
+  afterDelete.some((a) => a.action === 'score.delete' && a.target === plainUser.id),
+  'score.delete in audit log',
 );
 
 console.log('admin test passed');

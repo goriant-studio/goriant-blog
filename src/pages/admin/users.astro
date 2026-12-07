@@ -1,0 +1,171 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Users">
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold">Người chơi</h1>
+      <input
+        id="us-search"
+        type="search"
+        placeholder="Tìm theo tên hoặc email"
+        class="w-full max-w-xs rounded border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-pink-400"
+      />
+    </div>
+
+    <div id="us-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <div class="overflow-x-auto rounded border border-white/10">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-white/5 text-neutral-400">
+          <tr>
+            <th class="px-3 py-2 font-medium">Tên</th>
+            <th class="px-3 py-2 font-medium">Email</th>
+            <th class="px-3 py-2 font-medium">Ngày tham gia</th>
+            <th class="px-3 py-2 text-right font-medium">Plays</th>
+            <th class="px-3 py-2 text-right font-medium">Comments</th>
+            <th class="px-3 py-2 text-right font-medium">Scores</th>
+          </tr>
+        </thead>
+        <tbody id="us-body"></tbody>
+      </table>
+    </div>
+
+    <div class="flex items-center justify-between text-sm">
+      <span id="us-range" class="text-neutral-400"></span>
+      <div class="flex gap-2">
+        <button id="us-prev" type="button" class="rounded bg-white/10 px-3 py-1 hover:bg-white/20 disabled:opacity-50">Trước</button>
+        <button id="us-next" type="button" class="rounded bg-white/10 px-3 py-1 hover:bg-white/20 disabled:opacity-50">Sau</button>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+  import { avatar } from "../../lib/community-client";
+
+  type User = {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+    created_at: string;
+    plays: number;
+    comments: number;
+    scores: number;
+  };
+  type Page = { users: User[]; total: number };
+
+  const LIMIT = 50;
+  const searchEl = document.getElementById("us-search") as HTMLInputElement;
+  const statusEl = document.getElementById("us-status")!;
+  const bodyEl = document.getElementById("us-body")!;
+  const rangeEl = document.getElementById("us-range")!;
+  const prevBtn = document.getElementById("us-prev") as HTMLButtonElement;
+  const nextBtn = document.getElementById("us-next") as HTMLButtonElement;
+
+  let offset = 0;
+  let total = 0;
+  let query = "";
+  let debounce: number | undefined;
+  let loaded = false;
+
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function num(n: number, cls = "") {
+    return el("td", `px-3 py-2 text-right tabular-nums ${cls}`, String(n));
+  }
+
+  function renderRow(u: User) {
+    const tr = el("tr", "cursor-pointer border-t border-white/10 hover:bg-white/5");
+    tr.addEventListener("click", () => {
+      location.href = `/admin/user?id=${encodeURIComponent(u.id)}`;
+    });
+
+    const nameCell = el("td", "px-3 py-2");
+    const who = el("div", "flex items-center gap-2");
+    who.append(avatar(u.name, u.image, "h-7 w-7 text-xs"), el("span", "font-semibold", u.name || "Player"));
+    nameCell.append(who);
+
+    const created = new Date(u.created_at).toLocaleDateString("vi-VN");
+    tr.append(
+      nameCell,
+      el("td", "px-3 py-2 text-neutral-300", u.email),
+      el("td", "px-3 py-2 text-neutral-400", created),
+      num(u.plays),
+      num(u.comments),
+      num(u.scores),
+    );
+    return tr;
+  }
+
+  function showStatus(text: string, retry = false) {
+    statusEl.hidden = false;
+    statusEl.replaceChildren();
+    statusEl.append(el("span", "", text));
+    if (retry) {
+      const btn = el("button", "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20", "Thử lại") as HTMLButtonElement;
+      btn.type = "button";
+      btn.addEventListener("click", () => load());
+      statusEl.append(btn);
+    }
+  }
+
+  function updatePager() {
+    const from = total === 0 ? 0 : offset + 1;
+    const to = Math.min(offset + LIMIT, total);
+    rangeEl.textContent = total === 0 ? "" : `${from}–${to} / ${total}`;
+    prevBtn.disabled = offset === 0;
+    nextBtn.disabled = offset + LIMIT >= total;
+  }
+
+  async function load() {
+    if (!loaded) return;
+    showStatus("Đang tải…");
+    const params = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
+    if (query) params.set("q", query);
+    try {
+      const page = await adminFetch<Page>(`/api/admin/users?${params}`);
+      total = page.total;
+      bodyEl.replaceChildren(...page.users.map(renderRow));
+      statusEl.hidden = true;
+      if (page.users.length === 0) showStatus(query ? "Không tìm thấy người chơi nào." : "Chưa có người chơi nào.");
+      updatePager();
+    } catch (err) {
+      const e = err as AdminApiError;
+      showStatus(`Không tải được danh sách${e.status ? ` (HTTP ${e.status})` : ""}.`, true);
+    }
+  }
+
+  searchEl.addEventListener("input", () => {
+    window.clearTimeout(debounce);
+    debounce = window.setTimeout(() => {
+      const next = searchEl.value.trim();
+      if (next === query) return;
+      query = next;
+      offset = 0;
+      load();
+    }, 300);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    offset = Math.max(0, offset - LIMIT);
+    load();
+  });
+  nextBtn.addEventListener("click", () => {
+    offset += LIMIT;
+    load();
+  });
+
+  document.addEventListener("admin:ready", () => {
+    loaded = true;
+    load();
+  });
+</script>
