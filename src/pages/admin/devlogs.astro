@@ -1,0 +1,117 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Devlogs">
+  <div class="space-y-6">
+    <h1 class="text-2xl font-bold">Devlog announcements</h1>
+
+    <div id="dl-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <div class="overflow-x-auto rounded border border-white/10">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-white/10 text-neutral-400">
+          <tr>
+            <th class="px-4 py-2 font-medium">Slug</th>
+            <th class="px-4 py-2 font-medium">Game</th>
+            <th class="px-4 py-2 font-medium">Tiêu đề</th>
+            <th class="px-4 py-2 text-right font-medium">Recipients</th>
+            <th class="px-4 py-2 text-right font-medium">Emailed</th>
+            <th class="px-4 py-2 font-medium">Thời gian</th>
+          </tr>
+        </thead>
+        <tbody id="dl-body"></tbody>
+      </table>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Post = { title?: string; url?: string };
+  type Announcement = {
+    slug: string;
+    game: string | null;
+    posts: { en?: Post; vi?: Post };
+    recipients: number;
+    emailed: number;
+    created_at: string;
+  };
+
+  const bodyEl = document.getElementById("dl-body")!;
+  const statusEl = document.getElementById("dl-status")!;
+  const nf = new Intl.NumberFormat("vi-VN");
+
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // Only http(s) links are rendered, so a bad stored URL can't become a javascript: link.
+  function safeUrl(u: string | undefined): string | null {
+    return u && /^https?:\/\//.test(u) ? u : null;
+  }
+
+  function titleCell(posts: Announcement["posts"]) {
+    const td = el("td", "px-4 py-2");
+    for (const lang of ["en", "vi"] as const) {
+      const p = posts[lang];
+      if (!p?.title) continue;
+      const line = el("div", "");
+      line.append(el("span", "mr-2 text-xs text-neutral-400 uppercase", lang));
+      const href = safeUrl(p.url);
+      if (href) {
+        const a = el("a", "text-pink-300 hover:underline", p.title) as HTMLAnchorElement;
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        line.append(a);
+      } else {
+        line.append(el("span", "", p.title));
+      }
+      td.append(line);
+    }
+    return td;
+  }
+
+  function renderRow(a: Announcement) {
+    const tr = el("tr", "border-b border-white/5 last:border-0");
+    tr.append(
+      el("td", "px-4 py-2 font-mono text-xs", a.slug),
+      el("td", "px-4 py-2", a.game ?? "—"),
+      titleCell(a.posts),
+      el("td", "px-4 py-2 text-right tabular-nums", nf.format(a.recipients)),
+      el("td", "px-4 py-2 text-right tabular-nums", nf.format(a.emailed)),
+      el("td", "px-4 py-2 whitespace-nowrap", new Date(a.created_at).toLocaleString("vi-VN")),
+    );
+    return tr;
+  }
+
+  function showError(err: unknown) {
+    const e = err as AdminApiError;
+    statusEl.hidden = false;
+    statusEl.replaceChildren();
+    const retry = el("button", "rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại") as HTMLButtonElement;
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    statusEl.append(el("span", "", `Không tải được danh sách${e.status ? ` (HTTP ${e.status})` : ""}.`), retry);
+  }
+
+  async function load() {
+    statusEl.hidden = false;
+    statusEl.textContent = "Đang tải…";
+    try {
+      const { announcements } = await adminFetch<{ announcements: Announcement[] }>("/api/admin/announcements");
+      statusEl.hidden = announcements.length > 0;
+      if (announcements.length === 0) statusEl.textContent = "Chưa có devlog nào được gửi.";
+      bodyEl.replaceChildren(...announcements.map(renderRow));
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  document.addEventListener("admin:ready", load);
+</script>
