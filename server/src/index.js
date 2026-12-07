@@ -7,6 +7,7 @@ import { pool } from './db.js';
 import { comments, adminComments } from './comments.js';
 import { checkAchievementsLater, gamesApi, users } from './community.js';
 import { announcements, follows, notifications } from './notify.js';
+import { admin } from './admin.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -203,6 +204,9 @@ app.route('/api/users', users);
 app.route('/api/notifications', notifications);
 app.route('/api/follows', follows);
 app.route('/api/admin/devlogs', announcements);
+
+// ---- admin (requireAdmin applies to everything under /api/admin) ----
+app.route('/api/admin', admin);
 
 app.onError((err, c) => {
   console.error(err);
