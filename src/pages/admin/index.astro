@@ -1,0 +1,127 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Dashboard">
+  <div class="space-y-8">
+    <h1 class="text-2xl font-bold">Dashboard</h1>
+
+    <div id="dash-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <section id="dash-tiles" class="grid grid-cols-2 gap-4 lg:grid-cols-3"></section>
+
+    <section>
+      <h2 class="mb-3 text-lg font-semibold">Top games 7 ngày</h2>
+      <div class="overflow-x-auto rounded border border-white/10">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-neutral-400">
+            <tr>
+              <th class="px-4 py-2 font-medium">Game</th>
+              <th class="px-4 py-2 text-right font-medium">Plays</th>
+              <th class="px-4 py-2 text-right font-medium">Likes</th>
+            </tr>
+          </thead>
+          <tbody id="dash-top"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { games } from "../../data/games";
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Stats = {
+    users: { total: number; new_7d: number };
+    plays: { total: number; last_7d: number; today: number };
+    comments: { total: number; new_7d: number; hidden: number; reported: number };
+    likes: { total: number };
+    follows: { total: number; email_on: number };
+    top_games_7d: { game_id: string; plays: number; likes: number }[];
+  };
+
+  const names = new Map(games.map((g) => [g.slug, g.name.vi]));
+  const statusEl = document.getElementById("dash-status")!;
+  const tilesEl = document.getElementById("dash-tiles")!;
+  const topBody = document.getElementById("dash-top")!;
+  const nf = new Intl.NumberFormat("vi-VN");
+
+  // Build elements with textContent only: API data is never inserted as HTML.
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function tile(label: string, value: string, sub: string) {
+    const box = el("div", "rounded border border-white/10 p-4");
+    box.append(
+      el("p", "text-xs uppercase tracking-wide text-neutral-400", label),
+      el("p", "mt-1 text-2xl font-bold", value),
+      el("p", "mt-1 text-xs text-neutral-400", sub),
+    );
+    return box;
+  }
+
+  function render(s: Stats) {
+    tilesEl.replaceChildren(
+      tile("Users", nf.format(s.users.total), `+${nf.format(s.users.new_7d)} trong 7 ngày`),
+      tile("Plays 7 ngày", nf.format(s.plays.last_7d), `Hôm nay: ${nf.format(s.plays.today)}`),
+      tile(
+        "Comments mới 7 ngày",
+        nf.format(s.comments.new_7d),
+        `Tổng: ${nf.format(s.comments.total)} · Đang ẩn: ${nf.format(s.comments.hidden)}`,
+      ),
+      tile("Comments bị report", nf.format(s.comments.reported), "Cần duyệt"),
+      tile("Likes", nf.format(s.likes.total), "Tổng"),
+      tile("Follows", nf.format(s.follows.total), `Nhận email: ${nf.format(s.follows.email_on)}`),
+    );
+
+    if (s.top_games_7d.length === 0) {
+      const tr = el("tr", "");
+      const td = el("td", "px-4 py-3 text-neutral-400", "Chưa có lượt chơi nào trong 7 ngày.");
+      td.colSpan = 3;
+      tr.append(td);
+      topBody.replaceChildren(tr);
+      return;
+    }
+    topBody.replaceChildren(
+      ...s.top_games_7d.map((g) => {
+        const tr = el("tr", "border-b border-white/5 last:border-0");
+        tr.append(
+          el("td", "px-4 py-2", names.get(g.game_id) ?? g.game_id),
+          el("td", "px-4 py-2 text-right tabular-nums", nf.format(g.plays)),
+          el("td", "px-4 py-2 text-right tabular-nums", nf.format(g.likes)),
+        );
+        return tr;
+      }),
+    );
+  }
+
+  function showError(err: AdminApiError) {
+    statusEl.hidden = false;
+    statusEl.replaceChildren();
+    const msg = `Không tải được số liệu${err.status ? ` (HTTP ${err.status})` : ""}.`;
+    const retry = el("button", "rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại");
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    statusEl.append(el("span", "", msg), retry);
+  }
+
+  async function load() {
+    statusEl.hidden = false;
+    statusEl.textContent = "Đang tải số liệu…";
+    try {
+      const stats = await adminFetch<Stats>("/api/admin/stats");
+      statusEl.hidden = true;
+      render(stats);
+    } catch (err) {
+      showError(err as AdminApiError);
+    }
+  }
+
+  // Starts once the layout's gate has confirmed admin access.
+  document.addEventListener("admin:ready", load);
+</script>

@@ -1,0 +1,197 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Comments">
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold">Comment bị report</h1>
+      <div id="cm-filter" class="flex gap-1 text-sm">
+        <button type="button" data-filter="all" class="rounded px-3 py-1">Tất cả</button>
+        <button type="button" data-filter="visible" class="rounded px-3 py-1">Đang hiện</button>
+        <button type="button" data-filter="hidden" class="rounded px-3 py-1">Đã ẩn</button>
+      </div>
+    </div>
+
+    <div id="cm-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+    <ul id="cm-list" class="space-y-3"></ul>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+  import { avatar } from "../../lib/community-client";
+
+  type Comment = {
+    id: string;
+    target: string;
+    body: string;
+    status: "visible" | "hidden";
+    created_at: string;
+    report_count: number;
+    author: { id: string; name: string; image: string | null };
+  };
+  type Filter = "all" | "visible" | "hidden";
+
+  const listEl = document.getElementById("cm-list")!;
+  const statusEl = document.getElementById("cm-status")!;
+  const filterEl = document.getElementById("cm-filter")!;
+  type RowEntry = { comment: Comment; node: HTMLLIElement; badge: HTMLElement; toggle: HTMLButtonElement; error: HTMLElement };
+  const rows = new Map<string, RowEntry>();
+  let filter: Filter = "all";
+
+  const BTN = "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20 disabled:opacity-50";
+
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /** Page the comment belongs to: blog/<slug> and blog-en|vi/<slug> → blog, game:<slug> → game page. */
+  function targetHref(target: string): string | null {
+    let m = /^blog\/([A-Za-z0-9_-]+)$/.exec(target);
+    if (m) return `/vi/blog/${m[1]}/`;
+    m = /^blog-(en|vi)\/([A-Za-z0-9_-]+)$/.exec(target);
+    if (m) return `/${m[1]}/blog/${m[2]}/`;
+    m = /^game:([a-z0-9-]+)$/.exec(target);
+    if (m) return `/vi/games/${m[1]}/`;
+    return null;
+  }
+
+  function setStatusBadge(entry: RowEntry, status: "visible" | "hidden") {
+    entry.comment.status = status;
+    entry.badge.textContent = status === "visible" ? "Đang hiện" : "Đã ẩn";
+    entry.badge.className = `rounded px-2 py-0.5 text-xs ${status === "visible" ? "bg-green-500/20 text-green-300" : "bg-amber-500/20 text-amber-300"}`;
+    entry.toggle.textContent = status === "visible" ? "Ẩn" : "Hiện";
+    entry.node.dataset.status = status;
+  }
+
+  function showRowError(entry: RowEntry, err: unknown) {
+    const e = err as AdminApiError;
+    entry.error.textContent = `Lỗi${e.status ? ` (HTTP ${e.status})` : ""}: ${e.message}`;
+  }
+
+  function renderRow(c: Comment) {
+    const node = document.createElement("li");
+    node.className = "rounded border border-white/10 p-4";
+
+    const head = el("div", "mb-2 flex flex-wrap items-center gap-3 text-sm");
+    const who = el("div", "flex items-center gap-2");
+    who.append(avatar(c.author.name, c.author.image), el("span", "font-semibold", c.author.name || "Player"));
+    const badge = el("span", "");
+    const href = targetHref(c.target);
+    const target = href
+      ? Object.assign(el("a", "text-pink-300 hover:underline", c.target), { href, target: "_blank", rel: "noopener" })
+      : el("span", "text-neutral-400", c.target);
+    head.append(
+      who,
+      badge,
+      el("span", "text-neutral-400", `${c.report_count} report`),
+      el("span", "text-neutral-400", new Date(c.created_at).toLocaleString("vi-VN")),
+      target,
+    );
+
+    const body = el("p", "whitespace-pre-wrap break-words text-neutral-200");
+    body.textContent = c.body;
+
+    const actions = el("div", "mt-3 flex gap-2");
+    const toggle = el("button", BTN) as HTMLButtonElement;
+    toggle.type = "button";
+    const del = el("button", `${BTN} text-red-300`, "Xoá") as HTMLButtonElement;
+    del.type = "button";
+    const error = el("p", "mt-2 text-sm text-red-300");
+    actions.append(toggle, del);
+    node.append(head, body, actions, error);
+
+    const entry = { comment: c, node, badge, toggle, error };
+    setStatusBadge(entry, c.status);
+    rows.set(c.id, entry);
+
+    toggle.addEventListener("click", async () => {
+      const next = entry.comment.status === "visible" ? "hidden" : "visible";
+      toggle.disabled = true;
+      error.textContent = "";
+      try {
+        await adminFetch(`/api/admin/comments/${c.id}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+        setStatusBadge(entry, next);
+        applyFilter();
+      } catch (err) {
+        showRowError(entry, err);
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+
+    del.addEventListener("click", async () => {
+      if (!confirm("Xoá comment này? Các reply của nó cũng bị xoá. Không thể hoàn tác.")) return;
+      del.disabled = true;
+      error.textContent = "";
+      try {
+        await adminFetch(`/api/comments/${c.id}`, { method: "DELETE" });
+        rows.delete(c.id);
+        node.remove();
+        updateEmpty();
+      } catch (err) {
+        del.disabled = false;
+        showRowError(entry, err);
+      }
+    });
+
+    return node;
+  }
+
+  function applyFilter() {
+    for (const entry of rows.values()) {
+      entry.node.hidden = !(filter === "all" || entry.comment.status === filter);
+    }
+    for (const btn of filterEl.querySelectorAll<HTMLButtonElement>("button[data-filter]")) {
+      const active = btn.dataset.filter === filter;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.className = `rounded px-3 py-1 ${active ? "bg-white/20 font-semibold" : "bg-white/5 text-neutral-400 hover:bg-white/10"}`;
+    }
+  }
+
+  function updateEmpty() {
+    if (rows.size === 0) {
+      statusEl.hidden = false;
+      statusEl.textContent = "Không có comment nào bị report.";
+    }
+  }
+
+  function showError(err: unknown) {
+    const e = err as AdminApiError;
+    statusEl.hidden = false;
+    statusEl.replaceChildren();
+    const retry = el("button", BTN, "Thử lại") as HTMLButtonElement;
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    statusEl.append(el("span", "", `Không tải được danh sách${e.status ? ` (HTTP ${e.status})` : ""}.`), retry);
+  }
+
+  async function load() {
+    statusEl.hidden = false;
+    statusEl.textContent = "Đang tải…";
+    try {
+      const { comments } = await adminFetch<{ comments: Comment[] }>("/api/admin/comments/reported");
+      rows.clear();
+      listEl.replaceChildren(...comments.map(renderRow));
+      statusEl.hidden = true;
+      updateEmpty();
+      applyFilter();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  filterEl.addEventListener("click", (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-filter]");
+    if (!btn) return;
+    filter = btn.dataset.filter as Filter;
+    applyFilter();
+  });
+
+  applyFilter();
+  document.addEventListener("admin:ready", load);
+</script>

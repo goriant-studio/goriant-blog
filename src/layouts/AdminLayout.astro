@@ -1,0 +1,97 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+}
+
+const { title = "Admin" } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+
+const nav = [
+  { href: "/admin", label: "Dashboard" },
+  { href: "/admin/comments", label: "Comments" },
+  { href: "/admin/devlogs", label: "Devlogs" },
+  { href: "/admin/actions", label: "Audit log" },
+];
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Goriant Admin</title>
+    <script src="/js/goriant-cloud.js" is:inline></script>
+  </head>
+  <body class="min-h-screen bg-neutral-950 text-neutral-100">
+    <div class="flex min-h-screen">
+      <aside class="w-56 shrink-0 border-r border-white/10 p-4">
+        <a href="/admin" class="mb-6 block text-lg font-bold">Goriant Admin</a>
+        <nav class="flex flex-col gap-1 text-sm">
+          {
+            nav.map((item) => (
+              <a
+                href={item.href}
+                class:list={[
+                  "rounded px-3 py-2 hover:bg-white/10",
+                  path === item.href ? "bg-white/10 font-semibold" : "text-neutral-400",
+                ]}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+      </aside>
+
+      <main class="min-w-0 flex-1 p-6">
+        <div id="admin-gate" class="max-w-md rounded border border-white/10 p-6">
+          <p id="admin-gate-message" class="text-neutral-300">Đang kiểm tra quyền…</p>
+          <a
+            id="admin-gate-action"
+            href="/vi/"
+            hidden
+            class="mt-4 inline-block rounded bg-pink-500 px-4 py-2 font-semibold text-white hover:bg-pink-400"
+          >
+            Đăng nhập
+          </a>
+        </div>
+
+        <div id="admin-content" hidden>
+          <slot />
+        </div>
+      </main>
+    </div>
+
+    <script>
+      import { checkAdmin, type AdminApiError } from "../lib/admin-api";
+
+      const gate = document.getElementById("admin-gate")!;
+      const message = document.getElementById("admin-gate-message")!;
+      const action = document.getElementById("admin-gate-action") as HTMLAnchorElement;
+      const content = document.getElementById("admin-content")!;
+
+      function showGate(text: string, showLogin: boolean) {
+        message.textContent = text;
+        action.hidden = !showLogin;
+        gate.hidden = false;
+        content.hidden = true;
+      }
+
+      checkAdmin()
+        .then((me) => {
+          gate.hidden = true;
+          content.hidden = false;
+          // Pages listen for this to start loading their data.
+          document.dispatchEvent(new CustomEvent("admin:ready", { detail: me }));
+        })
+        .catch((err: AdminApiError) => {
+          if (err.status === 401) showGate("Bạn cần đăng nhập để vào trang admin.", true);
+          else if (err.status === 403) showGate("Bạn không có quyền admin.", false);
+          else showGate("Không kiểm tra được quyền. Thử lại sau.", false);
+        });
+    </script>
+  </body>
+</html>
