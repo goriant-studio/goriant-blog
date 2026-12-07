@@ -47,6 +47,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:8795
       NODE_ENV: test
       ANNOUNCE_TOKEN: ci-only-announce-token
+      COMMENT_ADMIN_EMAILS: ci-admin@example.com
     steps:
       - uses: actions/checkout@v7
 
@@ -105,6 +106,7 @@ jobs:
           echo "smoke test passed"
           # plays/likes, profiles + achievements, notifications, follows, announcements
           node test/community.mjs
+          node test/admin.mjs
 
       - name: Server log
         if: always()
