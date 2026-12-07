@@ -74,3 +74,45 @@ admin.get('/stats', async (c) => {
     top_games_7d: top.rows.map((r) => ({ game_id: r.game_id, plays: r.plays, likes: r.likes })),
   });
 });
+
+// Query-string limit: positive integer, default 50, max 200.
+const parseLimit = (v) => {
+  const s = typeof v === 'string' ? v : '';
+  return /^\d{1,6}$/.test(s) && Number(s) > 0 ? Math.min(Number(s), 200) : 50;
+};
+
+// Devlog announcements, newest first. ?limit=
+admin.get('/announcements', async (c) => {
+  const limit = parseLimit(c.req.query('limit'));
+  const { rows } = await pool.query(
+    `select slug, game, posts, recipients, emailed, created_at
+     from devlog_announcements
+     order by created_at desc
+     limit $1`,
+    [limit],
+  );
+  return c.json({ announcements: rows });
+});
+
+// Audit log, newest first. ?limit= ; admin may be null if the admin account was deleted.
+admin.get('/actions', async (c) => {
+  const limit = parseLimit(c.req.query('limit'));
+  const { rows } = await pool.query(
+    `select a.id, a.action, a.target, a.data, a.created_at, a.admin_id, u.name as admin_name
+     from admin_actions a
+     left join "user" u on u.id = a.admin_id
+     order by a.created_at desc
+     limit $1`,
+    [limit],
+  );
+  return c.json({
+    actions: rows.map((r) => ({
+      id: r.id,
+      action: r.action,
+      target: r.target,
+      data: r.data,
+      created_at: r.created_at,
+      admin: r.admin_id ? { id: r.admin_id, name: r.admin_name } : null,
+    })),
+  });
+});
