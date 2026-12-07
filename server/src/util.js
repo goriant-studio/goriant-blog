@@ -1,5 +1,6 @@
 // Small helpers shared by the route modules.
 import { auth } from './auth.js';
+import { pool } from './db.js';
 
 export const sessionOf = (c) => auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
 export const viewerId = async (c) => (await sessionOf(c))?.user.id ?? null;
@@ -27,6 +28,18 @@ export const requireAdmin = async (c, next) => {
   if (!isAdmin(session.user)) return c.json({ error: 'forbidden' }, 403);
   c.set('user', session.user);
   await next();
+};
+
+/** Records an admin action; never throws (logging must not break the request). */
+export const logAdmin = async (c, action, target, data = {}) => {
+  try {
+    await pool.query(
+      'insert into admin_actions (admin_id, action, target, data) values ($1, $2, $3, $4)',
+      [c.get('user')?.id ?? null, action, target ?? null, JSON.stringify(data)],
+    );
+  } catch (err) {
+    console.error('logAdmin failed:', err);
+  }
 };
 
 export const readJson = async (c) => {

@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { pool } from './db.js';
 import { notify } from './notify.js';
 import { checkAchievementsLater } from './community.js';
-import { isAdmin, readJson, requireAdmin, requireUser, viewerId } from './util.js';
+import { isAdmin, logAdmin, readJson, requireAdmin, requireUser, viewerId } from './util.js';
 
 export const TARGET_RE = /^[A-Za-z0-9_:./-]{1,200}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -181,6 +181,8 @@ comments.delete('/:id', requireUser, async (c) => {
   if (!owner) return c.json({ error: 'not found' }, 404);
   if (owner.user_id !== user.id && !isAdmin(user)) return c.json({ error: 'forbidden' }, 403);
   await pool.query('delete from comments where id = $1', [id]);
+  // Log only when an admin removes someone else's comment.
+  if (owner.user_id !== user.id) await logAdmin(c, 'comment.delete', id, { user_id: owner.user_id });
   return c.json({ ok: true });
 });
 
@@ -241,5 +243,6 @@ adminComments.patch('/:id', requireAdmin, async (c) => {
   }
   const { rows } = await pool.query('update comments set status = $2 where id = $1 returning id', [id, b.status]);
   if (!rows[0]) return c.json({ error: 'not found' }, 404);
+  await logAdmin(c, b.status === 'hidden' ? 'comment.hide' : 'comment.show', id);
   return c.json({ id, status: b.status });
 });
