@@ -1,7 +1,10 @@
 // Admin API (mounted at /api/admin). Every route here requires an admin session.
 import { Hono } from 'hono';
 import { pool } from './db.js';
-import { requireAdmin, USER_ID_RE } from './util.js';
+import { requireAdmin, logAdmin, USER_ID_RE } from './util.js';
+
+/** Leaderboard game ids (same rule as the score routes). */
+const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const admin = new Hono();
 
@@ -200,4 +203,22 @@ admin.get('/users/:id', async (c) => {
     active_sessions: sessions.rows[0].active,
     actions: actions.rows,
   });
+});
+
+// Remove one player's leaderboard entry for a game. Logged as score.delete.
+admin.delete('/scores/:gameId/:userId', async (c) => {
+  const gameId = c.req.param('gameId');
+  const userId = c.req.param('userId');
+  if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
+  if (!USER_ID_RE.test(userId)) return c.json({ error: 'invalid user id' }, 400);
+
+  const { rows } = await pool.query(
+    'delete from game_scores where game_id = $1 and user_id = $2 returning score',
+    [gameId, userId],
+  );
+  if (!rows[0]) return c.json({ error: 'not found' }, 404);
+
+  const score = Number(rows[0].score);
+  await logAdmin(c, 'score.delete', userId, { game_id: gameId, score });
+  return c.json({ ok: true, score });
 });
