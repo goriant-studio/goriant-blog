@@ -2,6 +2,7 @@
 title: "Goriant Gaming is now on Facebook!"
 description: "Follow the Page to get devlogs, new games and Goriant updates first."
 date: 2026-12-07
+heroImage: "../../assets/goriant-gaming-facebook.jpg"
 tags: ["goriant", "facebook", "news"]
 ---
 

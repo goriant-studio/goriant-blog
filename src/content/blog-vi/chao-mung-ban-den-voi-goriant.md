@@ -2,6 +2,7 @@
 title: "Chào mừng bạn từ fanpage đến với goriant.com 👋"
 description: "Lần đầu ghé goriant.com từ Facebook? Đây là tấm bản đồ nhỏ: chơi game gì trước, đọc devlog ở đâu, và câu chuyện đằng sau Goriant."
 date: 2026-12-07
+heroImage: "../../assets/goriant-welcome.jpg"
 tags: ["goriant", "facebook", "welcome"]
 ---
 

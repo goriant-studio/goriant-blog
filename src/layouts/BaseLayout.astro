@@ -30,7 +30,7 @@ const DEFAULT_DESC = {
 
 const pathname = Astro.url.pathname;
 const lang: Lang = Astro.props.lang ?? (pathname.startsWith("/en") ? "en" : "vi");
-const DEFAULT_IMAGE = "/images/quantum-adventure.jpg";
+const DEFAULT_IMAGE = "/images/goriant-og.jpg";
 const {
   title,
   description = DEFAULT_DESC[lang],

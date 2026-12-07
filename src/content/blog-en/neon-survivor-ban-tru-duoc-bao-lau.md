@@ -3,6 +3,7 @@ title: "Neon Survivor: How Long Can You Last Against the Swarm? ⚡"
 description: "A cyber survival game you can play right in your browser: Laser Tether, elemental reactions, bosses and real-time co-op with friends. No install, just click and fight."
 date: 2026-12-07
 game: "Neon Survivor"
+heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "game", "co-op", "roguelite"]
 ---
 

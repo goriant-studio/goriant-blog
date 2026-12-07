@@ -2,6 +2,7 @@
 title: "Goriant Gaming đã có fanpage Facebook!"
 description: "Theo dõi fanpage để nhận devlog, game mới và cập nhật từ Goriant sớm nhất."
 date: 2026-12-07
+heroImage: "../../assets/goriant-gaming-facebook.jpg"
 tags: ["goriant", "facebook", "news"]
 ---
 

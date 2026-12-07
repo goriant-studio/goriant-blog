@@ -2,6 +2,7 @@
 title: "Welcome from Facebook to goriant.com 👋"
 description: "First time on goriant.com from Facebook? Here's a little map: which game to play first, where to read the devlogs, and the story behind Goriant."
 date: 2026-12-07
+heroImage: "../../assets/goriant-welcome.jpg"
 tags: ["goriant", "facebook", "welcome"]
 ---
 

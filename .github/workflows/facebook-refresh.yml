@@ -1,0 +1,38 @@
+name: Refresh Facebook link previews
+
+# Manual: re-scrape (and optionally repost) blog posts already shared to the Facebook Page.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "scrape = refresh preview only; repost = delete + repost (loses likes/comments)"
+        type: choice
+        options: [scrape, repost]
+        default: scrape
+      slugs:
+        description: "Space-separated blog slugs"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Refresh previews
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_POST_LANG: ${{ vars.FB_POST_LANG }}
+          MODE: ${{ inputs.mode }}
+          SLUGS: ${{ inputs.slugs }}
+        run: node scripts/refresh-facebook.mjs "$MODE" $SLUGS

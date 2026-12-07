@@ -3,6 +3,7 @@ title: "Neon Survivor: Bạn trụ được bao lâu giữa bầy Swarm? ⚡"
 description: "Game sinh tồn phong cách cyber chơi ngay trên trình duyệt: Laser Tether, phản ứng nguyên tố, Boss và Co-op cùng bạn bè. Không cài đặt, bấm là chiến."
 date: 2026-12-07
 game: "Neon Survivor"
+heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "game", "co-op", "roguelite"]
 ---
 
