@@ -131,4 +131,18 @@ await pool.query(`
 `);
 console.log('community: ok');
 
+// Audit log: every admin write action (moderation, score deletes, ...).
+await pool.query(`
+  create table if not exists admin_actions (
+    id         uuid        primary key default gen_random_uuid(),
+    admin_id   text        references "user"(id) on delete set null,
+    action     text        not null,          -- e.g. 'comment.hide', 'comment.delete', 'score.delete'
+    target     text,                          -- id or slug of the affected object
+    data       jsonb       not null default '{}',
+    created_at timestamptz not null default now()
+  );
+  create index if not exists admin_actions_created_idx on admin_actions (created_at desc);
+`);
+console.log('admin_actions: ok');
+
 await pool.end();
