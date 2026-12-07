@@ -26,6 +26,10 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/comments/:id/report` | signed in; `{reason?}`; 3 distinct reports auto-hide the comment |
 | GET | `/api/admin/comments/reported` | admin; most-reported comments (incl. hidden) |
 | PATCH | `/api/admin/comments/:id` | admin; `{status: "visible" \| "hidden"}` |
+| GET | `/api/admin/me` | admin; `{admin: true, user: {id, name, email}}` |
+| GET | `/api/admin/stats` | admin; site counters (users, plays, comments, likes, follows) + top games (7 days) |
+| GET | `/api/admin/announcements?limit=` | admin; devlog announcements, newest first (default 50, max 200) |
+| GET | `/api/admin/actions?limit=` | admin; audit log of admin actions, newest first (default 50, max 200) |
 | GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
 | POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day |
 | PUT/DELETE | `/api/games/:slug/like` | signed in; like / unlike a game |
@@ -56,6 +60,14 @@ Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-
 Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git).
 
 Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
+
+## Admin page
+
+- URL: `https://goriant.com/admin` (static pages; `noindex`, excluded from the sitemap).
+- Access: the signed-in account's email must be in `COMMENT_ADMIN_EMAILS`. Every `/api/admin/*` route checks this on the
+  server; the page only hides its content until `/api/admin/me` succeeds.
+- Every admin write (comment hide/show, comment delete by an admin) is recorded in the `admin_actions` table
+  (`admin_id`, `action`, `target`, `data`) and is shown on the Audit log page.
 
 ## On the server
 
