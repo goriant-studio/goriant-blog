@@ -91,6 +91,8 @@ export default {
     home: "Trang chủ",
     games: "Game",
     blog: "Devlog",
+    follow: "Theo dõi",
+    facebook: "Fanpage Facebook",
     meta: "Dự án indie · Xây dựng bằng Godot & Astro",
   },
   gamePage: {

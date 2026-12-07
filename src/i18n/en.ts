@@ -66,6 +66,8 @@ export default {
     home: "Home",
     games: "Games",
     blog: "Devlog",
+    follow: "Follow us",
+    facebook: "Facebook Page",
     meta: "Indie project · Built with Godot & Astro",
   },
   gamePage: {
