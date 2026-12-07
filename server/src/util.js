@@ -20,6 +20,15 @@ export const requireUser = async (c, next) => {
   await next();
 };
 
+/** Middleware: 401 unless signed in, 403 unless admin; sets c.get('user'). */
+export const requireAdmin = async (c, next) => {
+  const session = await sessionOf(c);
+  if (!session) return c.json({ error: 'unauthorized' }, 401);
+  if (!isAdmin(session.user)) return c.json({ error: 'forbidden' }, 403);
+  c.set('user', session.user);
+  await next();
+};
+
 export const readJson = async (c) => {
   try {
     return await c.req.json();

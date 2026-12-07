@@ -2,10 +2,10 @@
 // Public reads; signed-in writes; reports auto-hide a comment after REPORTS_TO_HIDE reports; admins moderate.
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { auth } from './auth.js';
 import { pool } from './db.js';
 import { notify } from './notify.js';
 import { checkAchievementsLater } from './community.js';
+import { isAdmin, readJson, requireAdmin, requireUser, viewerId } from './util.js';
 
 export const TARGET_RE = /^[A-Za-z0-9_:./-]{1,200}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,39 +16,6 @@ const MAX_REASON = 200;
 const RATE_WINDOW_SEC = 30;
 const RATE_MAX = 5; // new comments per user per window
 const REPORTS_TO_HIDE = 3;
-const ADMIN_EMAILS = new Set(
-  (process.env.COMMENT_ADMIN_EMAILS || '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean),
-);
-
-const sessionOf = (c) => auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
-const viewerId = async (c) => (await sessionOf(c))?.user.id ?? null;
-const isAdmin = (user) => !!user?.email && ADMIN_EMAILS.has(user.email.toLowerCase());
-
-const requireUser = async (c, next) => {
-  const session = await sessionOf(c);
-  if (!session) return c.json({ error: 'unauthorized' }, 401);
-  c.set('user', session.user);
-  await next();
-};
-
-const requireAdmin = async (c, next) => {
-  const session = await sessionOf(c);
-  if (!session) return c.json({ error: 'unauthorized' }, 401);
-  if (!isAdmin(session.user)) return c.json({ error: 'forbidden' }, 403);
-  c.set('user', session.user);
-  await next();
-};
-
-const readJson = async (c) => {
-  try {
-    return await c.req.json();
-  } catch {
-    return null;
-  }
-};
 
 const cleanText = (v) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim() : '');
 const validBody = (s) => s.length > 0 && [...s].length <= MAX_BODY && !CONTROL_RE.test(s);
@@ -244,7 +211,7 @@ comments.post('/:id/report', requireUser, async (c) => {
   return c.json({ ok: true });
 });
 
-// ---- admin moderation (mounted at /api/admin/comments; admin emails from COMMENT_ADMIN_EMAILS) ----
+// ---- admin moderation (mounted at /api/admin/comments; admin check lives in util.js) ----
 export const adminComments = new Hono();
 
 // Comments with at least one report, most-reported first (includes hidden ones).
