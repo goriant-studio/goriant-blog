@@ -7,6 +7,9 @@ const B = (process.env.API_URL || 'http://127.0.0.1:8795').replace(/\/$/, '');
 const ORIGIN = 'http://localhost:4321';
 const ADMIN_EMAIL = 'ci-admin@example.com';
 const PASSWORD = 'admin-password-123';
+// Better Auth rate-limits sign-ups per IP; CI runs several suites from one runner, so pause before each sign-up.
+const SIGNUP_GAP_MS = 11_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Minimal cookie-keeping client. */
 const client = () => {
@@ -49,6 +52,7 @@ for (const path of ADMIN_ROUTES) {
 // 2. A signed-in non-admin is rejected with 403.
 const user = client();
 const userEmail = `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+await sleep(SIGNUP_GAP_MS);
 ok(await user('POST', '/api/auth/sign-up/email', { email: userEmail, password: PASSWORD, name: 'Plain User' }), 'sign up user');
 for (const path of ADMIN_ROUTES) {
   assert.equal((await user('GET', path)).status, 403, `non-admin ${path}`);
@@ -56,6 +60,7 @@ for (const path of ADMIN_ROUTES) {
 
 // 3. The admin account: sign up, or sign in if it already exists.
 const admin = client();
+await sleep(SIGNUP_GAP_MS);
 const signUp = await admin('POST', '/api/auth/sign-up/email', { email: ADMIN_EMAIL, password: PASSWORD, name: 'CI Admin' });
 if (signUp.status !== 200) {
   ok(await admin('POST', '/api/auth/sign-in/email', { email: ADMIN_EMAIL, password: PASSWORD }), 'sign in admin');
