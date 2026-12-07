@@ -1,7 +1,7 @@
 // Admin API (mounted at /api/admin). Every route here requires an admin session.
 import { Hono } from 'hono';
 import { pool } from './db.js';
-import { requireAdmin } from './util.js';
+import { requireAdmin, USER_ID_RE } from './util.js';
 
 export const admin = new Hono();
 
@@ -156,4 +156,48 @@ admin.get('/users', async (c) => {
   ]);
 
   return c.json({ users: list.rows, total: count.rows[0].total });
+});
+
+// Player detail: profile (incl. email), scores, 20 latest comments (hidden too),
+// active session count, and 20 audit-log entries targeting this user.
+admin.get('/users/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!USER_ID_RE.test(id)) return c.json({ error: 'invalid user id' }, 400);
+
+  const { rows: [user] } = await pool.query(
+    'select id, name, email, image, "createdAt" as created_at from "user" where id = $1',
+    [id],
+  );
+  if (!user) return c.json({ error: 'not found' }, 404);
+
+  const [scores, comments, sessions, actions] = await Promise.all([
+    pool.query(
+      'select game_id, score, updated_at from game_scores where user_id = $1 order by updated_at desc',
+      [id],
+    ),
+    pool.query(
+      `select id, target, body, status, created_at
+       from comments where user_id = $1
+       order by created_at desc limit 20`,
+      [id],
+    ),
+    pool.query(
+      'select count(*)::int as active from session where "userId" = $1 and "expiresAt" > now()',
+      [id],
+    ),
+    pool.query(
+      `select id, action, target, data, created_at
+       from admin_actions where target = $1
+       order by created_at desc limit 20`,
+      [id],
+    ),
+  ]);
+
+  return c.json({
+    user,
+    scores: scores.rows.map((r) => ({ game_id: r.game_id, score: Number(r.score), updated_at: r.updated_at })),
+    comments: comments.rows,
+    active_sessions: sessions.rows[0].active,
+    actions: actions.rows,
+  });
 });
