@@ -27,7 +27,11 @@ const graph = async (path, init) => {
 };
 const post = (path, params) => graph(path, { method: 'POST', body: new URLSearchParams({ ...params, access_token: TOKEN }) });
 
-const { data: recent = [] } = await graph(`${PAGE_ID}/posts?fields=id,message,full_picture,permalink_url&limit=50`);
+const fields = 'id,message,full_picture,permalink_url,attachments{url,unshimmed_url,target{url}}';
+const lists = await Promise.all(['posts', 'feed'].map((edge) => graph(`${PAGE_ID}/${edge}?fields=${fields}&limit=50`)));
+const recent = [...new Map(lists.flatMap((l) => l.data ?? []).map((p) => [p.id, p])).values()];
+console.log(`Page posts found: ${recent.map((p) => p.id).join(', ')}`);
+const links = (p) => [p.message ?? '', ...(p.attachments?.data ?? []).flatMap((a) => [a.url, a.unshimmed_url, a.target?.url])].join(' ');
 
 let failed = 0;
 for (const slug of slugs) {
@@ -36,7 +40,7 @@ for (const slug of slugs) {
     const og = await post('', { id: url, scrape: 'true' });
     console.log(`${slug}: scraped, og:image = ${og.image?.[0]?.url ?? '(none)'}`);
 
-    const matches = recent.filter((p) => p.message?.includes(url));
+    const matches = recent.filter((p) => links(p).includes(url));
     if (!matches.length) console.log(`${slug}: no Page post links to ${url}`);
     for (const p of matches) {
       console.log(`${slug}: post ${p.id} ${p.permalink_url}\n  picture: ${p.full_picture ?? '(none)'}`);
