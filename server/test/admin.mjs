@@ -41,7 +41,7 @@ const ok = (r, what) => {
   return r.json;
 };
 
-const ADMIN_ROUTES = ['/api/admin/me', '/api/admin/stats', '/api/admin/announcements', '/api/admin/actions'];
+const ADMIN_ROUTES = ['/api/admin/me', '/api/admin/stats', '/api/admin/announcements', '/api/admin/actions', '/api/admin/plays/daily'];
 
 // 1. Guests are rejected with 401.
 const guest = client();
@@ -73,6 +73,16 @@ const stats = ok(await admin('GET', '/api/admin/stats'), 'stats');
 assert.ok(stats.users.total >= 2, `users.total ${stats.users.total}`);
 assert.ok(Array.isArray(ok(await admin('GET', '/api/admin/announcements'), 'announcements').announcements));
 assert.ok(Array.isArray(ok(await admin('GET', '/api/admin/actions'), 'actions').actions));
+
+// Daily plays: zero-filled series of the requested length; bad params are 400.
+const daily = ok(await admin('GET', '/api/admin/plays/daily'), 'plays daily');
+assert.equal(daily.series.length, 30);
+assert.match(daily.series[29].day, /^\d{4}-\d{2}-\d{2}$/);
+assert.ok(daily.series.every((d) => Number.isInteger(d.plays) && d.plays >= 0));
+assert.equal(ok(await admin('GET', '/api/admin/plays/daily?days=7&game=snake-3d'), 'plays daily game').series.length, 7);
+for (const q of ['days=0', 'days=366', 'days=abc', 'game=bad!id']) {
+  assert.equal((await admin('GET', `/api/admin/plays/daily?${q}`)).status, 400, `plays daily ${q}`);
+}
 
 // 4. Moderation is logged: a user's comment hidden by the admin shows up in the audit log.
 const target = `blog/admin-ci-${Date.now()}`;

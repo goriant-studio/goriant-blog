@@ -78,6 +78,30 @@ admin.get('/stats', async (c) => {
   });
 });
 
+// Plays per day for the dashboard chart, oldest first, zero-filled.
+// ?days= 1-365 (default 30), ?game= optional game id filter.
+admin.get('/plays/daily', async (c) => {
+  const rawDays = c.req.query('days');
+  const days = rawDays === undefined || rawDays === '' ? 30 : /^\d{1,3}$/.test(rawDays) ? Number(rawDays) : 0;
+  if (days < 1 || days > 365) return c.json({ error: 'days must be 1-365' }, 400);
+  const game = c.req.query('game') || null;
+  if (game !== null && !GAME_ID_RE.test(game)) return c.json({ error: 'invalid game' }, 400);
+
+  const { rows } = await pool.query(
+    `select to_char(d, 'YYYY-MM-DD') as day, coalesce(p.plays, 0)::int as plays
+     from generate_series(current_date - ($1::int - 1), current_date, interval '1 day') d
+     left join (
+       select day, count(*)::int as plays
+       from game_plays
+       where day > current_date - $1::int and ($2::text is null or game_id = $2)
+       group by day
+     ) p on p.day = d::date
+     order by d`,
+    [days, game],
+  );
+  return c.json({ days, game, series: rows });
+});
+
 // Query-string limit: positive integer, default 50, max 200.
 const parseLimit = (v) => {
   const s = typeof v === 'string' ? v : '';

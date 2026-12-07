@@ -28,6 +28,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | PATCH | `/api/admin/comments/:id` | admin; `{status: "visible" \| "hidden"}` |
 | GET | `/api/admin/me` | admin; `{admin: true, user: {id, name, email}}` |
 | GET | `/api/admin/stats` | admin; site counters (users, plays, comments, likes, follows) + top games (7 days) |
+| GET | `/api/admin/plays/daily?days=&game=` | admin; `{days, game, series: [{day, plays}]}` plays per day, oldest first, zero-filled (days 1-365, default 30) |
 | GET | `/api/admin/announcements?limit=` | admin; devlog announcements, newest first (default 50, max 200) |
 | GET | `/api/admin/actions?limit=` | admin; audit log of admin actions, newest first (default 50, max 200) |
 | GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
