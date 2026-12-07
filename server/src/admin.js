@@ -116,3 +116,44 @@ admin.get('/actions', async (c) => {
     })),
   });
 });
+
+// Integer query param: missing → default; malformed or outside [min, max] → null (caller returns 400).
+const parseIntParam = (v, def, min, max) => {
+  if (v === undefined || v === '') return def;
+  if (!/^\d{1,6}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= min && n <= max ? n : null;
+};
+
+// Player list, newest signup first. ?q= matches name or email (case-insensitive),
+// ?limit= default 50 max 100, ?offset= default 0 max 10000.
+admin.get('/users', async (c) => {
+  const q = (c.req.query('q') ?? '').trim();
+  if (q.length > 100) return c.json({ error: 'q must be at most 100 characters' }, 400);
+  const limit = parseIntParam(c.req.query('limit'), 50, 1, 100);
+  const offset = parseIntParam(c.req.query('offset'), 0, 0, 10000);
+  if (limit === null || offset === null) {
+    return c.json({ error: 'limit must be 1-100 and offset 0-10000' }, 400);
+  }
+
+  // Escape LIKE wildcards so user input is matched literally (Postgres default ESCAPE is backslash).
+  const pattern = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  const where = `($1::text is null or u.name ilike $1 or u.email ilike $1)`;
+
+  const [list, count] = await Promise.all([
+    pool.query(
+      `select u.id, u.name, u.email, u.image, u."createdAt" as created_at,
+              (select count(*)::int from game_plays p where p.user_id = u.id) as plays,
+              (select count(*)::int from comments c where c.user_id = u.id) as comments,
+              (select count(*)::int from game_scores s where s.user_id = u.id) as scores
+       from "user" u
+       where ${where}
+       order by u."createdAt" desc, u.id
+       limit $2 offset $3`,
+      [pattern, limit, offset],
+    ),
+    pool.query(`select count(*)::int as total from "user" u where ${where}`, [pattern]),
+  ]);
+
+  return c.json({ users: list.rows, total: count.rows[0].total });
+});
