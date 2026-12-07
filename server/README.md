@@ -29,7 +29,8 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET | `/api/admin/me` | admin; `{admin: true, user: {id, name, email}}` |
 | GET | `/api/admin/stats` | admin; site counters (users, plays, comments, likes, follows) + top games (7 days) |
 | GET | `/api/admin/plays/daily?days=&game=` | admin; `{days, game, series: [{day, plays}]}` plays per day, oldest first, zero-filled (days 1-365, default 30) |
-| GET | `/api/admin/announcements?limit=` | admin; devlog announcements, newest first (default 50, max 200) |
+| GET | `/api/admin/announcements?limit=` | admin; devlog announcements, newest first (default 50, max 200) + `email_enabled` |
+| POST | `/api/admin/announcements/:slug/resend` | admin; emails followers who were notified but not emailed yet (failed/partial send); never duplicates; `503` if email is not configured, `409` if sent before per-recipient tracking |
 | GET | `/api/admin/actions?limit=` | admin; audit log of admin actions, newest first (default 50, max 200) |
 | GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
 | POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day |
@@ -41,7 +42,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET | `/api/follows` | signed in; `{ follows: [{ topic, email, lang }], email_available }` |
 | PUT/DELETE | `/api/follows/:topic` | signed in; topic `all` or `game:<slug>`; PUT body `{email?, lang?}` |
 | GET/POST | `/api/follows/unsubscribe?u=&t=&s=` | HMAC-signed one-click email unsubscribe (link in every email) |
-| POST | `/api/admin/devlogs/announce` | `Authorization: Bearer $ANNOUNCE_TOKEN` (or admin session); `{slug, game?, posts: {en?, vi?: {title, url, description?}}}`; once per slug → notifies followers of `all` + `game:<game>`, emails those with email on |
+| POST | `/api/admin/devlogs/announce` | `Authorization: Bearer $ANNOUNCE_TOKEN` (or admin session); `{slug, game?, posts: {en?, vi?: {title, url, description?}}}`; once per slug → notifies followers of `all` + `game:<game>`, emails those with email on (each recorded in `devlog_emails`) |
 | GET | `/health` | |
 
 Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,
@@ -67,7 +68,8 @@ Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
 - URL: `https://goriant.com/admin` (static pages; `noindex`, excluded from the sitemap).
 - Access: the signed-in account's email must be in `COMMENT_ADMIN_EMAILS`. Every `/api/admin/*` route checks this on the
   server; the page only hides its content until `/api/admin/me` succeeds.
-- Every admin write (comment hide/show, comment delete by an admin) is recorded in the `admin_actions` table
+- Devlogs page: create an announcement by hand (pick a blog post to prefill) and resend its emails.
+- Every admin write (comment hide/show, comment delete, score delete, devlog announce/resend) is recorded in the `admin_actions` table
   (`admin_id`, `action`, `target`, `data`) and is shown on the Audit log page.
 
 ## On the server

@@ -145,4 +145,15 @@ await pool.query(`
 `);
 console.log('admin_actions: ok');
 
+// Per-recipient devlog email log, so a resend only reaches followers who were not emailed yet.
+await pool.query(`
+  create table if not exists devlog_emails (
+    slug    text        not null references devlog_announcements(slug) on delete cascade,
+    user_id text        not null references "user"(id) on delete cascade,
+    sent_at timestamptz not null default now(),
+    primary key (slug, user_id)
+  );
+`);
+console.log('devlog_emails: ok');
+
 await pool.end();
