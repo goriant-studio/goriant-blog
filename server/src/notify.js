@@ -7,7 +7,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { pool } from './db.js';
-import { isAdmin, readJson, requireUser, sessionOf, SLUG_RE, USER_ID_RE } from './util.js';
+import { isAdmin, logAdmin, readJson, requireUser, sessionOf, SLUG_RE, USER_ID_RE } from './util.js';
 
 const env = process.env;
 const SECRET = env.BETTER_AUTH_SECRET || '';
@@ -132,21 +132,89 @@ const devlogEmail = (post, lang, unsub) => {
   return { subject: `${vi ? 'Devlog mới' : 'New devlog'}: ${post.title}`, html, text };
 };
 
-/** Sends via Resend's batch API (100 per call). Returns the number accepted. */
-async function sendEmails(messages) {
+/**
+ * Sends via Resend's batch API (100 per call). Each message may carry a `userId` (not sent);
+ * `onSent(userIds)` runs after every accepted batch. Returns the number accepted.
+ */
+async function sendEmails(messages, onSent = async () => {}) {
   if (!emailEnabled() || !messages.length) return 0;
   let sent = 0;
   for (let i = 0; i < messages.length; i += 100) {
-    const batch = messages.slice(i, i + 100).map((m) => ({ from: env.EMAIL_FROM, ...m }));
+    const chunk = messages.slice(i, i + 100);
+    const batch = chunk.map(({ userId, ...m }) => ({ from: env.EMAIL_FROM, ...m }));
     const res = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(batch),
     });
-    if (res.ok) sent += batch.length;
-    else console.error('resend batch failed', res.status, await res.text().catch(() => ''));
+    if (res.ok) {
+      sent += batch.length;
+      await onSent(chunk.map((m) => m.userId).filter(Boolean));
+    } else {
+      console.error('resend batch failed', res.status, await res.text().catch(() => ''));
+    }
   }
   return sent;
+}
+
+/**
+ * Emails a devlog announcement to followers who got its in-app notification, still have email on
+ * for a matching topic and were not emailed for it yet (devlog_emails). Safe to call again: that is
+ * how an admin resends after a failed or partial send. Returns { emailed } (sent by this call),
+ * or { busy: true } if another send for the same slug is running.
+ */
+export async function sendDevlogEmails(slug) {
+  if (!emailEnabled()) return { emailed: 0 };
+  const lock = await pool.connect();
+  try {
+    const { rows: [l] } = await lock.query("select pg_try_advisory_lock(hashtext('devlog-email:' || $1)) as ok", [slug]);
+    if (!l.ok) return { busy: true };
+    try {
+      const { rows: [ann] } = await pool.query('select game, posts from devlog_announcements where slug = $1', [slug]);
+      if (!ann) return { emailed: 0 };
+      const { game, posts } = ann;
+      const topics = game ? ['all', `game:${game}`] : ['all'];
+      const { rows: recipients } = await pool.query(
+        `select f.user_id, min(f.lang) as lang, u.email as address, bool_or(f.topic <> 'all') as via_game
+         from follows f join "user" u on u.id = f.user_id
+         where f.topic = any($1) and f.email and u.email is not null
+           and exists (select 1 from notifications n
+                       where n.user_id = f.user_id and n.kind = 'devlog' and n.data->>'slug' = $2)
+           and not exists (select 1 from devlog_emails e where e.slug = $2 and e.user_id = f.user_id)
+         group by f.user_id, u.email`,
+        [topics, slug],
+      );
+      const messages = recipients.map((r) => {
+        const lang = posts[r.lang] ? r.lang : Object.keys(posts)[0];
+        // The unsubscribe link turns off emails for the follow that matched (game-specific first).
+        const topic = r.via_game ? `game:${game}` : 'all';
+        const unsub = unsubscribeUrl(r.user_id, topic);
+        return {
+          userId: r.user_id,
+          to: [r.address],
+          ...devlogEmail(posts[lang], lang, unsub),
+          headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        };
+      });
+      const emailed = await sendEmails(messages, async (userIds) => {
+        await pool.query(
+          'insert into devlog_emails (slug, user_id) select $1, unnest($2::text[]) on conflict do nothing',
+          [slug, userIds],
+        );
+      });
+      if (emailed) {
+        await pool.query(
+          'update devlog_announcements set emailed = (select count(*) from devlog_emails where slug = $1) where slug = $1',
+          [slug],
+        );
+      }
+      return { emailed };
+    } finally {
+      await lock.query("select pg_advisory_unlock(hashtext('devlog-email:' || $1))", [slug]);
+    }
+  } finally {
+    lock.release();
+  }
 }
 
 // ---------------------------------------------------------------- devlog announcements
@@ -174,7 +242,11 @@ const cleanPost = (p) => {
 };
 
 announcements.post('/announce', async (c) => {
-  if (!tokenOk(c) && !isAdmin((await sessionOf(c))?.user)) return c.json({ error: 'unauthorized' }, 401);
+  // Token (CI script) or admin session (admin page); only the latter is written to the audit log.
+  const viaToken = tokenOk(c);
+  const user = viaToken ? null : (await sessionOf(c))?.user;
+  if (!viaToken && !isAdmin(user)) return c.json({ error: 'unauthorized' }, 401);
+  if (user) c.set('user', user);
   const b = await readJson(c);
   const slug = b?.slug;
   if (typeof slug !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(slug)) return c.json({ error: 'invalid slug' }, 400);
@@ -222,21 +294,8 @@ announcements.post('/announce', async (c) => {
     client.release();
   }
 
-  // Emails go out after commit; a failure here never re-notifies in-app.
-  const messages = recipients
-    .filter((r) => r.email && r.address)
-    .map((r) => {
-      const lang = posts[r.lang] ? r.lang : Object.keys(posts)[0];
-      // The unsubscribe link turns off emails for the follow that matched (game-specific first).
-      const topic = r.via_game ? `game:${game}` : 'all';
-      const unsub = unsubscribeUrl(r.user_id, topic);
-      return {
-        to: [r.address],
-        ...devlogEmail(posts[lang], lang, unsub),
-        headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-      };
-    });
-  const emailed = await sendEmails(messages);
-  if (emailed) await pool.query('update devlog_announcements set emailed = $2 where slug = $1', [slug, emailed]);
+  // Emails go out after commit; a failure here never re-notifies in-app (admin can resend).
+  const { emailed = 0 } = await sendDevlogEmails(slug);
+  if (user) await logAdmin(c, 'devlog.announce', slug, { game, recipients: recipients.length, emailed });
   return c.json({ slug, recipients: recipients.length, emailed });
 });

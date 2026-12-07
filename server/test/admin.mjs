@@ -111,4 +111,38 @@ assert.ok(
   'score.delete in audit log',
 );
 
+// 6. Devlog announcement from the admin page: created with an admin session, logged,
+//    and resend is admin-only, validated and never 500s (CI has no email provider → 503).
+await user('PUT', '/api/follows/all', { email: true });
+const devSlug = `ci-admin-devlog-${Date.now()}`;
+const ann = {
+  slug: devSlug,
+  posts: { vi: { title: 'CI devlog', url: `https://goriant.com/vi/blog/${devSlug}/` } },
+};
+assert.equal((await user('POST', '/api/admin/devlogs/announce', ann)).status, 401, 'non-admin announce');
+const created = ok(await admin('POST', '/api/admin/devlogs/announce', ann), 'admin announce');
+assert.ok(created.recipients >= 1, `recipients ${created.recipients}`);
+assert.equal(ok(await admin('POST', '/api/admin/devlogs/announce', ann), 'announce again').skipped, true);
+const list = ok(await admin('GET', '/api/admin/announcements'), 'announcements after create');
+assert.equal(typeof list.email_enabled, 'boolean');
+assert.ok(list.announcements.some((a) => a.slug === devSlug), 'new announcement listed');
+const afterAnnounce = ok(await admin('GET', '/api/admin/actions?limit=200'), 'actions after announce').actions;
+assert.ok(
+  afterAnnounce.some((a) => a.action === 'devlog.announce' && a.target === devSlug),
+  'devlog.announce in audit log',
+);
+
+const resendUrl = `/api/admin/announcements/${devSlug}/resend`;
+assert.equal((await guest('POST', resendUrl)).status, 401, 'guest resend');
+assert.equal((await user('POST', resendUrl)).status, 403, 'non-admin resend');
+assert.equal((await admin('POST', '/api/admin/announcements/bad.slug/resend')).status, 400, 'bad slug');
+assert.equal((await admin('POST', '/api/admin/announcements/no-such-devlog-xyz/resend')).status, 404, 'unknown slug');
+const resend = await admin('POST', resendUrl);
+if (list.email_enabled) {
+  assert.equal(resend.status, 200, `resend: ${resend.text}`);
+  assert.equal(resend.json.emailed, 0, 'everyone already emailed');
+} else {
+  assert.equal(resend.status, 503, `resend without email: ${resend.text}`);
+}
+
 console.log('admin test passed');

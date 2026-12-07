@@ -2,6 +2,7 @@
 import { Hono } from 'hono';
 import { pool } from './db.js';
 import { requireAdmin, logAdmin, USER_ID_RE } from './util.js';
+import { emailEnabled, sendDevlogEmails } from './notify.js';
 
 /** Leaderboard game ids (same rule as the score routes). */
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -118,7 +119,35 @@ admin.get('/announcements', async (c) => {
      limit $1`,
     [limit],
   );
-  return c.json({ announcements: rows });
+  return c.json({ announcements: rows, email_enabled: emailEnabled() });
+});
+
+/** Announcement slugs (same rule as POST /api/admin/devlogs/announce). */
+const ANNOUNCE_SLUG_RE = /^[A-Za-z0-9_-]{1,200}$/;
+
+// Resend a devlog's emails to followers who were notified but not emailed yet (failed or partial send).
+// Never re-notifies in-app and never emails anyone twice. Logged as devlog.resend.
+admin.post('/announcements/:slug/resend', async (c) => {
+  const slug = c.req.param('slug');
+  if (!ANNOUNCE_SLUG_RE.test(slug)) return c.json({ error: 'invalid slug' }, 400);
+
+  const { rows: [ann] } = await pool.query(
+    `select emailed, exists (select 1 from devlog_emails e where e.slug = a.slug) as tracked
+     from devlog_announcements a where slug = $1`,
+    [slug],
+  );
+  if (!ann) return c.json({ error: 'not found' }, 404);
+  if (!emailEnabled()) return c.json({ error: 'email is not configured on the server' }, 503);
+  // Sent before per-recipient tracking existed: we cannot tell who already got it.
+  if (ann.emailed > 0 && !ann.tracked) {
+    return c.json({ error: 'emails were sent before per-recipient tracking; resend would duplicate' }, 409);
+  }
+
+  const result = await sendDevlogEmails(slug);
+  if (result.busy) return c.json({ error: 'a send for this devlog is already running' }, 409);
+  await logAdmin(c, 'devlog.resend', slug, { emailed: result.emailed });
+  const { rows: [after] } = await pool.query('select emailed from devlog_announcements where slug = $1', [slug]);
+  return c.json({ slug, emailed: result.emailed, total_emailed: after.emailed });
 });
 
 // Audit log, newest first. ?limit= ; admin may be null if the admin account was deleted.

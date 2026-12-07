@@ -1,12 +1,98 @@
 ---
+import { getCollection } from "astro:content";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import { games } from "../../data/games";
+import { slugOf } from "../../lib/blog";
+
+// Blog posts baked in at build time so the form can prefill an announcement (same rules as
+// scripts/announce-devlogs.mjs: frontmatter `game` is the devlog key, mapped to the site slug).
+const SITE = "https://goriant.com";
+const slugForKey = new Map(games.filter((g) => g.devlog).map((g) => [g.devlog!.key, g.slug]));
+const gameSlugs = new Set(games.map((g) => g.slug));
+const toGame = (g?: string) => (g ? (slugForKey.get(g) ?? (gameSlugs.has(g) ? g : null)) : null);
+
+type PrefillPost = { title: string; url: string; description?: string };
+type Prefill = { slug: string; game: string | null; date: number; posts: { en?: PrefillPost; vi?: PrefillPost } };
+
+const bySlug = new Map<string, Prefill>();
+for (const lang of ["vi", "en"] as const) {
+  for (const p of await getCollection(lang === "vi" ? "blog-vi" : "blog-en", (e) => !e.data.draft)) {
+    const slug = slugOf(p);
+    const entry = bySlug.get(slug) ?? { slug, game: null, date: 0, posts: {} };
+    entry.game ??= toGame(p.data.game);
+    entry.date = Math.max(entry.date, p.data.date.valueOf());
+    entry.posts[lang] = {
+      title: p.data.title,
+      url: `${SITE}/${lang}/blog/${slug}/`,
+      ...(p.data.description ? { description: p.data.description } : {}),
+    };
+    bySlug.set(slug, entry);
+  }
+}
+const prefill = [...bySlug.values()].sort((a, b) => b.date - a.date);
+const prefillJson = JSON.stringify(prefill).replace(/</g, "\\u003c");
+const gameOptions = [...games].sort((a, b) => a.name.vi.localeCompare(b.name.vi));
+
+const input = "w-full rounded border border-white/10 bg-neutral-900 px-3 py-1.5 text-sm";
 ---
 
 <AdminLayout title="Devlogs">
   <div class="space-y-6">
     <h1 class="text-2xl font-bold">Devlog announcements</h1>
 
+    <details id="dl-create" class="rounded border border-white/10">
+      <summary class="cursor-pointer px-4 py-3 font-semibold hover:bg-white/5">Tạo announcement thủ công</summary>
+      <form id="dl-form" class="space-y-4 border-t border-white/10 p-4" novalidate>
+        <label class="block text-sm">
+          <span class="mb-1 block text-neutral-400">Điền sẵn từ bài blog</span>
+          <select id="dl-pick" class={input}>
+            <option value="">— Chọn bài —</option>
+            {prefill.map((p) => <option value={p.slug}>{p.posts.vi?.title ?? p.posts.en?.title} ({p.slug})</option>)}
+          </select>
+        </label>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block text-sm">
+            <span class="mb-1 block text-neutral-400">Slug *</span>
+            <input name="slug" class={input} required maxlength="200" pattern="[A-Za-z0-9_\-]{1,200}" />
+          </label>
+          <label class="block text-sm">
+            <span class="mb-1 block text-neutral-400">Game (người theo dõi game này cũng nhận)</span>
+            <select name="game" class={input}>
+              <option value="">— Không gắn game —</option>
+              {gameOptions.map((g) => <option value={g.slug}>{g.name.vi}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          {
+            (["vi", "en"] as const).map((lang) => (
+              <fieldset class="space-y-2 rounded border border-white/10 p-3">
+                <legend class="px-1 text-xs uppercase text-neutral-400">{lang}</legend>
+                <input name={`${lang}-title`} class={input} placeholder="Tiêu đề" maxlength="200" />
+                <input name={`${lang}-url`} class={input} placeholder={`${SITE}/${lang}/blog/...`} maxlength="500" />
+                <textarea name={`${lang}-description`} class={input} rows="2" placeholder="Mô tả (tuỳ chọn)" maxlength="500" />
+              </fieldset>
+            ))
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="dl-submit" type="submit" class="rounded bg-pink-600 px-4 py-2 text-sm font-semibold hover:bg-pink-500 disabled:opacity-50">
+            Gửi announcement
+          </button>
+          <p id="dl-form-msg" class="text-sm" role="status"></p>
+        </div>
+        <p class="text-xs text-neutral-400">
+          Mỗi slug chỉ gửi được một lần: tạo thông báo trong app cho người theo dõi <code>all</code> và game đã chọn, rồi gửi email cho
+          người bật email. Không hoàn tác được.
+        </p>
+      </form>
+    </details>
+
     <div id="dl-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+    <p id="dl-email-off" class="text-sm text-amber-300" hidden>Server chưa cấu hình email (Resend) — không gửi lại email được.</p>
 
     <div class="overflow-x-auto rounded border border-white/10">
       <table class="w-full text-left text-sm">
@@ -18,18 +104,23 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
             <th class="px-4 py-2 text-right font-medium">Recipients</th>
             <th class="px-4 py-2 text-right font-medium">Emailed</th>
             <th class="px-4 py-2 font-medium">Thời gian</th>
+            <th class="px-4 py-2 font-medium"></th>
           </tr>
         </thead>
         <tbody id="dl-body"></tbody>
       </table>
     </div>
   </div>
+  <script type="application/json" id="dl-prefill" is:inline set:html={prefillJson} />
 </AdminLayout>
 
 <script>
   import { adminFetch, type AdminApiError } from "../../lib/admin-api";
 
-  type Post = { title?: string; url?: string };
+  const SITE = "https://goriant.com";
+  const LANGS = ["vi", "en"] as const;
+
+  type Post = { title?: string; url?: string; description?: string };
   type Announcement = {
     slug: string;
     game: string | null;
@@ -38,10 +129,18 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     emailed: number;
     created_at: string;
   };
+  type Prefill = { slug: string; game: string | null; posts: { en?: Post; vi?: Post } };
 
   const bodyEl = document.getElementById("dl-body")!;
   const statusEl = document.getElementById("dl-status")!;
+  const emailOffEl = document.getElementById("dl-email-off")!;
+  const form = document.getElementById("dl-form") as HTMLFormElement;
+  const pick = document.getElementById("dl-pick") as HTMLSelectElement;
+  const submitBtn = document.getElementById("dl-submit") as HTMLButtonElement;
+  const formMsg = document.getElementById("dl-form-msg")!;
+  const prefill: Prefill[] = JSON.parse(document.getElementById("dl-prefill")!.textContent || "[]");
   const nf = new Intl.NumberFormat("vi-VN");
+  let emailEnabled = false;
 
   function el(tag: string, cls: string, text?: string) {
     const e = document.createElement(tag);
@@ -49,6 +148,79 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     if (text !== undefined) e.textContent = text;
     return e;
   }
+
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+  function setMsg(text: string, kind: "ok" | "err" | "info") {
+    formMsg.textContent = text;
+    formMsg.className = `text-sm ${kind === "ok" ? "text-emerald-300" : kind === "err" ? "text-red-300" : "text-neutral-400"}`;
+  }
+
+  // ---- Create form ----
+
+  pick.addEventListener("change", () => {
+    const p = prefill.find((x) => x.slug === pick.value);
+    if (!p) return;
+    field("slug").value = p.slug;
+    field("game").value = p.game ?? "";
+    for (const lang of LANGS) {
+      field(`${lang}-title`).value = p.posts[lang]?.title ?? "";
+      field(`${lang}-url`).value = p.posts[lang]?.url ?? "";
+      field(`${lang}-description`).value = p.posts[lang]?.description ?? "";
+    }
+    setMsg("", "info");
+  });
+
+  // Mirrors the server rules so mistakes show before the confirm dialog.
+  function buildBody(): { body?: object; error?: string } {
+    const slug = field("slug").value.trim();
+    if (!/^[A-Za-z0-9_-]{1,200}$/.test(slug)) return { error: "Slug chỉ gồm chữ, số, - và _ (tối đa 200 ký tự)." };
+    const posts: Record<string, Post> = {};
+    for (const lang of LANGS) {
+      const title = field(`${lang}-title`).value.trim();
+      const url = field(`${lang}-url`).value.trim();
+      const description = field(`${lang}-description`).value.trim();
+      if (!title && !url) continue;
+      if (!title || !url) return { error: `Bản ${lang.toUpperCase()} cần cả tiêu đề và URL.` };
+      if (!url.startsWith(`${SITE}/`)) return { error: `URL ${lang.toUpperCase()} phải bắt đầu bằng ${SITE}/` };
+      posts[lang] = { title, url, ...(description ? { description } : {}) };
+    }
+    if (!Object.keys(posts).length) return { error: "Cần ít nhất một bản (VI hoặc EN) có tiêu đề + URL." };
+    const game = field("game").value || null;
+    return { body: { slug, game, posts } };
+  }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const { body, error } = buildBody();
+    if (error) return setMsg(error, "err");
+    const slug = field("slug").value.trim();
+    if (!confirm(`Gửi announcement "${slug}" tới người theo dõi (thông báo trong app + email)? Không hoàn tác được.`)) return;
+
+    submitBtn.disabled = true;
+    setMsg("Đang gửi…", "info");
+    try {
+      const res = await adminFetch<{ slug: string; skipped?: boolean; recipients?: number; emailed?: number }>(
+        "/api/admin/devlogs/announce",
+        { method: "POST", body: JSON.stringify(body) },
+      );
+      if (res.skipped) {
+        setMsg(`Slug "${res.slug}" đã được announce trước đó — không gửi lại. Dùng "Gửi lại email" ở bảng nếu cần.`, "err");
+      } else {
+        setMsg(`Đã gửi: ${nf.format(res.recipients ?? 0)} người nhận, ${nf.format(res.emailed ?? 0)} email.`, "ok");
+        form.reset();
+        pick.value = "";
+      }
+      await load();
+    } catch (err) {
+      const e = err as AdminApiError;
+      setMsg(`Lỗi${e.status ? ` (HTTP ${e.status})` : ""}: ${e.message}`, "err");
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // ---- Table ----
 
   // Only http(s) links are rendered, so a bad stored URL can't become a javascript: link.
   function safeUrl(u: string | undefined): string | null {
@@ -77,17 +249,60 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     return td;
   }
 
+  function resendCell(a: Announcement, emailedCell: HTMLElement) {
+    const td = el("td", "px-4 py-2");
+    const btn = el("button", "rounded bg-white/10 px-3 py-1 text-xs whitespace-nowrap hover:bg-white/20 disabled:opacity-40", "Gửi lại email") as HTMLButtonElement;
+    btn.type = "button";
+    btn.disabled = !emailEnabled;
+    if (!emailEnabled) btn.title = "Server chưa cấu hình email";
+    const msg = el("p", "mt-1 text-xs");
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Gửi email "${a.slug}" cho người theo dõi chưa nhận được email? Người đã nhận sẽ không bị gửi trùng.`)) return;
+      btn.disabled = true;
+      msg.className = "mt-1 text-xs text-neutral-400";
+      msg.textContent = "Đang gửi…";
+      try {
+        const r = await adminFetch<{ emailed: number; total_emailed: number }>(
+          `/api/admin/announcements/${encodeURIComponent(a.slug)}/resend`,
+          { method: "POST" },
+        );
+        emailedCell.textContent = nf.format(r.total_emailed);
+        msg.className = "mt-1 text-xs text-emerald-300";
+        msg.textContent = r.emailed ? `Đã gửi thêm ${nf.format(r.emailed)} email.` : "Không còn ai cần gửi.";
+      } catch (err) {
+        const e = err as AdminApiError;
+        msg.className = "mt-1 text-xs text-red-300";
+        msg.textContent = `Lỗi${e.status ? ` (HTTP ${e.status})` : ""}: ${e.message}`;
+      } finally {
+        btn.disabled = !emailEnabled;
+      }
+    });
+    td.append(btn, msg);
+    return td;
+  }
+
   function renderRow(a: Announcement) {
-    const tr = el("tr", "border-b border-white/5 last:border-0");
+    const tr = el("tr", "border-b border-white/5 align-top last:border-0");
+    const emailedCell = el("td", "px-4 py-2 text-right tabular-nums", nf.format(a.emailed));
     tr.append(
       el("td", "px-4 py-2 font-mono text-xs", a.slug),
       el("td", "px-4 py-2", a.game ?? "—"),
       titleCell(a.posts),
       el("td", "px-4 py-2 text-right tabular-nums", nf.format(a.recipients)),
-      el("td", "px-4 py-2 text-right tabular-nums", nf.format(a.emailed)),
+      emailedCell,
       el("td", "px-4 py-2 whitespace-nowrap", new Date(a.created_at).toLocaleString("vi-VN")),
+      resendCell(a, emailedCell),
     );
     return tr;
+  }
+
+  // Mark prefill options whose slug was already announced.
+  function markAnnounced(slugs: Set<string>) {
+    for (const opt of pick.options) {
+      if (!opt.value) continue;
+      const base = opt.textContent!.replace(/^✓ /, "");
+      opt.textContent = slugs.has(opt.value) ? `✓ ${base}` : base;
+    }
   }
 
   function showError(err: unknown) {
@@ -104,10 +319,13 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     statusEl.hidden = false;
     statusEl.textContent = "Đang tải…";
     try {
-      const { announcements } = await adminFetch<{ announcements: Announcement[] }>("/api/admin/announcements");
-      statusEl.hidden = announcements.length > 0;
-      if (announcements.length === 0) statusEl.textContent = "Chưa có devlog nào được gửi.";
-      bodyEl.replaceChildren(...announcements.map(renderRow));
+      const res = await adminFetch<{ announcements: Announcement[]; email_enabled: boolean }>("/api/admin/announcements");
+      emailEnabled = res.email_enabled;
+      emailOffEl.hidden = emailEnabled;
+      statusEl.hidden = res.announcements.length > 0;
+      if (res.announcements.length === 0) statusEl.textContent = "Chưa có devlog nào được gửi.";
+      bodyEl.replaceChildren(...res.announcements.map(renderRow));
+      markAnnounced(new Set(res.announcements.map((a) => a.slug)));
     } catch (err) {
       showError(err);
     }
