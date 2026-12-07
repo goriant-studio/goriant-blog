@@ -11,6 +11,49 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <section id="dash-tiles" class="grid grid-cols-2 gap-4 lg:grid-cols-3"></section>
 
     <section>
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <h2 class="text-lg font-semibold">Lượt chơi theo ngày</h2>
+        <span id="plays-total" class="text-sm text-neutral-400"></span>
+        <div class="ml-auto flex flex-wrap items-center gap-2 text-sm">
+          <select
+            id="plays-game"
+            class="rounded border border-white/10 bg-neutral-900 px-2 py-1"
+            aria-label="Lọc theo game"
+          >
+            <option value="">Tất cả game</option>
+          </select>
+          <div id="plays-range" class="flex overflow-hidden rounded border border-white/10">
+            <button type="button" data-days="7" class="px-3 py-1 hover:bg-white/10">7 ngày</button>
+            <button type="button" data-days="30" class="px-3 py-1 hover:bg-white/10">30 ngày</button>
+            <button type="button" data-days="90" class="px-3 py-1 hover:bg-white/10">90 ngày</button>
+          </div>
+        </div>
+      </div>
+      <div class="rounded border border-white/10 p-4">
+        <p id="plays-status" class="text-sm text-neutral-400" hidden></p>
+        <div id="plays-chart" class="relative">
+          <div
+            id="plays-tip"
+            class="pointer-events-none absolute z-10 rounded bg-neutral-800 px-2 py-1 text-xs whitespace-nowrap shadow ring-1 ring-white/10"
+            hidden
+          >
+          </div>
+        </div>
+        <details class="mt-3 text-sm">
+          <summary class="cursor-pointer text-neutral-400 hover:text-neutral-200">Xem dạng bảng</summary>
+          <div class="mt-2 max-h-64 overflow-y-auto">
+            <table class="w-full text-left">
+              <thead class="text-neutral-400">
+                <tr><th class="px-2 py-1 font-medium">Ngày</th><th class="px-2 py-1 text-right font-medium">Plays</th></tr>
+              </thead>
+              <tbody id="plays-table"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section>
       <h2 class="mb-3 text-lg font-semibold">Top games 7 ngày</h2>
       <div class="overflow-x-auto rounded border border-white/10">
         <table class="w-full text-left text-sm">
@@ -122,6 +165,188 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     }
   }
 
+  // ---- Daily plays chart (single series: inline SVG columns + hover tooltip + table view) ----
+
+  type Daily = { days: number; game: string | null; series: { day: string; plays: number }[] };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const W = 720;
+  const H = 220;
+  const PAD = { top: 12, right: 8, bottom: 24, left: 36 };
+  const BAR = "#60a5fa";
+  const BAR_HOVER = "#93c5fd";
+
+  const chartEl = document.getElementById("plays-chart")!;
+  const tipEl = document.getElementById("plays-tip")!;
+  const playsStatus = document.getElementById("plays-status")!;
+  const playsTotal = document.getElementById("plays-total")!;
+  const playsTable = document.getElementById("plays-table")!;
+  const gameSelect = document.getElementById("plays-game") as HTMLSelectElement;
+  const rangeBtns = [...document.querySelectorAll<HTMLButtonElement>("#plays-range button")];
+
+  let days = 30;
+  let reqId = 0;
+
+  for (const g of [...games].sort((a, b) => a.name.vi.localeCompare(b.name.vi))) {
+    const opt = document.createElement("option");
+    opt.value = g.slug;
+    opt.textContent = g.name.vi;
+    gameSelect.append(opt);
+  }
+
+  function svg(tag: string, attrs: Record<string, string | number>) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    return e;
+  }
+
+  // "2026-12-07" → "07/12" (no Date parsing, so no timezone shift).
+  const shortDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const longDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+
+  // Round axis max to 1/2/5 × 10^n so gridlines land on clean numbers.
+  function niceMax(v: number) {
+    if (v <= 4) return 4;
+    const p = 10 ** Math.floor(Math.log10(v));
+    const m = [1, 2, 2.5, 5, 10].find((s) => s * p >= v)!;
+    return m * p;
+  }
+
+  // Column with a 4px rounded top, square at the baseline.
+  function columnPath(x: number, y: number, w: number, h: number) {
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+
+  function renderChart(data: Daily) {
+    const s = data.series;
+    const total = s.reduce((a, d) => a + d.plays, 0);
+    playsTotal.textContent = `Tổng ${nf.format(total)} lượt trong ${data.days} ngày`;
+
+    const max = niceMax(Math.max(0, ...s.map((d) => d.plays)));
+    const iw = W - PAD.left - PAD.right;
+    const ih = H - PAD.top - PAD.bottom;
+    const step = iw / s.length;
+    const gap = s.length > 60 ? 1 : 2;
+    const bw = Math.max(1, step - gap);
+    const yOf = (v: number) => PAD.top + ih - (v / max) * ih;
+
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "block h-auto w-full",
+      role: "img",
+      "aria-label": `Lượt chơi theo ngày, ${data.days} ngày gần nhất, tổng ${total}`,
+    });
+
+    // Recessive gridlines + y labels (4 steps).
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 4) * i;
+      const y = yOf(v);
+      root.append(
+        svg("line", { x1: PAD.left, x2: W - PAD.right, y1: y, y2: y, stroke: "rgba(255,255,255,0.08)", "stroke-width": 1 }),
+      );
+      const t = svg("text", { x: PAD.left - 6, y: y + 3, "text-anchor": "end", "font-size": 10, fill: "#a3a3a3" });
+      t.textContent = nf.format(v);
+      root.append(t);
+    }
+
+    // X labels: a handful of evenly spaced days, always including the last.
+    const every = Math.max(1, Math.ceil(s.length / 8));
+    s.forEach((d, i) => {
+      if ((s.length - 1 - i) % every !== 0) return;
+      const t = svg("text", {
+        x: PAD.left + i * step + step / 2,
+        y: H - 6,
+        "text-anchor": "middle",
+        "font-size": 10,
+        fill: "#a3a3a3",
+      });
+      t.textContent = shortDay(d.day);
+      root.append(t);
+    });
+
+    s.forEach((d, i) => {
+      const x = PAD.left + i * step + gap / 2;
+      const y = yOf(d.plays);
+      const bar = d.plays > 0 ? svg("path", { d: columnPath(x, y, bw, PAD.top + ih - y), fill: BAR }) : null;
+      if (bar) root.append(bar);
+
+      // Full-height hit target, wider than the mark.
+      const hit = svg("rect", { x: PAD.left + i * step, y: PAD.top, width: step, height: ih, fill: "transparent" });
+      hit.addEventListener("mouseenter", () => {
+        bar?.setAttribute("fill", BAR_HOVER);
+        tipEl.replaceChildren();
+        const strong = document.createElement("strong");
+        strong.textContent = nf.format(d.plays);
+        tipEl.append(`${longDay(d.day)} · `, strong, " lượt");
+        tipEl.hidden = false;
+        const box = chartEl.getBoundingClientRect();
+        const scale = box.width / W;
+        const cx = (PAD.left + i * step + step / 2) * scale;
+        const left = Math.min(Math.max(cx - tipEl.offsetWidth / 2, 0), box.width - tipEl.offsetWidth);
+        tipEl.style.left = `${left}px`;
+        tipEl.style.top = `${Math.max(0, y * scale - tipEl.offsetHeight - 6)}px`;
+      });
+      hit.addEventListener("mouseleave", () => {
+        bar?.setAttribute("fill", BAR);
+        tipEl.hidden = true;
+      });
+      root.append(hit);
+    });
+
+    chartEl.querySelector("svg")?.remove();
+    chartEl.append(root);
+
+    playsTable.replaceChildren(
+      ...[...s].reverse().map((d) => {
+        const tr = el("tr", "border-t border-white/5");
+        tr.append(el("td", "px-2 py-1", longDay(d.day)), el("td", "px-2 py-1 text-right tabular-nums", nf.format(d.plays)));
+        return tr;
+      }),
+    );
+  }
+
+  function syncRange() {
+    for (const b of rangeBtns) {
+      const on = Number(b.dataset.days) === days;
+      b.classList.toggle("bg-white/15", on);
+      b.classList.toggle("font-semibold", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  async function loadPlays() {
+    const id = ++reqId;
+    syncRange();
+    playsStatus.hidden = false;
+    playsStatus.textContent = "Đang tải biểu đồ…";
+    const params = new URLSearchParams({ days: String(days) });
+    if (gameSelect.value) params.set("game", gameSelect.value);
+    try {
+      const data = await adminFetch<Daily>(`/api/admin/plays/daily?${params}`);
+      if (id !== reqId) return; // a newer filter change won
+      playsStatus.hidden = true;
+      renderChart(data);
+    } catch (err) {
+      if (id !== reqId) return;
+      const status = (err as AdminApiError).status;
+      playsStatus.replaceChildren();
+      const retry = el("button", "ml-3 rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại");
+      retry.type = "button";
+      retry.addEventListener("click", loadPlays);
+      playsStatus.append(`Không tải được biểu đồ${status ? ` (HTTP ${status})` : ""}.`, retry);
+    }
+  }
+
+  for (const b of rangeBtns) {
+    b.addEventListener("click", () => {
+      days = Number(b.dataset.days);
+      loadPlays();
+    });
+  }
+  gameSelect.addEventListener("change", loadPlays);
+
   // Starts once the layout's gate has confirmed admin access.
   document.addEventListener("admin:ready", load);
+  document.addEventListener("admin:ready", loadPlays);
 </script>
