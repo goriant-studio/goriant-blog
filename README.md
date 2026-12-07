@@ -48,3 +48,25 @@ draft: false          # optional, defaults to false
 heroImage: ./img.png  # optional
 ---
 ```
+
+## Facebook Auto-post
+
+New blog posts are shared to the **Goriant Gaming** Facebook Page automatically.
+
+- **When:** on every push to `master`, after deploy, the `facebook` job in `.github/workflows/deploys.yml` runs `scripts/post-facebook.mjs`.
+- **What:** posts added in that push (`src/content/blog-{en,vi}/`, not `draft: true`) are shared with title, description, `tags` as hashtags, and a link to the post. One Facebook post per slug; the Vietnamese version is used unless the `FB_POST_LANG` repo variable is `en`.
+- **Safe to re-run:** a post whose link is already on the Page is skipped.
+- **Secrets:** `FB_PAGE_ID` and `FB_PAGE_TOKEN` (a non-expiring Page token). The job skips itself when they're missing.
+
+### Renewing the Page token
+
+Needed only if the token stops working (Facebook password changed, app access removed, 403 errors).
+
+1. In [Graph API Explorer](https://developers.facebook.com/tools/explorer), pick the Goriant Gaming app, add `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, then **Generate Access Token** and allow the Page.
+2. Run the script below and paste the App ID, App Secret (App settings → Basic) and that user token. It saves both secrets to GitHub via `gh`:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts/fb-page-token.ps1
+   ```
+
+No App Review or business verification is needed: the app only posts to a Page its own admin manages (Standard Access).
