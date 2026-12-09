@@ -32,6 +32,8 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET | `/api/admin/announcements?limit=` | admin; devlog announcements, newest first (default 50, max 200) + `email_enabled` |
 | POST | `/api/admin/announcements/:slug/resend` | admin; emails followers who were notified but not emailed yet (failed/partial send); never duplicates; `503` if email is not configured, `409` if sent before per-recipient tracking |
 | GET | `/api/admin/actions?limit=` | admin; audit log of admin actions, newest first (default 50, max 200) |
+| POST | `/api/admin/users/:id/ban` | admin; `{reason?}` (≤200 chars); bans the player (`user_bans`), deletes their sessions; banned players get `401` everywhere; admins and self can't be banned |
+| POST | `/api/admin/users/:id/unban` | admin; lifts the ban (the player must sign in again) |
 | GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
 | POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day |
 | PUT/DELETE | `/api/games/:slug/like` | signed in; like / unlike a game |

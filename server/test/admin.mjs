@@ -145,4 +145,25 @@ if (list.email_enabled) {
   assert.equal(resend.status, 503, `resend without email: ${resend.text}`);
 }
 
+// 7. Ban / unban: a banned player is treated as signed out (401) and cannot sign back in until unbanned.
+const banUrl = `/api/admin/users/${plainUser.id}/ban`;
+assert.equal((await guest('POST', banUrl, {})).status, 401, 'guest ban');
+assert.equal((await user('POST', banUrl, {})).status, 403, 'non-admin ban');
+assert.equal((await admin('POST', `/api/admin/users/${me.user.id}/ban`, {})).status, 400, 'ban yourself');
+assert.equal((await admin('POST', '/api/admin/users/no-such-user-xyz/ban', {})).status, 404, 'ban unknown user');
+assert.equal((await admin('POST', '/api/admin/users/bad.id/ban', {})).status, 400, 'ban invalid id');
+ok(await admin('POST', banUrl, { reason: 'ci ban' }), 'admin ban');
+assert.equal((await user('GET', '/api/admin/me')).status, 401, 'banned user is signed out');
+assert.equal(ok(await admin('GET', `/api/admin/users/${plainUser.id}`), 'detail after ban').ban.reason, 'ci ban');
+assert.ok(
+  ok(await admin('GET', '/api/admin/actions?limit=200'), 'actions after ban').actions.some(
+    (a) => a.action === 'user.ban' && a.target === plainUser.id,
+  ),
+  'user.ban in audit log',
+);
+ok(await admin('POST', `/api/admin/users/${plainUser.id}/unban`), 'admin unban');
+assert.equal(ok(await admin('GET', `/api/admin/users/${plainUser.id}`), 'detail after unban').ban, null);
+ok(await user('POST', '/api/auth/sign-in/email', { email: userEmail, password: PASSWORD }), 'sign in after unban');
+assert.equal((await user('GET', '/api/admin/me')).status, 403, 'unbanned user is a plain user again');
+
 console.log('admin test passed');

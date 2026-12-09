@@ -156,4 +156,15 @@ await pool.query(`
 `);
 console.log('devlog_emails: ok');
 
+// Banned players: their sessions are treated as signed out (see sessionOf in util.js).
+await pool.query(`
+  create table if not exists user_bans (
+    user_id   text        primary key references "user"(id) on delete cascade,
+    reason    text,
+    banned_by text        references "user"(id) on delete set null,
+    banned_at timestamptz not null default now()
+  );
+`);
+console.log('user_bans: ok');
+
 await pool.end();

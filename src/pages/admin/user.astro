@@ -15,6 +15,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           <p id="ud-meta" class="text-sm text-neutral-400"></p>
         </div>
         <a id="ud-profile" class="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20" target="_blank" rel="noopener">Xem hồ sơ công khai</a>
+        <div id="ud-ban" class="flex w-full flex-wrap items-center gap-3 text-sm"></div>
       </section>
 
       <section class="space-y-3">
@@ -60,6 +61,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     comments: { id: string; target: string; body: string; status: "visible" | "hidden"; created_at: string }[];
     active_sessions: number;
     actions: { id: string; action: string; target: string | null; data: unknown; created_at: string }[];
+    ban: { reason: string | null; banned_at: string } | null;
   };
 
   const BTN = "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20 disabled:opacity-50";
@@ -94,6 +96,47 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     document.getElementById("ud-meta")!.textContent =
       `Tham gia ${fmt(user.created_at)} · ${d.active_sessions} phiên đang hoạt động`;
     (document.getElementById("ud-profile") as HTMLAnchorElement).href = profileUrl("vi", user.id);
+  }
+
+  // Ban / unban toggle. Banning signs the player out everywhere; unbanning does not sign them back in.
+  function renderBan(d: Detail, userId: string) {
+    const box = document.getElementById("ud-ban")!;
+    box.replaceChildren();
+    const label = el(
+      "span",
+      d.ban ? "rounded bg-red-500/20 px-2 py-0.5 text-red-300" : "text-neutral-400",
+      d.ban ? `Đang bị cấm${d.ban.reason ? `: ${d.ban.reason}` : ""}` : "Chưa bị cấm",
+    );
+    const btn = el("button", `${BTN} ${d.ban ? "" : "text-red-300"}`, d.ban ? "Bỏ cấm" : "Cấm người chơi") as HTMLButtonElement;
+    btn.type = "button";
+    const err = el("span", "text-xs text-red-300");
+
+    btn.addEventListener("click", async () => {
+      let reason: string | undefined;
+      if (d.ban) {
+        if (!confirm("Bỏ cấm người chơi này?")) return;
+      } else {
+        const input = prompt("Lý do cấm (tối đa 200 ký tự, có thể để trống):", "");
+        if (input === null) return;
+        reason = input.trim().slice(0, 200);
+        if (!confirm("Cấm người chơi này? Họ sẽ bị đăng xuất khỏi mọi thiết bị.")) return;
+      }
+      btn.disabled = true;
+      err.textContent = "";
+      try {
+        await adminFetch(`/api/admin/users/${encodeURIComponent(userId)}/${d.ban ? "unban" : "ban"}`, {
+          method: "POST",
+          body: JSON.stringify(d.ban ? {} : { reason: reason || null }),
+        });
+        await load();
+      } catch (e) {
+        const ae = e as AdminApiError;
+        err.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+        btn.disabled = false;
+      }
+    });
+
+    box.append(label, btn, err);
   }
 
   function renderScores(d: Detail, userId: string) {
@@ -186,6 +229,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     try {
       const d = await adminFetch<Detail>(`/api/admin/users/${encodeURIComponent(id)}`);
       renderHeader(d);
+      renderBan(d, d.user.id);
       renderScores(d, d.user.id);
       renderComments(d);
       renderActions(d);
