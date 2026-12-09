@@ -1,7 +1,7 @@
 // Admin API (mounted at /api/admin). Every route here requires an admin session.
 import { Hono } from 'hono';
 import { pool } from './db.js';
-import { requireAdmin, logAdmin, USER_ID_RE } from './util.js';
+import { requireAdmin, logAdmin, isAdmin, readJson, USER_ID_RE } from './util.js';
 import { emailEnabled, sendDevlogEmails } from './notify.js';
 
 /** Leaderboard game ids (same rule as the score routes). */
@@ -226,7 +226,7 @@ admin.get('/users/:id', async (c) => {
   );
   if (!user) return c.json({ error: 'not found' }, 404);
 
-  const [scores, comments, sessions, actions] = await Promise.all([
+  const [scores, comments, sessions, actions, bans] = await Promise.all([
     pool.query(
       'select game_id, score, updated_at from game_scores where user_id = $1 order by updated_at desc',
       [id],
@@ -247,6 +247,7 @@ admin.get('/users/:id', async (c) => {
        order by created_at desc limit 20`,
       [id],
     ),
+    pool.query('select reason, banned_at from user_bans where user_id = $1', [id]),
   ]);
 
   return c.json({
@@ -255,7 +256,43 @@ admin.get('/users/:id', async (c) => {
     comments: comments.rows,
     active_sessions: sessions.rows[0].active,
     actions: actions.rows,
+    ban: bans.rows[0] ? { reason: bans.rows[0].reason, banned_at: bans.rows[0].banned_at } : null,
   });
+});
+
+// Ban a player: they act as signed out from now on, and their sessions are deleted. Logged as user.ban.
+admin.post('/users/:id/ban', async (c) => {
+  const id = c.req.param('id');
+  if (!USER_ID_RE.test(id)) return c.json({ error: 'invalid user id' }, 400);
+  const body = (await readJson(c)) ?? {};
+  const reason = body.reason == null || body.reason === '' ? null : String(body.reason).trim();
+  if (reason && reason.length > 200) return c.json({ error: 'reason must be at most 200 characters' }, 400);
+  if (id === c.get('user').id) return c.json({ error: 'cannot ban yourself' }, 400);
+
+  const { rows: [user] } = await pool.query('select id, email from "user" where id = $1', [id]);
+  if (!user) return c.json({ error: 'not found' }, 404);
+  if (isAdmin(user)) return c.json({ error: 'cannot ban an admin' }, 400);
+
+  await pool.query(
+    `insert into user_bans (user_id, reason, banned_by) values ($1, $2, $3)
+     on conflict (user_id) do update set reason = excluded.reason, banned_by = excluded.banned_by, banned_at = now()`,
+    [id, reason, c.get('user').id],
+  );
+  await pool.query('delete from session where "userId" = $1', [id]);
+  await logAdmin(c, 'user.ban', id, { reason });
+  return c.json({ ok: true, banned: true });
+});
+
+// Lift a ban. Sessions were already removed at ban time, so the player must sign in again. Logged as user.unban.
+admin.post('/users/:id/unban', async (c) => {
+  const id = c.req.param('id');
+  if (!USER_ID_RE.test(id)) return c.json({ error: 'invalid user id' }, 400);
+  const { rows: [user] } = await pool.query('select id from "user" where id = $1', [id]);
+  if (!user) return c.json({ error: 'not found' }, 404);
+
+  const { rowCount } = await pool.query('delete from user_bans where user_id = $1', [id]);
+  await logAdmin(c, 'user.unban', id, { was_banned: rowCount > 0 });
+  return c.json({ ok: true, banned: false });
 });
 
 // Remove one player's leaderboard entry for a game. Logged as score.delete.

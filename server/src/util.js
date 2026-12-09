@@ -2,7 +2,13 @@
 import { auth } from './auth.js';
 import { pool } from './db.js';
 
-export const sessionOf = (c) => auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+// Returns the session, or null when signed out or when the user is banned (banned users act as guests).
+export const sessionOf = async (c) => {
+  const session = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+  if (!session) return null;
+  const { rowCount } = await pool.query('select 1 from user_bans where user_id = $1', [session.user.id]);
+  return rowCount ? null : session;
+};
 export const viewerId = async (c) => (await sessionOf(c))?.user.id ?? null;
 
 export const ADMIN_EMAILS = new Set(
