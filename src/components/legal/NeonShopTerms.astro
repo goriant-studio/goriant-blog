@@ -1,0 +1,174 @@
+---
+/**
+ * Điều khoản mua hàng của cửa hàng NEON PROTOCOL: SWARM (neon-survivor shop-task.md S6.1).
+ * Nội dung theo web3-ronin-phase2.md mục 10. Game link tới trang này từ hộp điều khoản trong cửa hàng.
+ */
+type Lang = "en" | "vi";
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const FACEBOOK_URL = "https://www.facebook.com/goriantgaming";
+const GAME_URL = "https://neon.goriant.com/";
+
+type Section = { title: string; items: string[] };
+
+const content: Record<Lang, { title: string; updated: string; intro: string; sections: Section[]; contact: string }> = {
+  en: {
+    title: "NEON PROTOCOL: SWARM — Purchase Terms",
+    updated: "Last updated: December 9, 2026",
+    intro:
+      "These terms apply when you buy items in the NEON PROTOCOL: SWARM shop. By ticking the box before your first purchase, you agree to them.",
+    sections: [
+      {
+        title: "1. What you buy",
+        items: [
+          "Items are digital and cosmetic only: drone skins, skill skins, trails, kill effects, titles, name frames and similar. They change how things look, never your stats.",
+          "Some items, such as the 4th drone, can also be earned by playing. Buying gives early access and a bonus skin; it is not stronger than earning it.",
+          "There are no loot boxes or random rewards. You always know exactly what you get.",
+        ],
+      },
+      {
+        title: "2. Your account",
+        items: [
+          "Items are tied to your goriant.com account. They are not NFTs, cannot be transferred, sold or traded, and have no cash value.",
+          "You need a goriant.com account with a linked Ronin wallet to buy.",
+          "You can buy an item as a gift for another player at the time of purchase. The gift then belongs to their account. Gifts sent to the wrong wallet are not refunded. Some items, such as the Starter Pack, cannot be gifted.",
+        ],
+      },
+      {
+        title: "3. Price and payment",
+        items: [
+          "Prices are listed in US dollars and paid in RON on the Ronin network. The RON amount is calculated when you press Buy and is valid for 10 minutes.",
+          "Your wallet may also charge a network fee (gas). The shop does not receive this fee.",
+          "Payment goes directly to our wallet through the NeonShop smart contract. We never hold your wallet keys.",
+        ],
+      },
+      {
+        title: "4. Delivery and right of withdrawal",
+        items: [
+          "Items are delivered as soon as the transaction is confirmed on Ronin, usually within a minute.",
+          "By buying, you ask for immediate delivery of digital content and agree that you lose your 14-day right of withdrawal (cancellation) once delivery starts, where that right applies (for example in the EU).",
+        ],
+      },
+      {
+        title: "5. Problems and refunds",
+        items: [
+          "If you paid but did not receive your item, contact us with your wallet address or transaction hash. We will deliver the item.",
+          "If you bought something by mistake, contact us within 24 hours. We may refund the RON paid (not the network fee) and remove the item.",
+          "We may remove items obtained through fraud, chargebacks, exploits or by abusing the shop.",
+        ],
+      },
+      {
+        title: "6. Changes and availability",
+        items: [
+          "Limited-time items are only sold during their event. Items you own stay on your account after the event ends.",
+          "The shop may not be available in every country or region.",
+          "We may update these terms. Changes do not affect items you have already bought.",
+        ],
+      },
+      {
+        title: "7. Your data",
+        items: [
+          "To process purchases we store your goriant.com account ID, your Ronin wallet address, the items you bought, prices and transaction hashes. Transactions on Ronin are public by nature.",
+          "We use this data only to deliver items, handle support and refunds, and understand how the shop is used.",
+        ],
+      },
+    ],
+    contact: "Questions or problems with a purchase: message us on the Goriant Facebook page.",
+  },
+  vi: {
+    title: "NEON PROTOCOL: SWARM — Điều khoản mua hàng",
+    updated: "Cập nhật lần cuối: 9/12/2026",
+    intro:
+      "Điều khoản này áp dụng khi bạn mua vật phẩm trong cửa hàng NEON PROTOCOL: SWARM. Khi tick ô đồng ý trước lần mua đầu tiên, bạn chấp nhận các điều khoản này.",
+    sections: [
+      {
+        title: "1. Bạn mua gì",
+        items: [
+          "Vật phẩm là hàng số, chỉ để trang trí: skin chiến cơ, skin chiêu, vệt đuôi, hiệu ứng diệt quái, danh hiệu, khung tên và tương tự. Chúng đổi ngoại hình, không bao giờ đổi chỉ số.",
+          "Một số vật phẩm như chiến cơ thứ 4 cũng có thể nhận được khi chơi. Mua là để có sớm kèm skin riêng, không mạnh hơn bản cày được.",
+          "Không có hộp quà ngẫu nhiên hay phần thưởng ngẫu nhiên. Bạn luôn biết chính xác mình nhận được gì.",
+        ],
+      },
+      {
+        title: "2. Tài khoản của bạn",
+        items: [
+          "Vật phẩm gắn với tài khoản goriant.com của bạn. Chúng không phải NFT, không chuyển nhượng, không bán lại, không đổi ra tiền.",
+          "Bạn cần tài khoản goriant.com đã liên kết ví Ronin để mua.",
+          "Bạn có thể mua tặng cho người chơi khác ngay lúc mua. Quà khi đó thuộc tài khoản người nhận. Tặng nhầm ví thì không hoàn tiền. Một số vật phẩm, như Gói Khởi Đầu, không tặng được.",
+        ],
+      },
+      {
+        title: "3. Giá và thanh toán",
+        items: [
+          "Giá niêm yết bằng đô la Mỹ và thanh toán bằng RON trên mạng Ronin. Số RON được tính lúc bạn bấm Mua và có hiệu lực 10 phút.",
+          "Ví của bạn có thể thu thêm phí mạng (gas). Cửa hàng không nhận khoản phí này.",
+          "Tiền đi thẳng tới ví của chúng tôi qua smart contract NeonShop. Chúng tôi không bao giờ giữ khoá ví của bạn.",
+        ],
+      },
+      {
+        title: "4. Giao hàng và quyền huỷ",
+        items: [
+          "Vật phẩm được giao ngay khi giao dịch được xác nhận trên Ronin, thường trong vòng một phút.",
+          "Khi mua, bạn yêu cầu giao nội dung số ngay và đồng ý mất quyền huỷ trong 14 ngày khi việc giao hàng đã bắt đầu, ở nơi có quyền này (ví dụ EU).",
+        ],
+      },
+      {
+        title: "5. Sự cố và hoàn tiền",
+        items: [
+          "Nếu đã trả tiền mà chưa nhận được vật phẩm, hãy liên hệ chúng tôi kèm địa chỉ ví hoặc mã giao dịch. Chúng tôi sẽ giao vật phẩm.",
+          "Nếu mua nhầm, hãy liên hệ trong vòng 24 giờ. Chúng tôi có thể hoàn số RON đã trả (không gồm phí mạng) và thu hồi vật phẩm.",
+          "Chúng tôi có thể thu hồi vật phẩm có được nhờ gian lận, khai thác lỗi hoặc lạm dụng cửa hàng.",
+        ],
+      },
+      {
+        title: "6. Thay đổi và phạm vi bán",
+        items: [
+          "Vật phẩm có hạn chỉ bán trong thời gian sự kiện. Vật phẩm bạn đã có vẫn ở lại tài khoản sau khi sự kiện kết thúc.",
+          "Cửa hàng có thể không mở ở mọi quốc gia hoặc khu vực.",
+          "Chúng tôi có thể cập nhật điều khoản. Thay đổi không ảnh hưởng tới vật phẩm bạn đã mua.",
+        ],
+      },
+      {
+        title: "7. Dữ liệu của bạn",
+        items: [
+          "Để xử lý đơn hàng, chúng tôi lưu ID tài khoản goriant.com, địa chỉ ví Ronin, vật phẩm đã mua, giá và mã giao dịch. Giao dịch trên Ronin vốn công khai.",
+          "Chúng tôi chỉ dùng dữ liệu này để giao vật phẩm, hỗ trợ, hoàn tiền và hiểu cách cửa hàng được sử dụng.",
+        ],
+      },
+    ],
+    contact: "Thắc mắc hoặc sự cố khi mua: nhắn tin cho trang Facebook của Goriant.",
+  },
+};
+
+const c = content[lang];
+---
+
+<article class="mx-auto max-w-3xl px-4 py-12 text-white/80">
+  <a href={GAME_URL} class="text-sm text-white/60 hover:text-white transition">← NEON PROTOCOL: SWARM</a>
+  <h1 class="mt-4 text-3xl sm:text-4xl font-extrabold text-white">{c.title}</h1>
+  <p class="mt-3 text-sm text-white/50">{c.updated}</p>
+  <p class="mt-6 leading-relaxed">{c.intro}</p>
+
+  {
+    c.sections.map((s) => (
+      <section class="mt-8">
+        <h2 class="text-xl font-bold text-white">{s.title}</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-6 leading-relaxed">
+          {s.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <p class="mt-10 leading-relaxed">
+    {c.contact}{" "}
+    <a href={FACEBOOK_URL} target="_blank" rel="noopener" class="text-cyan-300 underline hover:text-cyan-200">
+      facebook.com/goriantgaming
+    </a>
+  </p>
+</article>
