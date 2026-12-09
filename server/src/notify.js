@@ -6,6 +6,7 @@
 //   devlog       { slug, game, posts: { en?: { title, url }, vi?: { title, url } } }
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
+import { hasRealEmail, WALLET_EMAIL_DOMAIN } from './auth.js';
 import { pool } from './db.js';
 import { isAdmin, logAdmin, readJson, requireUser, sessionOf, SLUG_RE, USER_ID_RE } from './util.js';
 
@@ -86,7 +87,8 @@ follows.post('/unsubscribe', unsubscribe); // RFC 8058 List-Unsubscribe-Post
 
 follows.get('/', requireUser, async (c) => {
   const { rows } = await pool.query('select topic, email, lang from follows where user_id = $1 order by created_at', [c.get('user').id]);
-  return c.json({ follows: rows, email_available: emailEnabled() });
+  // Wallet accounts only have a placeholder address, so email is never available to them.
+  return c.json({ follows: rows, email_available: emailEnabled() && hasRealEmail(c.get('user').email) });
 });
 
 // Follow a topic: "all" (every devlog) or "game:<slug>". Body: { email?: boolean, lang?: "en" | "vi" }
@@ -94,7 +96,7 @@ follows.put('/:topic', requireUser, async (c) => {
   const topic = c.req.param('topic');
   if (!TOPIC_RE.test(topic)) return c.json({ error: 'invalid topic' }, 400);
   const b = (await readJson(c)) || {};
-  const email = b.email !== false;
+  const email = b.email !== false && hasRealEmail(c.get('user').email);
   const lang = LANGS.includes(b.lang) ? b.lang : 'vi';
   const { rows: [n] } = await pool.query('select count(*)::int as n from follows where user_id = $1', [c.get('user').id]);
   if (n.n >= 100) return c.json({ error: 'too many follows' }, 429);
@@ -178,11 +180,12 @@ export async function sendDevlogEmails(slug) {
         `select f.user_id, min(f.lang) as lang, u.email as address, bool_or(f.topic <> 'all') as via_game
          from follows f join "user" u on u.id = f.user_id
          where f.topic = any($1) and f.email and u.email is not null
+           and lower(u.email) not like ('%@' || $3::text)   -- wallet accounts: placeholder address, no mailbox
            and exists (select 1 from notifications n
                        where n.user_id = f.user_id and n.kind = 'devlog' and n.data->>'slug' = $2)
            and not exists (select 1 from devlog_emails e where e.slug = $2 and e.user_id = f.user_id)
          group by f.user_id, u.email`,
-        [topics, slug],
+        [topics, slug, WALLET_EMAIL_DOMAIN],
       );
       const messages = recipients.map((r) => {
         const lang = posts[r.lang] ? r.lang : Object.keys(posts)[0];

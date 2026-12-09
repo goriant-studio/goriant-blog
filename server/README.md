@@ -12,7 +12,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | Method | Path | |
 |---|---|---|
 | `*` | `/api/auth/*` | Better Auth (sign-up/sign-in email, social, sign-out, get-session) |
-| GET | `/api/config` | enabled social providers |
+| GET | `/api/config` | `{ providers, emailPassword, siwe }`: enabled social providers; `siwe` is `{ domain, chainId }` for wallet sign-in, or `null` when off |
 | GET | `/api/saves` | list current user's saves |
 | GET/PUT/DELETE | `/api/saves/:gameId` | one save; PUT body `{"data": <json>}`, max 256KB |
 | PUT | `/api/scores/:gameId` | submit score `{"score": <int>}` (signed in); keeps the player's best |
@@ -45,6 +45,11 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | PUT/DELETE | `/api/follows/:topic` | signed in; topic `all` or `game:<slug>`; PUT body `{email?, lang?}` |
 | GET/POST | `/api/follows/unsubscribe?u=&t=&s=` | HMAC-signed one-click email unsubscribe (link in every email) |
 | POST | `/api/admin/devlogs/announce` | `Authorization: Bearer $ANNOUNCE_TOKEN` (or admin session); `{slug, game?, posts: {en?, vi?: {title, url, description?}}}`; once per slug → notifies followers of `all` + `game:<game>`, emails those with email on (each recorded in `devlog_emails`) |
+| POST | `/api/auth/siwe/nonce` | Better Auth `siwe` plugin; body `{}` → `{ nonce }` (single use, 15 min). `404` unless `SIWE_ENABLED=1` |
+| POST | `/api/auth/siwe/verify` | `{ message, signature }` → signs in as the wallet's account (creates one if new), sets the session cookie. Ignores any current session |
+| GET | `/api/wallets/me` | signed in; `{ wallets: [{ address, chainId, primary }] }` (lowercase addresses) |
+| POST | `/api/wallets/link` | signed in; `{ message, signature }` (nonce from `/api/auth/siwe/nonce`) → adds the wallet to the **current** account; `409 wallet_taken` if another account has it; `404` unless `SIWE_ENABLED=1` |
+| DELETE | `/api/wallets/:address` | signed in; removes the wallet (all chains); `409 last_login_method` if it is a wallet-only account's last way to sign in |
 | GET | `/health` | |
 
 Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,
@@ -64,6 +69,25 @@ Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-
 Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git).
 
 Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
+
+## Sign in with Ronin (wallet)
+
+Better Auth `siwe` plugin (EIP-4361) with Ronin signature checks in `src/ronin.js`, plus `src/wallets.js`.
+
+- Env (`/etc/goriant-api.env`): `SIWE_ENABLED=1` turns it on (default off; the plugin's `"walletAddress"` table is
+  created by `migrate` either way). `RONIN_NETWORK=saigon|mainnet` (chain id `202601` / `2020`), `RONIN_RPC_URL` to
+  override the RPC (star is blocked by Cloudflare on the public Saigon RPC: use `https://ronin-saigon.drpc.org`).
+  Switch `RONIN_NETWORK` together with neon-survivor's, signatures are chain-bound.
+- Every page signs a message whose domain is `goriant.com` (the plugin accepts exactly one domain), and whose chain id
+  must equal `RONIN_NETWORK`'s (the plugin itself accepts any chain id; `verifyMessage` in `auth.js` checks it).
+- Plain wallets are verified offline; anything else (contract wallets such as some Ronin Waypoint accounts) via the RPC.
+- New wallet accounts are named `0x12ab…cd34` and get a placeholder email `<address>@wallet.goriant.com`. They never
+  get email: `hasRealEmail()` hides email follows for them and devlog sends skip that domain.
+- `/api/auth/siwe/verify` always signs in as the wallet's account. To put a wallet on an existing email/GitHub/Google
+  account, the signed-in user calls `POST /api/wallets/link`; later wallet sign-ins then land on that account.
+- Turn it off fast: `SIWE_ENABLED=0` and `systemctl restart goriant-api`. Existing wallet sessions stay valid until
+  they expire or are deleted.
+- Test: `API_URL=... node test/wallets.mjs` against an API started with `SIWE_ENABLED=1`.
 
 ## Admin page
 

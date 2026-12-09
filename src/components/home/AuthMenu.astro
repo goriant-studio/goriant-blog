@@ -80,7 +80,9 @@ const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
 <script>
   type Cloud = {
     getUser(): Promise<any>;
-    getConfig(): Promise<{ providers: string[] }>;
+    getConfig(): Promise<{ providers: string[]; siwe: { domain: string; chainId: number } | null }>;
+    signInWithWallet(provider: unknown): Promise<any>;
+    isWalletEmail(email: string): boolean;
     signIn(e: string, p: string): Promise<any>;
     signUp(e: string, p: string, n?: string): Promise<any>;
     signInWithProvider(p: string): Promise<void>;
@@ -111,7 +113,9 @@ const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
       if (!user) return;
       const label = user.name || user.email;
       $('[data-auth-name]').textContent = label;
-      $('[data-auth-email]').textContent = user.email;
+      // Wallet accounts only have a placeholder email: show nothing rather than 0x…@wallet.goriant.com.
+      $('[data-auth-email]').textContent = cloud.isWalletEmail(user.email) ? '' : user.email;
+      $('[data-auth-email]').classList.toggle('hidden', cloud.isWalletEmail(user.email));
       const profile = $<HTMLAnchorElement>('[data-auth-profile]');
       profile.href = `/${profile.dataset.lang}/u/?id=${encodeURIComponent(user.id)}`;
       const avatar = $('[data-auth-avatar]');
@@ -139,17 +143,40 @@ const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
     cloud.onAuthChange(render);
     cloud.getUser().then(render);
 
-    // Social buttons only for providers configured on the server.
-    cloud.getConfig().then(({ providers }) => {
-      if (!providers?.length) return;
+    const showError = (err: any) => {
+      errorEl.textContent = err?.message || t.error;
+      errorEl.classList.remove('hidden');
+    };
+
+    // Social buttons only for providers configured on the server. The Ronin Wallet button needs the
+    // browser extension (window.ronin.provider); Ronin Waypoint is only loaded inside the games.
+    cloud.getConfig().then(({ providers, siwe }) => {
+      const wallet = siwe ? (window as any).ronin?.provider : null;
+      if (!providers?.length && !wallet) return;
       const box = $('[data-auth-providers]');
-      for (const p of providers) {
+      const button = (label: string, onclick: () => void) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm hover:bg-white/10';
-        b.textContent = `${t.continueWith} ${PROVIDER_LABEL[p] ?? p}`;
-        b.onclick = () => cloud.signInWithProvider(p);
+        b.className = 'rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm hover:bg-white/10 disabled:opacity-50';
+        b.textContent = `${t.continueWith} ${label}`;
+        b.onclick = onclick;
         box.append(b);
+        return b;
+      };
+      for (const p of providers ?? []) button(PROVIDER_LABEL[p] ?? p, () => cloud.signInWithProvider(p));
+      if (wallet) {
+        const b = button('Ronin Wallet', async () => {
+          b.disabled = true;
+          errorEl.classList.add('hidden');
+          try {
+            await cloud.signInWithWallet(wallet);
+            dialog.close();
+          } catch (err: any) {
+            if (err?.code !== 'user_rejected') showError(err);
+          } finally {
+            b.disabled = false;
+          }
+        });
       }
       box.classList.replace('hidden', 'flex');
       $('[data-auth-divider]').classList.replace('hidden', 'flex');
@@ -172,8 +199,7 @@ const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
         form.reset();
         dialog.close();
       } catch (err: any) {
-        errorEl.textContent = err?.message || t.error;
-        errorEl.classList.remove('hidden');
+        showError(err);
       } finally {
         submit.disabled = false;
       }
