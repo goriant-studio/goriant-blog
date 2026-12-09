@@ -80,11 +80,26 @@
     ].join('\n');
   }
 
+  /**
+   * Hiện lại popup chọn account của ví (EIP-2255 wallet_requestPermissions). Không có thì
+   * eth_requestAccounts chỉ trả account đang active, nên ví có nhiều account không chọn được lúc đăng nhập.
+   * Ví không hỗ trợ (lỗi 4200 / -32601) thì bỏ qua và dùng account đang active như trước.
+   */
+  function requestAccountPicker(provider) {
+    return provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] })
+      .catch(function (e) {
+        if (e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) throw walletError('user_rejected', e.message);
+        // Ví không hỗ trợ hoặc lỗi khác: đi tiếp với eth_requestAccounts
+        return null;
+      });
+  }
+
   /** Asks the wallet for its address and a SIWE signature. Resolves { message, signature, address }. */
   function signWithWallet(provider, statement) {
     if (!provider || typeof provider.request !== 'function') return Promise.reject(walletError('no_wallet'));
     var address;
-    return provider.request({ method: 'eth_requestAccounts' })
+    return requestAccountPicker(provider)
+      .then(function () { return provider.request({ method: 'eth_requestAccounts' }); })
       .then(function (accounts) {
         address = accounts && accounts[0];
         if (!ADDRESS_RE.test(address || '')) throw walletError('no_account');
