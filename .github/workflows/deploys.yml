@@ -45,7 +45,7 @@ jobs:
           V=$(date +%s)
           find dist -name '*.html' -print0 | xargs -0 sed -i "s#/js/goriant-cloud\.js\"#/js/goriant-cloud.js?v=$V\"#g"
           echo "goriant-cloud.js?v=$V:"
-          grep -rl "goriant-cloud.js?v=$V" dist | head
+          echo "Đã gắn ?v=$V vào $(grep -rl "goriant-cloud.js?v=$V" dist | wc -l) file HTML"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
