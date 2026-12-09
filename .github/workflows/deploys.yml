@@ -37,6 +37,16 @@ jobs:
       - name: Build Astro site
         run: npm run build
 
+      # goriant-cloud.js được game ngoài (neon.goriant.com) nạp từ goriant.com và Cloudflare giữ cache 4 giờ.
+      # Gắn ?v=<thời điểm build> vào thẻ script để mỗi lần deploy là một URL mới, không lấy bản cache cũ.
+      - name: Cache-bust goriant-cloud.js
+        run: |
+          set -euo pipefail
+          V=$(date +%s)
+          find dist -name '*.html' -print0 | xargs -0 sed -i "s#/js/goriant-cloud\.js\"#/js/goriant-cloud.js?v=$V\"#g"
+          echo "goriant-cloud.js?v=$V:"
+          grep -rl "goriant-cloud.js?v=$V" dist | head
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
