@@ -2,12 +2,14 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
-import { auth, enabledProviders, isAllowedOrigin } from './auth.js';
+import { auth, enabledProviders, isAllowedOrigin, SIWE_DOMAIN, siweEnabled } from './auth.js';
+import { roninChain } from './ronin.js';
 import { pool } from './db.js';
 import { comments, adminComments } from './comments.js';
 import { checkAchievementsLater, gamesApi, users } from './community.js';
 import { announcements, follows, notifications } from './notify.js';
 import { admin } from './admin.js';
+import { wallets } from './wallets.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -30,9 +32,12 @@ app.get('/health', async (c) => {
   return c.json({ ok: true });
 });
 
-// Which login buttons the frontend should show.
-app.get('/api/config', (c) => c.json({ providers: enabledProviders, emailPassword: true }));
+// Which login buttons the frontend should show. siwe: what a Sign in with Ronin message must contain, or null when off.
+const siweConfig = siweEnabled ? { domain: SIWE_DOMAIN, chainId: roninChain.id } : null;
+app.get('/api/config', (c) => c.json({ providers: enabledProviders, emailPassword: true, siwe: siweConfig }));
 
+// Wallet sign-in stays dark until SIWE_ENABLED=1 (the plugin is always registered for its schema).
+app.all('/api/auth/siwe/*', async (c, next) => (siweEnabled ? next() : c.json({ error: 'not found' }, 404)));
 app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 // ---- game saves (require a session) ----
@@ -193,6 +198,9 @@ app.get('/api/leaderboard/:gameId', async (c) => {
   const uid = await viewerId(c);
   return c.json({ game_id: gameId, top: rows.map((r, i) => publicEntry(r, i, uid)) });
 });
+
+// ---- Ronin wallets of the signed-in user ----
+app.route('/api/wallets', wallets);
 
 // ---- comments ----
 app.route('/api/comments', comments);

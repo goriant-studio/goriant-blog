@@ -48,6 +48,7 @@ jobs:
       NODE_ENV: test
       ANNOUNCE_TOKEN: ci-only-announce-token
       COMMENT_ADMIN_EMAILS: ci-admin@example.com
+      SIWE_ENABLED: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -107,6 +108,8 @@ jobs:
           # plays/likes, profiles + achievements, notifications, follows, announcements
           node test/community.mjs
           node test/admin.mjs
+          # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
+          node test/wallets.mjs
 
       - name: Server log
         if: always()

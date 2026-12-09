@@ -9,6 +9,11 @@
  *   await GoriantCloud.submitScore('Snake3D', 120);      // leaderboard; no-op (null) when signed out
  *   const { top } = await GoriantCloud.leaderboard('Snake3D');
  *
+ * Sign in with a Ronin wallet (any EIP-1193 provider: window.ronin.provider, Ronin Waypoint, ...):
+ *   const user = await GoriantCloud.signInWithWallet(provider);  // err.code: 'siwe_disabled' | 'user_rejected' | API codes
+ *   await GoriantCloud.linkWallet(provider);   // add the wallet to the signed-in account (not a new one)
+ *   const list = await GoriantCloud.wallets(); // [{ address, chainId, primary }] or null when signed out
+ *
  * The session cookie is shared across *.goriant.com, so signing in on goriant.com
  * also signs the player in on rpg.goriant.com, quantum.goriant.com, etc.
  * Override the API with window.GORIANT_API_URL before loading (e.g. http://localhost:8795 in dev).
@@ -39,6 +44,67 @@
         return json;
       });
     });
+  }
+
+  var ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+  var WALLET_STATEMENT = 'Sign in to goriant.com with your Ronin wallet.';
+
+  function utf8Hex(text) {
+    var bytes = new TextEncoder().encode(text);
+    var hex = '0x';
+    for (var i = 0; i < bytes.length; i++) hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    return hex;
+  }
+
+  function walletError(code, message) {
+    var err = new Error(message || code);
+    err.code = code;
+    return err;
+  }
+
+  /** EIP-4361 message. domain and chainId come from /api/config, which must match the server's checks. */
+  function siweMessage(o) {
+    var now = new Date();
+    return [
+      o.domain + ' wants you to sign in with your Ethereum account:',
+      o.address,
+      '',
+      o.statement || WALLET_STATEMENT,
+      '',
+      'URI: ' + location.origin,
+      'Version: 1',
+      'Chain ID: ' + o.chainId,
+      'Nonce: ' + o.nonce,
+      'Issued At: ' + now.toISOString(),
+      'Expiration Time: ' + new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+    ].join('\n');
+  }
+
+  /** Asks the wallet for its address and a SIWE signature. Resolves { message, signature, address }. */
+  function signWithWallet(provider, statement) {
+    if (!provider || typeof provider.request !== 'function') return Promise.reject(walletError('no_wallet'));
+    var address;
+    return provider.request({ method: 'eth_requestAccounts' })
+      .then(function (accounts) {
+        address = accounts && accounts[0];
+        if (!ADDRESS_RE.test(address || '')) throw walletError('no_account');
+        return GoriantCloud.getConfig();
+      })
+      .then(function (config) {
+        if (!config || !config.siwe) throw walletError('siwe_disabled');
+        return request('POST', '/api/auth/siwe/nonce', {}).then(function (r) {
+          return siweMessage({ domain: config.siwe.domain, chainId: config.siwe.chainId, address: address, nonce: r.nonce, statement: statement });
+        });
+      })
+      .then(function (message) {
+        return provider.request({ method: 'personal_sign', params: [utf8Hex(message), address] })
+          .then(function (signature) { return { message: message, signature: signature, address: address }; });
+      })
+      .catch(function (e) {
+        // EIP-1193: 4001 = user closed / rejected the request.
+        if (e && (e.code === 4001 || e.code === 'ACTION_REJECTED')) throw walletError('user_rejected', e.message);
+        throw e;
+      });
   }
 
   function setUser(user) {
@@ -90,6 +156,38 @@
       }).then(function (r) {
         if (r && r.url) location.href = r.url;
       });
+    },
+
+    /** Signs in as the wallet's account (created on first use). Resolves the user. */
+    signInWithWallet: function (provider, statement) {
+      return signWithWallet(provider, statement)
+        .then(function (s) { return request('POST', '/api/auth/siwe/verify', { message: s.message, signature: s.signature }); })
+        .then(function () { return GoriantCloud.getUser(true); })
+        .then(setUser);
+    },
+
+    /** Adds the wallet to the signed-in account. Resolves [{ address, chainId, primary }]. err.code 'wallet_taken' if another account has it. */
+    linkWallet: function (provider, statement) {
+      return signWithWallet(provider, statement || 'Link this Ronin wallet to your goriant.com account.')
+        .then(function (s) { return request('POST', '/api/wallets/link', { message: s.message, signature: s.signature }); })
+        .then(function (r) { return r.wallets; });
+    },
+
+    /** Wallets of the signed-in account, or null when signed out. */
+    wallets: function () {
+      return request('GET', '/api/wallets/me')
+        .then(function (r) { return r.wallets; })
+        .catch(function (e) { if (e.status === 401) return null; throw e; });
+    },
+
+    /** Removes a wallet from the signed-in account. err.code 'last_login_method' for a wallet-only account's last wallet. */
+    unlinkWallet: function (address) {
+      return request('DELETE', '/api/wallets/' + encodeURIComponent(address)).then(function (r) { return r.wallets; });
+    },
+
+    /** True for wallet accounts' placeholder emails (no mailbox; hide them in UI). */
+    isWalletEmail: function (email) {
+      return /@wallet\.goriant\.com$/i.test(email || '');
     },
 
     signOut: function () {
