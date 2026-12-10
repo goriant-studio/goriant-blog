@@ -1,0 +1,28 @@
+---
+// Affiliate disclosure (T4.3). The post page shows it when the post links to /go/<id>.
+// The script marks those links rel="sponsored" and sends GA4 `affiliate_click` with the id.
+interface Props {
+  lang: "en" | "vi";
+}
+const { lang } = Astro.props;
+const text = {
+  en: "Some links in this post are affiliate links: if you buy through them, Goriant may earn a small commission at no extra cost to you. I only link tools I actually use.",
+  vi: "Một số link trong bài là link affiliate: nếu bạn mua qua đó, Goriant có thể nhận hoa hồng nhỏ, bạn không phải trả thêm. Mình chỉ giới thiệu công cụ mình thật sự dùng.",
+}[lang];
+const privacy = `/${lang}/legal/privacy`;
+---
+
+<p class="affiliate-note not-prose mt-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white/60">
+  🔗 {text} <a href={privacy} class="text-pink-300! no-underline! hover:text-pink-200!">{lang === "en" ? "Privacy" : "Quyền riêng tư"}</a>
+</p>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('article a[href^="/go/"]').forEach((a) => {
+    if (a.dataset.aff) return;
+    const id = a.getAttribute("href")!.replace(/^\/go\//, "").replace(/\/$/, "");
+    a.dataset.aff = id;
+    a.rel = "sponsored nofollow noopener";
+    a.target = "_blank";
+    a.addEventListener("click", () => (window as any).gtag?.("event", "affiliate_click", { id }));
+  });
+</script>

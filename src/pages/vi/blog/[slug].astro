@@ -5,6 +5,9 @@ import Image from "astro/components/Image.astro";
 import Comments from "../../../components/Comments.astro";
 import SupportBox from "../../../components/money/SupportBox.astro";
 import AdSlot from "../../../components/money/AdSlot.astro";
+import ProductBox from "../../../components/money/ProductBox.astro";
+import AffiliateNote from "../../../components/money/AffiliateNote.astro";
+import { hasAffiliateLinks } from "../../../data/affiliates";
 import FollowButton from "../../../components/community/FollowButton.astro";
 import t from "../../../i18n/vi";
 import { slugOf, tagUrl } from "../../../lib/blog";
@@ -31,6 +34,7 @@ const currentSlug = slugOf(post);
 const cover = post.data.heroImage;
 const tags: string[] = post.data.tags ?? [];
 const translationUrl = hasTranslation ? `/en/blog/${currentSlug}` : null;
+
 ---
 
 <DevlogLayout
@@ -89,9 +93,13 @@ const translationUrl = hasTranslation ? `/en/blog/${currentSlug}` : null;
     )}
   </header>
 
+  {hasAffiliateLinks(post.body) && <AffiliateNote lang="vi" />}
+
   <article class="mt-10">
     <Content />
   </article>
+
+  <ProductBox lang="vi" id={post.data.product} place="post" />
 
   <AdSlot slot="article" />
   <div class="not-prose mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
