@@ -32,6 +32,41 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       </section>
 
       <section>
+        <div class="mb-3 flex flex-wrap items-baseline gap-3">
+          <h2 class="text-lg font-semibold">Doanh thu theo ngày</h2>
+          <span id="daily-total" class="text-sm text-neutral-400"></span>
+          <span class="ml-auto text-xs text-neutral-500">Ngày theo giờ Việt Nam, theo lúc đơn được trả</span>
+        </div>
+        <div class="rounded border border-white/10 p-4">
+          <p id="daily-status" class="text-sm text-neutral-400" hidden></p>
+          <div id="daily-chart" class="relative">
+            <div
+              id="daily-tip"
+              class="pointer-events-none absolute z-10 rounded bg-neutral-800 px-2 py-1 text-xs whitespace-nowrap shadow ring-1 ring-white/10"
+              hidden
+            >
+            </div>
+          </div>
+          <details class="mt-3 text-sm">
+            <summary class="cursor-pointer text-neutral-400 hover:text-neutral-200">Xem dạng bảng</summary>
+            <div class="mt-2 max-h-64 overflow-y-auto">
+              <table class="w-full text-left">
+                <thead class="text-neutral-400">
+                  <tr>
+                    <th class="px-2 py-1 font-medium">Ngày</th>
+                    <th class="px-2 py-1 text-right font-medium">Đơn</th>
+                    <th class="px-2 py-1 text-right font-medium">USD</th>
+                    <th class="px-2 py-1 text-right font-medium">RON</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-table"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section>
         <h2 class="mb-3 text-lg font-semibold">Doanh thu theo món</h2>
         <div class="overflow-x-auto rounded border border-white/10">
           <table class="w-full text-left text-sm">
@@ -105,11 +140,76 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         </section>
       </div>
     </div>
+
+    <section>
+      <h2 class="mb-3 text-lg font-semibold">Đơn hàng</h2>
+      <form id="orders-form" class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <select id="orders-status" class="rounded border border-white/10 bg-neutral-900 px-2 py-1" aria-label="Lọc theo trạng thái">
+          <option value="">Mọi trạng thái</option>
+          <option value="paid">Đã trả</option>
+          <option value="quoted">Chờ trả</option>
+          <option value="expired">Hết hạn</option>
+          <option value="mismatch">Mismatch</option>
+        </select>
+        <input
+          id="orders-user"
+          type="search"
+          maxlength="128"
+          placeholder="userId hoặc ví 0x…"
+          class="w-72 rounded border border-white/10 bg-neutral-900 px-2 py-1"
+          aria-label="Lọc theo người chơi"
+        />
+        <button type="submit" class="rounded bg-white/10 px-3 py-1 hover:bg-white/20">Lọc</button>
+      </form>
+      <div class="overflow-x-auto rounded border border-white/10">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-neutral-400">
+            <tr>
+              <th class="px-4 py-2 font-medium">Tạo lúc</th>
+              <th class="px-4 py-2 font-medium">Người mua</th>
+              <th class="px-4 py-2 font-medium">SKU</th>
+              <th class="px-4 py-2 font-medium">Trạng thái</th>
+              <th class="px-4 py-2 text-right font-medium">USD</th>
+              <th class="px-4 py-2 text-right font-medium">RON</th>
+              <th class="px-4 py-2 font-medium">Ví trả</th>
+              <th class="px-4 py-2 font-medium">Giao dịch</th>
+            </tr>
+          </thead>
+          <tbody id="orders-body"></tbody>
+        </table>
+      </div>
+      <div class="mt-3 flex items-center gap-3 text-sm">
+        <button id="orders-more" type="button" class="rounded bg-white/10 px-3 py-1 hover:bg-white/20" hidden>Tải thêm</button>
+        <span id="orders-status-text" class="text-neutral-400"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-3 text-lg font-semibold">Tra cứu người chơi</h2>
+      <form id="lookup-form" class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <input
+          id="lookup-q"
+          type="search"
+          required
+          maxlength="128"
+          placeholder="userId hoặc ví 0x…"
+          class="w-72 rounded border border-white/10 bg-neutral-900 px-2 py-1"
+          aria-label="userId hoặc ví"
+        />
+        <button type="submit" class="rounded bg-white/10 px-3 py-1 hover:bg-white/20">Tra cứu</button>
+        <span id="lookup-status" class="text-neutral-400"></span>
+      </form>
+      <p class="mb-3 text-xs text-neutral-500">
+        Chỉ xem. Cấp, thu hồi, hoàn tiền vẫn làm bằng deploy/shop-admin.sh theo SHOP_RUNBOOK.md.
+      </p>
+      <div id="lookup-result" class="space-y-4"></div>
+    </section>
   </div>
 </AdminLayout>
 
 <script>
   import { neonAdminFetch, NEON_API_URL, type AdminApiError } from "../../lib/admin-api";
+  import { el, emptyRow, longDay, nf, pct, ron, usd } from "../../lib/neon-shop-format";
 
   type Group = { users: number; retained: number };
   type Report = {
@@ -149,16 +249,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     ops: { mismatchAllTime: number; slowGrants: number };
   };
 
-  const nf = new Intl.NumberFormat("vi-VN");
-  const usd = (cents: number) => `$${(Number(cents || 0) / 100).toFixed(2)}`;
-  const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
-  const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-
-  /** wei (string) → RON with 2 decimals, using BigInt so large sums stay exact. */
-  function ron(wei: string) {
-    const centi = BigInt(wei || "0") / 10n ** 16n;
-    return `${nf.format(Number(centi / 100n))},${(centi % 100n).toString().padStart(2, "0")}`;
-  }
+  const day = longDay;
 
   const statusEl = document.getElementById("shop-status")!;
   const bodyEl = document.getElementById("shop-body")!;
@@ -167,14 +258,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 
   let days = 30;
   let reqId = 0;
-
-  // Build elements with textContent only: API data is never inserted as HTML.
-  function el(tag: string, cls: string, text?: string) {
-    const e = document.createElement(tag);
-    e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
 
   function tile(label: string, value: string, sub: string) {
     const box = el("div", "rounded border border-white/10 p-4");
@@ -193,12 +276,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   }
 
   function fill(tbody: HTMLElement, rows: HTMLElement[], cols: number, empty: string) {
-    if (rows.length) return tbody.replaceChildren(...rows);
-    const td = el("td", "px-4 py-3 text-neutral-400", empty);
-    (td as HTMLTableCellElement).colSpan = cols;
-    const tr = el("tr", "");
-    tr.append(td);
-    tbody.replaceChildren(tr);
+    tbody.replaceChildren(...(rows.length ? rows : [emptyRow(cols, empty)]));
   }
 
   const NUM = "text-right tabular-nums";
@@ -369,9 +447,366 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     b.addEventListener("click", () => {
       days = Number(b.dataset.days);
       load();
+      document.dispatchEvent(new CustomEvent("neon-shop:range", { detail: days }));
     });
   }
 
   // Starts once the layout's gate has confirmed admin access.
   document.addEventListener("admin:ready", load);
+</script>
+
+<script>
+  // Phase 2: revenue per day, order list, player lookup. Same admin gate as the report above.
+  import { neonAdminFetch, type AdminApiError } from "../../lib/admin-api";
+  import { el, emptyRow, longDay, nf, ron, short, shortDay, statusCell, txCell, usd, vnTime } from "../../lib/neon-shop-format";
+
+  type Order = {
+    order_id: string;
+    buyer: string;
+    gift_to: string | null;
+    sku: string;
+    status: string;
+    usd_cents: number;
+    price_wei: string;
+    wallet: string;
+    tx_hash: string | null;
+    tx_url: string | null;
+    created_at: string;
+    paid_at: string | null;
+  };
+
+  const failText = (err: unknown) => {
+    const status = (err as AdminApiError).status ?? 0;
+    return status ? `Không tải được (HTTP ${status}).` : "Không kết nối được neon server.";
+  };
+
+  // ---- Revenue per day (single series: inline SVG columns + hover tooltip + table view) ----
+
+  type Daily = { days: number; series: { day: string; orders: number; usdCents: number; wei: string }[] };
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const W = 720;
+  const H = 220;
+  const PAD = { top: 12, right: 8, bottom: 24, left: 48 };
+  const BAR = "#60a5fa";
+  const BAR_HOVER = "#93c5fd";
+
+  const chartEl = document.getElementById("daily-chart")!;
+  const tipEl = document.getElementById("daily-tip")!;
+  const dailyStatus = document.getElementById("daily-status")!;
+  const dailyTotal = document.getElementById("daily-total")!;
+  const dailyTable = document.getElementById("daily-table")!;
+
+  let days = 30;
+  let dailyReq = 0;
+
+  function svg(tag: string, attrs: Record<string, string | number>) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    return e;
+  }
+
+  // Axis max in cents, rounded to 1/2/2.5/5 × 10^n dollars.
+  function niceMax(cents: number) {
+    const v = cents / 100;
+    if (v <= 4) return 400;
+    const p = 10 ** Math.floor(Math.log10(v));
+    return [1, 2, 2.5, 5, 10].find((m) => m * p >= v)! * p * 100;
+  }
+
+  function columnPath(x: number, y: number, w: number, h: number) {
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+
+  function renderDaily(data: Daily) {
+    const s = data.series;
+    const totalCents = s.reduce((a, d) => a + d.usdCents, 0);
+    const totalOrders = s.reduce((a, d) => a + d.orders, 0);
+    dailyTotal.textContent = `${usd(totalCents)} · ${nf.format(totalOrders)} đơn trong ${data.days} ngày`;
+
+    const max = niceMax(Math.max(0, ...s.map((d) => d.usdCents)));
+    const iw = W - PAD.left - PAD.right;
+    const ih = H - PAD.top - PAD.bottom;
+    const step = iw / s.length;
+    const gap = s.length > 60 ? 1 : 2;
+    const bw = Math.max(1, step - gap);
+    const yOf = (v: number) => PAD.top + ih - (v / max) * ih;
+
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "block h-auto w-full",
+      role: "img",
+      "aria-label": `Doanh thu theo ngày, ${data.days} ngày gần nhất, tổng ${usd(totalCents)}`,
+    });
+
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 4) * i;
+      const y = yOf(v);
+      root.append(svg("line", { x1: PAD.left, x2: W - PAD.right, y1: y, y2: y, stroke: "rgba(255,255,255,0.08)", "stroke-width": 1 }));
+      const t = svg("text", { x: PAD.left - 6, y: y + 3, "text-anchor": "end", "font-size": 10, fill: "#a3a3a3" });
+      t.textContent = `$${nf.format(v / 100)}`;
+      root.append(t);
+    }
+
+    const every = Math.max(1, Math.ceil(s.length / 8));
+    s.forEach((d, i) => {
+      if ((s.length - 1 - i) % every !== 0) return;
+      const t = svg("text", { x: PAD.left + i * step + step / 2, y: H - 6, "text-anchor": "middle", "font-size": 10, fill: "#a3a3a3" });
+      t.textContent = shortDay(d.day);
+      root.append(t);
+    });
+
+    s.forEach((d, i) => {
+      const x = PAD.left + i * step + gap / 2;
+      const y = yOf(d.usdCents);
+      const bar = d.usdCents > 0 ? svg("path", { d: columnPath(x, y, bw, PAD.top + ih - y), fill: BAR }) : null;
+      if (bar) root.append(bar);
+
+      // Full-height hit target, wider than the mark.
+      const hit = svg("rect", { x: PAD.left + i * step, y: PAD.top, width: step, height: ih, fill: "transparent" });
+      hit.addEventListener("mouseenter", () => {
+        bar?.setAttribute("fill", BAR_HOVER);
+        tipEl.replaceChildren();
+        const strong = document.createElement("strong");
+        strong.textContent = usd(d.usdCents);
+        tipEl.append(`${longDay(d.day)} · `, strong, ` · ${nf.format(d.orders)} đơn · ${ron(d.wei)} RON`);
+        tipEl.hidden = false;
+        const box = chartEl.getBoundingClientRect();
+        const scale = box.width / W;
+        const cx = (PAD.left + i * step + step / 2) * scale;
+        tipEl.style.left = `${Math.min(Math.max(cx - tipEl.offsetWidth / 2, 0), box.width - tipEl.offsetWidth)}px`;
+        tipEl.style.top = `${Math.max(0, y * scale - tipEl.offsetHeight - 6)}px`;
+      });
+      hit.addEventListener("mouseleave", () => {
+        bar?.setAttribute("fill", BAR);
+        tipEl.hidden = true;
+      });
+      root.append(hit);
+    });
+
+    chartEl.querySelector("svg")?.remove();
+    chartEl.append(root);
+
+    dailyTable.replaceChildren(
+      ...[...s].reverse().map((d) => {
+        const tr = el("tr", "border-t border-white/5");
+        tr.append(
+          el("td", "px-2 py-1", longDay(d.day)),
+          el("td", "px-2 py-1 text-right tabular-nums", nf.format(d.orders)),
+          el("td", "px-2 py-1 text-right tabular-nums", usd(d.usdCents)),
+          el("td", "px-2 py-1 text-right tabular-nums", ron(d.wei)),
+        );
+        return tr;
+      }),
+    );
+  }
+
+  async function loadDaily() {
+    const id = ++dailyReq;
+    dailyStatus.hidden = false;
+    dailyStatus.textContent = "Đang tải biểu đồ…";
+    try {
+      const data = await neonAdminFetch<Daily>(`/api/admin/shop/daily?days=${days}`);
+      if (id !== dailyReq) return;
+      dailyStatus.hidden = true;
+      renderDaily(data);
+    } catch (err) {
+      if (id !== dailyReq) return;
+      dailyStatus.replaceChildren();
+      const retry = el("button", "ml-3 rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại") as HTMLButtonElement;
+      retry.type = "button";
+      retry.addEventListener("click", loadDaily);
+      dailyStatus.append(failText(err), retry);
+    }
+  }
+
+  // The report script owns the 7/30/90 buttons and tells us when the range changes.
+  document.addEventListener("neon-shop:range", (e) => {
+    days = (e as CustomEvent<number>).detail;
+    loadDaily();
+  });
+
+  // ---- Orders (newest first, "load more" with cursor) ----
+
+  const ordersBody = document.getElementById("orders-body")!;
+  const ordersMore = document.getElementById("orders-more") as HTMLButtonElement;
+  const ordersText = document.getElementById("orders-status-text")!;
+  const ordersStatus = document.getElementById("orders-status") as HTMLSelectElement;
+  const ordersUser = document.getElementById("orders-user") as HTMLInputElement;
+
+  let cursor: string | null = null;
+  let ordersReq = 0;
+
+  /** Clickable user id: fills the lookup box and runs it. */
+  function userButton(id: string) {
+    const b = el("button", "font-mono text-xs text-blue-300 hover:underline", short(id, 10)) as HTMLButtonElement;
+    b.type = "button";
+    b.title = id;
+    b.addEventListener("click", () => lookup(id));
+    return b;
+  }
+
+  function orderRow(o: Order, withBuyer = true) {
+    const tr = el("tr", "border-b border-white/5 last:border-0");
+    const created = el("td", "px-4 py-2 whitespace-nowrap tabular-nums", vnTime(o.created_at));
+    created.title = `Mã đơn ${o.order_id}${o.paid_at ? `\nTrả lúc ${vnTime(o.paid_at)}` : ""}`;
+    tr.append(created);
+    if (withBuyer) {
+      const buyer = el("td", "px-4 py-2");
+      buyer.append(userButton(o.buyer));
+      if (o.gift_to) buyer.append(el("span", "mx-1 text-neutral-500", "→ quà cho"), userButton(o.gift_to));
+      tr.append(buyer);
+    }
+    const sku = el("td", "px-4 py-2 font-mono text-xs", o.sku);
+    const wallet = el("td", "px-4 py-2 font-mono text-xs", short(o.wallet));
+    wallet.title = o.wallet;
+    tr.append(
+      sku,
+      statusCell(o.status),
+      el("td", "px-4 py-2 text-right tabular-nums", usd(o.usd_cents)),
+      el("td", "px-4 py-2 text-right tabular-nums", ron(o.price_wei)),
+      wallet,
+      txCell(o.tx_hash, o.tx_url),
+    );
+    return tr;
+  }
+
+  async function loadOrders(reset: boolean) {
+    const id = ++ordersReq;
+    if (reset) cursor = null;
+    ordersMore.hidden = true;
+    ordersText.textContent = "Đang tải đơn…";
+    const params = new URLSearchParams({ limit: "50" });
+    if (ordersStatus.value) params.set("status", ordersStatus.value);
+    if (ordersUser.value.trim()) params.set("user", ordersUser.value.trim());
+    if (cursor) params.set("cursor", cursor);
+    try {
+      const data = await neonAdminFetch<{ orders: Order[]; next_cursor: string | null }>(`/api/admin/shop/orders?${params}`);
+      if (id !== ordersReq) return;
+      const rows = data.orders.map((o) => orderRow(o));
+      if (reset) ordersBody.replaceChildren(...(rows.length ? rows : [emptyRow(8, "Không có đơn nào khớp.")]));
+      else ordersBody.append(...rows);
+      cursor = data.next_cursor;
+      ordersMore.hidden = !cursor;
+      ordersText.textContent = cursor ? "" : "Hết danh sách.";
+    } catch (err) {
+      if (id !== ordersReq) return;
+      ordersText.textContent = failText(err);
+      // Retry the same page (cursor unchanged)
+      ordersMore.textContent = reset ? "Thử lại" : "Tải thêm";
+      ordersMore.hidden = false;
+      ordersMore.onclick = () => loadOrders(reset);
+      return;
+    }
+    ordersMore.textContent = "Tải thêm";
+    ordersMore.onclick = () => loadOrders(false);
+  }
+
+  document.getElementById("orders-form")!.addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadOrders(true);
+  });
+  ordersStatus.addEventListener("change", () => loadOrders(true));
+
+  // ---- Player lookup ----
+
+  type LookupUser = {
+    user_id: string;
+    wallets: { wallet: string; linked_at: string }[];
+    entitlements: { sku: string; source: string; order_id: string | null; granted_at: string; revoked_at: string | null }[];
+    orders: Order[];
+    spent: { paid_orders: number; usd_cents: number; wei: string };
+  };
+
+  const lookupInput = document.getElementById("lookup-q") as HTMLInputElement;
+  const lookupStatus = document.getElementById("lookup-status")!;
+  const lookupResult = document.getElementById("lookup-result")!;
+  let lookupReq = 0;
+
+  function table(head: string[], rows: HTMLElement[], empty: string) {
+    const wrap = el("div", "overflow-x-auto rounded border border-white/10");
+    const t = el("table", "w-full text-left text-sm");
+    const thead = el("thead", "border-b border-white/10 text-neutral-400");
+    const tr = el("tr", "");
+    for (const h of head) tr.append(el("th", "px-4 py-2 font-medium", h));
+    thead.append(tr);
+    const tbody = el("tbody", "");
+    tbody.append(...(rows.length ? rows : [emptyRow(head.length, empty)]));
+    t.append(thead, tbody);
+    wrap.append(t);
+    return wrap;
+  }
+
+  function userCard(u: LookupUser) {
+    const card = el("article", "space-y-3 rounded border border-white/10 p-4");
+    const head = el("div", "flex flex-wrap items-baseline gap-x-4 gap-y-1");
+    head.append(
+      el("h3", "font-mono text-sm font-semibold", u.user_id),
+      el("span", "text-sm text-neutral-300", `Đã chi ${usd(u.spent.usd_cents)} (≈ ${ron(u.spent.wei)} RON) qua ${nf.format(u.spent.paid_orders)} đơn`),
+    );
+    const wallets = el(
+      "p",
+      "text-sm text-neutral-400 break-all",
+      u.wallets.length
+        ? `Ví liên kết ở neon: ${u.wallets.map((w) => `${w.wallet} (từ ${vnTime(w.linked_at)})`).join(", ")}`
+        : "Chưa có ví liên kết ở neon.",
+    );
+
+    const ents = u.entitlements.map((e) => {
+      const tr = el("tr", "border-b border-white/5 last:border-0");
+      tr.append(
+        el("td", "px-4 py-2 font-mono text-xs", e.sku),
+        el("td", "px-4 py-2", e.source),
+        el("td", "px-4 py-2 whitespace-nowrap tabular-nums", vnTime(e.granted_at)),
+        el("td", `px-4 py-2 ${e.revoked_at ? "text-amber-300" : "text-neutral-500"}`, e.revoked_at ? `Thu hồi ${vnTime(e.revoked_at)}` : "—"),
+      );
+      return tr;
+    });
+
+    const orders = u.orders.map((o) => {
+      const tr = orderRow(o, false);
+      if (o.gift_to === u.user_id) tr.children[1].append(el("span", "ml-2 text-xs text-neutral-400", `quà từ ${short(o.buyer, 10)}`));
+      return tr;
+    });
+
+    card.append(
+      head,
+      wallets,
+      el("h4", "pt-1 text-sm font-semibold", "Quyền đã cấp"),
+      table(["Mục", "Nguồn", "Cấp lúc", "Thu hồi"], ents, "Chưa có quyền nào."),
+      el("h4", "pt-1 text-sm font-semibold", "20 đơn gần nhất (mua hoặc được tặng)"),
+      table(["Tạo lúc", "SKU", "Trạng thái", "USD", "RON", "Ví trả", "Giao dịch"], orders, "Chưa có đơn nào."),
+    );
+    return card;
+  }
+
+  async function lookup(q: string) {
+    const id = ++lookupReq;
+    lookupInput.value = q;
+    lookupStatus.textContent = "Đang tra cứu…";
+    lookupResult.replaceChildren();
+    lookupInput.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    try {
+      const data = await neonAdminFetch<{ query: string; users: LookupUser[] }>(`/api/admin/shop/user?${new URLSearchParams({ q })}`);
+      if (id !== lookupReq) return;
+      lookupStatus.textContent = data.users.length ? "" : "Không thấy tài khoản, ví, quyền hay đơn nào khớp.";
+      lookupResult.replaceChildren(...data.users.map(userCard));
+    } catch (err) {
+      if (id !== lookupReq) return;
+      lookupStatus.textContent = failText(err);
+    }
+  }
+
+  document.getElementById("lookup-form")!.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = lookupInput.value.trim();
+    if (q) lookup(q);
+  });
+
+  // Starts once the layout's gate has confirmed admin access.
+  document.addEventListener("admin:ready", () => {
+    loadDaily();
+    loadOrders(true);
+  });
 </script>
