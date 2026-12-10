@@ -244,7 +244,6 @@ export const games: Game[] = [
     },
     play: {
       src: "https://neon.goriant.com",
-      newTab: true,
       title: { en: "Play Neon Survivor (Web And Mobile Version)", vi: "Chơi Neon Survivor (Web Prototype)" },
       intro: {
         en: "Survive the cyber swarm solo or connect with a friend in Co-op mode! Stay close to your teammate to activate the Laser Tether.",
