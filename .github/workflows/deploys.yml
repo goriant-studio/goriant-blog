@@ -106,3 +106,24 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_POST_LANG: ${{ vars.FB_POST_LANG }}
         run: node scripts/post-facebook.mjs "${{ github.event.before }}" "${{ github.sha }}"
+
+  # Share blog posts added in this push to the Discord devlog channel. Skips when DISCORD_WEBHOOK_URL isn't set.
+  discord:
+    needs: deploy
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Post new blog posts to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: node scripts/post-discord.mjs "${{ github.event.before }}" "${{ github.sha }}"

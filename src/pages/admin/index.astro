@@ -1,5 +1,14 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getCollection } from "astro:content";
+
+// Posting rhythm (T3.2): goal is 1 devlog a week. Dates are baked in at build time; the page
+// compares them with "now" in the browser. Legal pages (privacy-policy...) don't count.
+const isDevlog = (p: any) => !p.data.draft && !/privacy/.test(p.id);
+const posts = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))].filter(isDevlog);
+const latest = posts.reduce((max, p) => Math.max(max, p.data.date.valueOf()), 0);
+const dates = posts.map((p) => p.data.date.valueOf());
+const drafts = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))].filter((p) => p.data.draft).length;
 ---
 
 <AdminLayout title="Dashboard">
@@ -7,6 +16,18 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <h1 class="text-2xl font-bold">Dashboard</h1>
 
     <div id="dash-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <section
+      id="dash-rhythm"
+      class="rounded border border-white/10 p-4 text-sm"
+      data-latest={latest}
+      data-dates={JSON.stringify(dates)}
+      data-drafts={drafts}
+    >
+      <p class="font-semibold">📓 Nhịp đăng devlog (mục tiêu: 1 bài/tuần)</p>
+      <p id="dash-rhythm-text" class="mt-1 text-neutral-300"></p>
+      <p class="mt-2 text-xs text-neutral-500">Tạo bài mới (EN + VI, nháp): <code>node scripts/new-devlog.mjs "Tiêu đề" --game "Neon Survivor"</code></p>
+    </section>
 
     <section id="dash-tiles" class="grid grid-cols-2 gap-4 lg:grid-cols-3"></section>
 
@@ -345,6 +366,22 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     });
   }
   gameSelect.addEventListener("change", loadPlays);
+
+  {
+    const box = document.getElementById("dash-rhythm")!;
+    const latest = Number(box.dataset.latest);
+    const dates: number[] = JSON.parse(box.dataset.dates!);
+    const days = latest ? Math.floor((Date.now() - latest) / 86400000) : null;
+    const last30 = new Set(dates.filter((d) => Date.now() - d < 30 * 86400000)).size;
+    const text = document.getElementById("dash-rhythm-text")!;
+    text.textContent =
+      (days === null ? "Chưa có bài nào." : `Bài mới nhất: ${days} ngày trước.`) +
+      ` ${last30} ngày có bài trong 30 ngày qua. ${box.dataset.drafts} bài nháp.`;
+    if (days !== null && days > 7) {
+      box.classList.add("border-amber-400/50", "bg-amber-400/10");
+      text.textContent += " ⚠ Đã quá 1 tuần, lên lịch một devlog mới nhé.";
+    }
+  }
 
   // Starts once the layout's gate has confirmed admin access.
   document.addEventListener("admin:ready", load);

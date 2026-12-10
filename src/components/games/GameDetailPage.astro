@@ -7,6 +7,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import GameMoneyLinks from "../money/GameMoneyLinks.astro";
 import AdSlot from "../money/AdSlot.astro";
 import SupportersCredits from "../money/SupportersCredits.astro";
+import { community } from "../../data/monetization";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { accents, hasLang, type Game, type Lang } from "../../data/games";
@@ -87,6 +88,18 @@ const other: Lang = lang === "en" ? "vi" : "en";
           <div class="mt-4">
             <FollowButton lang={lang} topic={`game:${game.slug}`} />
           </div>
+        )}
+
+        {community.discordUrl && (
+          <a
+            href={community.discordUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick="window.gtag?.('event','discord_click',{place:'game'})"
+            class="mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-500/80 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition"
+          >
+            💬 {i18n.support.discord}
+          </a>
         )}
 
         <GameMoneyLinks game={game} lang={lang} />

@@ -48,6 +48,7 @@ jobs:
       NODE_ENV: test
       ANNOUNCE_TOKEN: ci-only-announce-token
       COMMENT_ADMIN_EMAILS: ci-admin@example.com
+      KOFI_VERIFICATION_TOKEN: ci-only-kofi-token
       SIWE_ENABLED: "1"
     steps:
       - uses: actions/checkout@v7
@@ -109,6 +110,7 @@ jobs:
           node test/community.mjs
           node test/admin.mjs
           node test/monetization.mjs
+          node test/phase3.mjs
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 

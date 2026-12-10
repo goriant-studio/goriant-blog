@@ -56,6 +56,29 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     </section>
 
     <section class="space-y-3">
+      <h2 class="text-lg font-semibold">Thanh toán Ko-fi</h2>
+      <p class="text-sm text-neutral-400">
+        Tự ghi từ webhook Ko-fi (doanh thu + bật huy hiệu 31 ngày nếu email trùng tài khoản goriant.com).
+        Dòng chưa khớp: bấm "Gắn" và dán id người chơi (lấy ở trang Users).
+      </p>
+      <div class="overflow-x-auto rounded border border-white/10">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-neutral-400">
+            <tr>
+              <th class="px-4 py-2 font-medium">Ngày</th>
+              <th class="px-4 py-2 font-medium">Người gửi</th>
+              <th class="px-4 py-2 font-medium">Loại</th>
+              <th class="px-4 py-2 text-right font-medium">Số tiền</th>
+              <th class="px-4 py-2 font-medium">Lời nhắn</th>
+              <th class="px-4 py-2 font-medium">Người chơi</th>
+            </tr>
+          </thead>
+          <tbody id="pay-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="space-y-3">
       <h2 class="text-lg font-semibold">Supporter</h2>
       <p class="text-sm text-neutral-400">Cấp / gia hạn ở trang chi tiết người chơi (Users → chọn người chơi).</p>
       <div class="overflow-x-auto rounded border border-white/10">
@@ -176,6 +199,70 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     }
   }
 
+  type Payment = {
+    id: string; type: string; email: string | null; from_name: string | null; amount: string; currency: string;
+    is_subscription: boolean; tier_name: string | null; message: string | null; created_at: string;
+    user_id: string | null; user_name: string | null;
+  };
+
+  async function loadPayments() {
+    const rows = document.getElementById("pay-rows")!;
+    try {
+      const { payments } = await adminFetch<{ payments: Payment[] }>("/api/admin/money/payments");
+      if (!payments.length) {
+        const tr = document.createElement("tr");
+        tr.append(td("Chưa có thanh toán nào.", "px-4 py-3 text-neutral-400"));
+        rows.replaceChildren(tr);
+        return;
+      }
+      rows.replaceChildren(
+        ...payments.map((p) => {
+          const tr = document.createElement("tr");
+          tr.className = "border-b border-white/5";
+          const who = td("");
+          if (p.user_id) {
+            const a = document.createElement("a");
+            a.href = `/admin/user?id=${encodeURIComponent(p.user_id)}`;
+            a.className = "text-amber-200 hover:underline";
+            a.textContent = `⭐ ${p.user_name || "Player"}`;
+            who.append(a);
+          } else {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "rounded bg-white/10 px-2 py-0.5 text-xs hover:bg-white/20";
+            btn.textContent = "Gắn";
+            btn.addEventListener("click", async () => {
+              const userId = prompt(`Id người chơi cho thanh toán của ${p.from_name ?? p.email ?? "?"}:`, "");
+              if (!userId) return;
+              try {
+                await adminFetch(`/api/admin/money/payments/${encodeURIComponent(p.id)}/link`, {
+                  method: "POST",
+                  body: JSON.stringify({ user_id: userId.trim() }),
+                });
+                loadPayments();
+                loadSupporters();
+              } catch (err) {
+                alert(`Lỗi: ${(err as AdminApiError).message}`);
+              }
+            });
+            who.append(btn);
+          }
+          tr.append(
+            td(fmtDate(p.created_at)),
+            td(`${p.from_name ?? "—"}${p.email ? ` · ${p.email}` : ""}`),
+            td(p.is_subscription ? `Membership${p.tier_name ? ` (${p.tier_name})` : ""}` : p.type),
+            td(money(p.amount, p.currency), "px-4 py-2 text-right tabular-nums"),
+            td(p.message ?? "", "px-4 py-2 text-neutral-400"),
+            who,
+          );
+          return tr;
+        }),
+      );
+    } catch {
+      rows.replaceChildren();
+    }
+  }
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const btn = form.querySelector("button")!;
@@ -202,5 +289,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   document.addEventListener("admin:ready", () => {
     loadRevenue();
     loadSupporters();
+    loadPayments();
   });
 </script>

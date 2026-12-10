@@ -35,7 +35,10 @@ export const adsense = {
 
 /** Community links shown in the footer and on the Support page (T3.1). */
 export const community = {
+  /** Invite link, e.g. "https://discord.gg/xxxx". Devlogs are posted there by the DISCORD_WEBHOOK_URL secret. */
   discordUrl: "",
+  /** Channel URL for devlog clips / Shorts (T3.6). */
+  youtubeUrl: "",
 };
 
 export const supportConfigured = () =>

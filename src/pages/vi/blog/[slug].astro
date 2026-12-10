@@ -5,6 +5,7 @@ import Image from "astro/components/Image.astro";
 import Comments from "../../../components/Comments.astro";
 import SupportBox from "../../../components/money/SupportBox.astro";
 import AdSlot from "../../../components/money/AdSlot.astro";
+import FollowButton from "../../../components/community/FollowButton.astro";
 import t from "../../../i18n/vi";
 import { slugOf, tagUrl } from "../../../lib/blog";
 
@@ -93,6 +94,10 @@ const translationUrl = hasTranslation ? `/en/blog/${currentSlug}` : null;
   </article>
 
   <AdSlot slot="article" />
+  <div class="not-prose mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
+    <p class="mb-4 text-sm text-white/80">{t.community.newsletterCta}</p>
+    <FollowButton lang="vi" topic="all" label={t.community.followAll} />
+  </div>
   <SupportBox lang="vi" place="post" />
 
   <Comments lang="vi" target={`blog-vi/${currentSlug}`} t={t.comments} />

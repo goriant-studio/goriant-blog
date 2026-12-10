@@ -192,4 +192,52 @@ await pool.query(`
 `);
 console.log('monetization: ok');
 
+// Phase 3: monthly leaderboard seasons, Ko-fi payments, monthly digest emails.
+await pool.query(`
+  create table if not exists game_season_scores (
+    season     text        not null check (season ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    user_id    text        not null references "user"(id) on delete cascade,
+    game_id    text        not null,
+    score      bigint      not null,
+    updated_at timestamptz not null default now(),
+    primary key (season, game_id, user_id)
+  );
+  create index if not exists game_season_rank on game_season_scores (season, game_id, score desc, updated_at asc);
+
+  create table if not exists seasons_closed (
+    season     text        primary key,
+    champions  jsonb       not null default '[]',
+    closed_at  timestamptz not null default now()
+  );
+
+  create table if not exists support_payments (
+    id              text          primary key,              -- provider transaction id
+    provider        text          not null,                 -- 'kofi'
+    type            text          not null,                 -- Donation, Subscription, Commission, Shop Order
+    email           text,
+    from_name       text,
+    amount          numeric(14,2) not null,
+    currency        text          not null,
+    is_subscription boolean       not null default false,
+    tier_name       text,
+    message         text,
+    user_id         text          references "user"(id) on delete set null,
+    created_at      timestamptz   not null default now()
+  );
+  create index if not exists support_payments_created_idx on support_payments (created_at desc);
+
+  create table if not exists digests (
+    month      text        primary key check (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    sent       integer     not null default 0,
+    created_at timestamptz not null default now()
+  );
+  create table if not exists digest_emails (
+    month   text        not null references digests(month) on delete cascade,
+    user_id text        not null references "user"(id) on delete cascade,
+    sent_at timestamptz not null default now(),
+    primary key (month, user_id)
+  );
+`);
+console.log('phase3: ok');
+
 await pool.end();
