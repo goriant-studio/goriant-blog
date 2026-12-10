@@ -185,7 +185,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           tr.className = "border-b border-white/5";
           const who = td("");
           const a = document.createElement("a");
-          a.href = `/admin/user?id=${encodeURIComponent(s.user_id)}`;
+          a.href = `/admin/user/?id=${encodeURIComponent(s.user_id)}`;
           a.className = "hover:underline";
           a.textContent = `${s.name || "Player"} · ${s.email}`;
           who.append(a);
@@ -222,7 +222,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           const who = td("");
           if (p.user_id) {
             const a = document.createElement("a");
-            a.href = `/admin/user?id=${encodeURIComponent(p.user_id)}`;
+            a.href = `/admin/user/?id=${encodeURIComponent(p.user_id)}`;
             a.className = "text-amber-200 hover:underline";
             a.textContent = `⭐ ${p.user_name || "Player"}`;
             who.append(a);

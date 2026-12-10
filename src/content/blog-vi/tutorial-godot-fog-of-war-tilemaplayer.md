@@ -9,7 +9,7 @@ heroImage: "../../assets/images/maze-escape-devlog07.png"
 product: "godot-maze-kit"
 ---
 
-Ở [Devlog #07](/vi/blog/maze-escape-devlog-07-fog-of-war), mình mất trọn một buổi tối để sửa sai chỗ trong phần fog of war của [Maze Escape](/vi/games/maze-escape). Đây là bài hướng dẫn mà lúc đó mình ước gì có: phiên bản hoàn chỉnh, chạy được, có đánh dấu hai cái bẫy.
+Ở [Devlog #07](/vi/blog/maze-escape-devlog-07-fog-of-war/), mình mất trọn một buổi tối để sửa sai chỗ trong phần fog of war của [Maze Escape](/vi/games/maze-escape/). Đây là bài hướng dẫn mà lúc đó mình ước gì có: phiên bản hoàn chỉnh, chạy được, có đánh dấu hai cái bẫy.
 
 Bạn sẽ có một lớp sương mù:
 
@@ -176,4 +176,4 @@ Nếu bản đồ hay bán kính lớn hơn nhiều, chỉ tăng `pixels_per_til
 - **Tầm nhìn bị tường chắn:** chỉ mở những ô nhìn thấy được. Bắn vài tia vào tường bằng `PhysicsDirectSpaceState2D.intersect_ray` và mở dọc theo mỗi tia.
 - **Đuốc:** gọi `_reveal_at()` một lần cho mỗi nguồn sáng khi level được tải.
 
-Bạn có thể [chơi Maze Escape](/vi/games/maze-escape) để thấy sương hoạt động, và đọc cách game flow đứng sau màn thắng/thua vận hành trong [bài hướng dẫn game flow theo sự kiện](/vi/blog/tutorial-godot-event-driven-game-flow).
+Bạn có thể [chơi Maze Escape](/vi/games/maze-escape/) để thấy sương hoạt động, và đọc cách game flow đứng sau màn thắng/thua vận hành trong [bài hướng dẫn game flow theo sự kiện](/vi/blog/tutorial-godot-event-driven-game-flow/).

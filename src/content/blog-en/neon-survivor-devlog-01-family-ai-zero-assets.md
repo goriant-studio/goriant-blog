@@ -106,7 +106,7 @@ I really hope a lot of people get to play it and enjoy it as much as we enjoyed 
 
 👉 **[Play now at neon.goriant.com](https://neon.goriant.com)**. Runs in your browser on desktop and mobile, nothing to install.
 
-Want to know more about the game? Read **[How Long Can You Last Against the Swarm?](/en/blog/neon-survivor-ban-tru-duoc-bao-lau)** or visit the **[Neon Survivor game page](/en/games/neon-survivor)**.
+Want to know more about the game? Read **[How Long Can You Last Against the Swarm?](/en/blog/neon-survivor-ban-tru-duoc-bao-lau/)** or visit the **[Neon Survivor game page](/en/games/neon-survivor/)**.
 
 And follow the **[Goriant Gaming Facebook Page](https://www.facebook.com/goriantgaming)** for the next devlogs, new bosses, and new skills. Leave a comment with your best survival time, or your craziest boss idea for Andy. ⚡
 

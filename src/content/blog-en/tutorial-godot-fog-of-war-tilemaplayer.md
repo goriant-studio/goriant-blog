@@ -9,7 +9,7 @@ heroImage: "../../assets/images/maze-escape-devlog07.png"
 product: "godot-maze-kit"
 ---
 
-In [Devlog #07](/en/blog/maze-escape-devlog-07-fog-of-war) I spent a whole evening fixing the wrong things in [Maze Escape](/en/games/maze-escape)'s fog of war. This is the tutorial I wish I'd had: the complete, working version, with the two traps marked.
+In [Devlog #07](/en/blog/maze-escape-devlog-07-fog-of-war/) I spent a whole evening fixing the wrong things in [Maze Escape](/en/games/maze-escape/)'s fog of war. This is the tutorial I wish I'd had: the complete, working version, with the two traps marked.
 
 You get a fog that:
 
@@ -176,4 +176,4 @@ If you need a much bigger map or radius, raise `pixels_per_tile` only as far as 
 - **Line of sight:** reveal only the tiles you can see. Cast a few rays against the walls with `PhysicsDirectSpaceState2D.intersect_ray` and reveal along each ray.
 - **Torches:** call `_reveal_at()` once for each light source when the level loads.
 
-You can [play Maze Escape](/en/games/maze-escape) to see the fog in action, and read how the game flow behind its win/lose screens works in [the event-driven game flow tutorial](/en/blog/tutorial-godot-event-driven-game-flow).
+You can [play Maze Escape](/en/games/maze-escape/) to see the fog in action, and read how the game flow behind its win/lose screens works in [the event-driven game flow tutorial](/en/blog/tutorial-godot-event-driven-game-flow/).

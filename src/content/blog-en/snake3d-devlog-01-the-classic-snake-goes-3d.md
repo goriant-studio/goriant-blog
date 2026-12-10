@@ -103,6 +103,6 @@ In future updates, I plan to add:
 
 If you enjoy indie games and web development, follow along with the Snake3D journey.
 
-You can **play it right now** on the [Snake3D page](/en/games/snake-3d/play)!
+You can **play it right now** on the [Snake3D page](/en/games/snake-3d/play/)!
 
 Let me know what you think 🎉

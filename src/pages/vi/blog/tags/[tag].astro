@@ -22,7 +22,7 @@ const heading = `#${tag}`;
   noindex
   lang="vi"
   title={`${t.blog.taggedWith} #${tag}`}
-  description={`${t.blog.taggedWith} #${tag} – ${tagged.length}`}
+  description={`${tagged.length} bài devlog và hướng dẫn làm game về #${tag} trên Goriant: ${tagged.slice(0, 3).map((p) => p.data.title).join(" · ")}`}
   alternates={{ en: inOther ? tagUrl("en", tag) : null }}
   fallbackPath="/blog"
 >
@@ -33,7 +33,7 @@ const heading = `#${tag}`;
     heading={heading}
     intro={`${t.blog.taggedWith} #${tag}`}
     activeTag={tag}
-    backHref="/vi/blog"
+    backHref="/vi/blog/"
     backLabel={t.blog.backToList}
   />
 </BaseLayout>

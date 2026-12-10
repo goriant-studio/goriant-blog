@@ -61,7 +61,7 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
-    <a href={`/${lang}/games`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
+    <a href={`/${lang}/games/`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
 
     <header class="mt-6">
       <div class="flex flex-wrap items-center gap-3">
@@ -90,7 +90,7 @@ const jsonLd = {
         <div class="mt-6 flex flex-wrap gap-4">
           {game.play && (
             <a
-              href={`${base}/play`}
+              href={`${base}/play/`}
               class={`rounded-full px-5 py-2.5 text-sm font-medium text-white transition ${a.button}`}
             >
               {t.play}
@@ -98,7 +98,7 @@ const jsonLd = {
           )}
           {game.devlog && (
             <a
-              href={`${base}/devlog`}
+              href={`${base}/devlog/`}
               class={`inline-flex items-center justify-center rounded-full bg-gradient-to-r px-6 py-2.5 text-sm font-medium text-white transition ${a.gradient}`}
             >
               {page.devlogLabel?.[lang] ?? t.devlog}

@@ -8,7 +8,7 @@ tags: ["tutorial", "threejs", "javascript", "snake", "web-game"]
 product: "snake3d-starter"
 ---
 
-[Snake 3D](/en/games/snake-3d) is the smallest game on Goriant, and the one I get the most "how did you do that?" questions about. Not because it is complicated, but because it **feels** smooth while the rules stay on a strict grid.
+[Snake 3D](/en/games/snake-3d/) is the smallest game on Goriant, and the one I get the most "how did you do that?" questions about. Not because it is complicated, but because it **feels** smooth while the rules stay on a strict grid.
 
 This tutorial rebuilds it from zero with plain JavaScript and [Three.js](https://threejs.org/). No bundler, no npm: one HTML file and a few ES modules. By the end you will have:
 
@@ -253,6 +253,6 @@ camera.lookAt(look);
 - **Obstacles:** a `Set` of blocked cells, checked in `step()` and skipped in `placeFood()`.
 - **Portals:** some game portals refuse CDN requests: download `three.module.js` and point the import map at the local file.
 
-You can [play the real game here](/en/games/snake-3d/play) and read how it started in [Devlog #01](/en/blog/snake3d-devlog-01-the-classic-snake-goes-3d).
+You can [play the real game here](/en/games/snake-3d/play/) and read how it started in [Devlog #01](/en/blog/snake3d-devlog-01-the-classic-snake-goes-3d/).
 
 If you want the full project in one go (config file, touch controls, light/dark theme, pause and game-over screens, and a README with more ideas), the **Snake 3D Starter** is below. Questions are welcome in the comments either way.

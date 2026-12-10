@@ -29,6 +29,10 @@ for (const lang of ['en', 'vi']) {
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://goriant.com',
+	// GitHub Pages serves /foo/index.html and 301s /foo → http://…/foo/ (extra hop, http downgrade).
+	// Generate every page URL with a trailing slash so links, canonical and sitemap all agree.
+	trailingSlash: 'always',
+	build: { format: 'directory' },
 	integrations: [
 		mdx(),
 		sitemap({

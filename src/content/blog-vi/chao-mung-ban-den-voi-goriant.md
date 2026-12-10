@@ -23,18 +23,18 @@ Không có studio lớn, không có ngân sách khủng. Chỉ có ý tưởng, 
 
 Mọi game đều chơi được **ngay trên trình duyệt**, không cần cài đặt:
 
-- 🌀 **[MazeEscape](/vi/games/maze-escape)** — thoát khỏi mê cung trong màn sương mù, có chế độ khó cho ai thích thử thách.
-- 🐍 **[Snake3D](/vi/games/snake-3d)** — rắn săn mồi tuổi thơ, nhưng lần này là 3D.
-- 🍉 **[Juice Fruit](/vi/games/juice-fruit)** — nhẹ nhàng, vui tay, chơi vài phút giải trí.
-- ⚗️ **[Nhà Giả Kim — AlcheCode TD](/vi/games/alchecode-td)** — thủ thành kết hợp giả kim, đang trong quá trình phát triển.
+- 🌀 **[MazeEscape](/vi/games/maze-escape/)** — thoát khỏi mê cung trong màn sương mù, có chế độ khó cho ai thích thử thách.
+- 🐍 **[Snake3D](/vi/games/snake-3d/)** — rắn săn mồi tuổi thơ, nhưng lần này là 3D.
+- 🍉 **[Juice Fruit](/vi/games/juice-fruit/)** — nhẹ nhàng, vui tay, chơi vài phút giải trí.
+- ⚗️ **[Nhà Giả Kim — AlcheCode TD](/vi/games/alchecode-td/)** — thủ thành kết hợp giả kim, đang trong quá trình phát triển.
 
-👉 Xem toàn bộ tại **[trang Game](/vi/games)**.
+👉 Xem toàn bộ tại **[trang Game](/vi/games/)**.
 
 💡 *Mẹo nhỏ:* đăng nhập để tiến trình được **lưu lên cloud** và có tên trên **bảng xếp hạng**. Ai sẽ là người đứng top đầu tiên? 🏆
 
 ## 📖 Devlog — hậu trường làm game
 
-Ở **[Devlog](/vi/blog)**, mình viết lại mọi thứ: cái gì làm được, cái gì hỏng, bug nào khiến mình mất ngủ cả tuần (vâng, nói bạn đó, collision 😤). Nếu bạn cũng đang tập làm game, hy vọng mấy bài này giúp bạn bớt cô đơn trên con đường đó.
+Ở **[Devlog](/vi/blog/)**, mình viết lại mọi thứ: cái gì làm được, cái gì hỏng, bug nào khiến mình mất ngủ cả tuần (vâng, nói bạn đó, collision 😤). Nếu bạn cũng đang tập làm game, hy vọng mấy bài này giúp bạn bớt cô đơn trên con đường đó.
 
 ## 🤝 Đi cùng nhau nhé
 

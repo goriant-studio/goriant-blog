@@ -33,7 +33,7 @@ const { Content } = await render(post);
 const currentSlug = slugOf(post);
 const cover = post.data.heroImage;
 const tags: string[] = post.data.tags ?? [];
-const translationUrl = hasTranslation ? `/en/blog/${currentSlug}` : null;
+const translationUrl = hasTranslation ? `/en/blog/${currentSlug}/` : null;
 
 // schema.org BlogPosting (rich results). Author is the studio: posts carry no author field.
 const site = Astro.site!;
@@ -67,7 +67,7 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <a href="/vi/blog" class="text-sm text-white/60 hover:text-white transition">
+    <a href="/vi/blog/" class="text-sm text-white/60 hover:text-white transition">
       {t.blog.backToList}
     </a>
     {translationUrl && (

@@ -8,7 +8,7 @@ tags: ["tutorial", "threejs", "javascript", "snake", "web-game"]
 product: "snake3d-starter"
 ---
 
-[Snake 3D](/vi/games/snake-3d) là game nhỏ nhất trên Goriant, nhưng lại là game mình bị hỏi "làm sao vậy?" nhiều nhất. Không phải vì nó phức tạp, mà vì nó **trông** rất mượt trong khi luật chơi vẫn nằm gọn trên một lưới ô vuông.
+[Snake 3D](/vi/games/snake-3d/) là game nhỏ nhất trên Goriant, nhưng lại là game mình bị hỏi "làm sao vậy?" nhiều nhất. Không phải vì nó phức tạp, mà vì nó **trông** rất mượt trong khi luật chơi vẫn nằm gọn trên một lưới ô vuông.
 
 Bài này dựng lại game từ đầu bằng JavaScript thuần và [Three.js](https://threejs.org/). Không bundler, không npm: một file HTML và vài module ES. Cuối bài bạn sẽ có:
 
@@ -253,6 +253,6 @@ camera.lookAt(look);
 - **Chướng ngại vật:** một `Set` các ô bị chặn, kiểm tra trong `step()` và bỏ qua trong `placeFood()`.
 - **Đưa lên cổng game:** một số cổng game không cho tải từ CDN: tải `three.module.js` về và trỏ import map tới file local.
 
-Bạn có thể [chơi bản thật ở đây](/vi/games/snake-3d/play) và đọc chuyện game bắt đầu thế nào ở [Devlog #01](/vi/blog/snake3d-devlog-01-the-classic-snake-goes-3d).
+Bạn có thể [chơi bản thật ở đây](/vi/games/snake-3d/play/) và đọc chuyện game bắt đầu thế nào ở [Devlog #01](/vi/blog/snake3d-devlog-01-the-classic-snake-goes-3d/).
 
 Nếu bạn muốn trọn bộ project một lần (file cấu hình, điều khiển cảm ứng, giao diện sáng/tối, màn tạm dừng và game over, cùng README với thêm nhiều ý tưởng), **Snake 3D Starter** ở ngay bên dưới. Có câu hỏi gì cứ để lại bình luận nhé.

@@ -30,7 +30,7 @@ const switchTo = (target: "vi" | "en") =>
       {/* LEFT: Logo */}
       <div class="flex">
         <a
-          href={`/${lang}`}
+          href={`/${lang}/`}
           class="flex items-center gap-3 font-bold text-4xl
                  bg-gradient-to-r from-yellow-300 to-amber-500
                  bg-clip-text text-transparent
@@ -49,7 +49,7 @@ const switchTo = (target: "vi" | "en") =>
       >
         <li>
           <a
-            href={`/${lang}`}
+            href={`/${lang}/`}
             class="flex items-center gap-2 text-white/80 hover:text-white"
           >
             🏠 {t.nav.home}
@@ -57,7 +57,7 @@ const switchTo = (target: "vi" | "en") =>
         </li>
         <li>
           <a
-            href={`/${lang}/games`}
+            href={`/${lang}/games/`}
             class="flex items-center gap-2 text-white/80 hover:text-white"
           >
             🎮 {t.nav.games}
@@ -65,7 +65,7 @@ const switchTo = (target: "vi" | "en") =>
         </li>
         <li>
           <a
-            href={`/${lang}/blog`}
+            href={`/${lang}/blog/`}
             class="flex items-center gap-2 text-white/80 hover:text-white"
           >
             📝 {t.nav.blog}

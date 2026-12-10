@@ -16,7 +16,7 @@ const t = (lang === "en" ? en : vi).gamePage;
 const order: Store[] = ["steam", "itch", "crazygames", "poki", "gamedistribution", "newgrounds"];
 const stores = order.filter((s) => game.stores?.[s]).map((s) => ({ id: s, href: game.stores![s]!, label: t.stores[s] }));
 const shop = game.shop;
-const playHref = game.play ? `/${lang}/games/${game.slug}/play` : game.playUrl;
+const playHref = game.play ? `/${lang}/games/${game.slug}/play/` : game.playUrl;
 ---
 
 {stores.length > 0 && (
@@ -47,7 +47,7 @@ const playHref = game.play ? `/${lang}/games/${game.slug}/play` : game.playUrl;
     <p class="mt-1 text-xs text-white/50">{shop.live ? t.shopPay : t.shopSoonText}</p>
     <div class="mt-3 flex flex-wrap gap-4 text-sm">
       {shop.live && playHref && <a href={playHref} data-shop-open class="text-cyan-300 hover:text-cyan-200">{t.shopOpen}</a>}
-      <a href={`/${lang}/${shop.terms}`} class="text-white/60 hover:text-white">{t.shopTerms}</a>
+      <a href={`/${lang}/${shop.terms}/`} class="text-white/60 hover:text-white">{t.shopTerms}</a>
     </div>
   </div>
 )}

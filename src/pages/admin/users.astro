@@ -86,7 +86,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   function renderRow(u: User) {
     const tr = el("tr", "cursor-pointer border-t border-white/10 hover:bg-white/5");
     tr.addEventListener("click", () => {
-      location.href = `/admin/user?id=${encodeURIComponent(u.id)}`;
+      location.href = `/admin/user/?id=${encodeURIComponent(u.id)}`;
     });
 
     const nameCell = el("td", "px-3 py-2");

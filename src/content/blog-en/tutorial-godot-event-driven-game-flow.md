@@ -9,7 +9,7 @@ heroImage: "../../assets/images/maze-escape-devlog04.jpg"
 product: "godot-maze-kit"
 ---
 
-In [Devlog #04](/en/blog/maze-escape-devlog-04-event-driven-game-flow), Level 1 of [Maze Escape](/en/games/maze-escape) refused to show its WIN popup while Level 2 worked fine. The treasure emitted its signal. Nobody was listening.
+In [Devlog #04](/en/blog/maze-escape-devlog-04-event-driven-game-flow/), Level 1 of [Maze Escape](/en/games/maze-escape/) refused to show its WIN popup while Level 2 worked fine. The treasure emitted its signal. Nobody was listening.
 
 The cause: Level 1 overrode `_ready()` and forgot `super._ready()`, so `BaseLevel._ready()` never connected the signal. No error, no warning.
 
@@ -213,7 +213,7 @@ Level3 (Node2D)          ← no script
  └─ Fog (Sprite2D)
 ```
 
-No script on the root, no `super`, no signal wiring. Add the scene path to `LEVELS` and you're done. (The fog is from the [fog of war tutorial](/en/blog/tutorial-godot-fog-of-war-tilemaplayer).)
+No script on the root, no `super`, no signal wiring. Add the scene path to `LEVELS` and you're done. (The fog is from the [fog of war tutorial](/en/blog/tutorial-godot-fog-of-war-tilemaplayer/).)
 
 ---
 
@@ -225,4 +225,4 @@ Rule of thumb: if the UI, the save system **and** the game flow might care, it's
 
 ---
 
-Want to see it in a real game? [Play Maze Escape](/en/games/maze-escape): its levels are built on this idea (in the game the manager is called `GameFlowManager`). Questions about your own project are welcome in the comments.
+Want to see it in a real game? [Play Maze Escape](/en/games/maze-escape/): its levels are built on this idea (in the game the manager is called `GameFlowManager`). Questions about your own project are welcome in the comments.

@@ -25,6 +25,10 @@ interface Props {
   noindex?: boolean;
   /** Canonical URL path when this page is a copy of another (no hreflang is emitted then). */
   canonicalPath?: string;
+  /** "article" for blog posts; enables article:* Open Graph tags. */
+  ogType?: "website" | "article";
+  publishedTime?: Date;
+  modifiedTime?: Date;
 }
 
 const SITE_NAME = "Goriant";
@@ -46,20 +50,23 @@ const {
   jsonLd,
   noindex = false,
   canonicalPath,
+  ogType = "website",
+  publishedTime,
+  modifiedTime,
 } = Astro.props;
 
 const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
 const site = Astro.site ?? Astro.url;
-const canonical = new URL(canonicalPath ?? pathname, site);
+// trailingSlash: 'always' — every page URL ends with "/" (see astro.config.mjs).
+const withSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
+const canonical = new URL(withSlash(canonicalPath ?? pathname), site);
 // Social networks don't render SVG previews.
 const ogImage = image && !/\.svg(\?|$)/.test(image) ? image : DEFAULT_IMAGE;
 const imageUrl = new URL(ogImage, site);
 
 // Same path in the other language, unless the page says otherwise.
 const rest = pathname.replace(/^\/(en|vi)(?=\/|$)/, "");
-// Match this page's trailing-slash style so canonical/hreflang URLs agree.
-const slash = pathname.endsWith("/");
-const fmt = (p: string) => (slash && !p.endsWith("/") ? `${p}/` : p);
+const fmt = withSlash;
 const hrefFor = (l: Lang): string | null => {
   const href = l in alternates ? (alternates[l] ?? null) : `/${l}${rest}`;
   return href && fmt(href);
@@ -95,9 +102,9 @@ const switchHrefs = Object.fromEntries(
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
     {ld && <script type="application/ld+json" set:html={ld} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} devlog (${lang.toUpperCase()})`} href={`/${lang}/rss.xml`} />
@@ -109,7 +116,13 @@ const switchHrefs = Object.fromEntries(
       <link rel="alternate" hreflang="x-default" href={new URL(rest === "" || rest === "/" ? "/" : hrefFor("en")!, site)} />
     )}
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    {ogType === "article" && publishedTime && (
+      <meta property="article:published_time" content={publishedTime.toISOString()} />
+    )}
+    {ogType === "article" && modifiedTime && (
+      <meta property="article:modified_time" content={modifiedTime.toISOString()} />
+    )}
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content={lang === "en" ? "en_US" : "vi_VN"} />
     <meta property="og:url" content={canonical} />

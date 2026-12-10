@@ -709,7 +709,7 @@ export function hasLang(g: Game, lang: Lang) {
 
 export function detailUrl(g: Game, lang: Lang): string | undefined {
   if (g.hasPage === false) return g.playUrl;
-  return `/${lang}/games/${g.slug}`;
+  return `/${lang}/games/${g.slug}/`;
 }
 
 export function isExternal(url: string) {
@@ -719,7 +719,7 @@ export function isExternal(url: string) {
 /** Primary click target: play page if playable, else the detail page. */
 export function primaryUrl(g: Game, lang: Lang) {
   if (g.playUrl) return g.playUrl;
-  return g.playable ? `/${lang}/games/${g.slug}/play` : (detailUrl(g, lang) ?? "#");
+  return g.playable ? `/${lang}/games/${g.slug}/play/` : (detailUrl(g, lang) ?? "#");
 }
 
 /** slug → display name, for client-side rendering (profiles, notifications). */
