@@ -1,0 +1,51 @@
+---
+// /{lang}/support: all tip methods, supporter perks and the credits list (T1.1, T1.2).
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SupportBox from "./SupportBox.astro";
+import SupportersCredits from "./SupportersCredits.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { community, supportConfigured } from "../../data/monetization";
+
+interface Props {
+  lang: "en" | "vi";
+}
+
+const { lang } = Astro.props;
+const t = (lang === "en" ? en : vi).support;
+const FACEBOOK_URL = "https://www.facebook.com/goriantgaming";
+---
+
+<BaseLayout lang={lang} title={t.pageTitle} description={t.pageIntro}>
+  <main class="mx-auto max-w-3xl px-6 pt-40 pb-28 text-white">
+    <h1 class="text-4xl font-extrabold">💛 {t.pageTitle}</h1>
+    <p class="mt-4 text-white/70 leading-relaxed">{t.pageIntro}</p>
+
+    {supportConfigured() ? (
+      <SupportBox lang={lang} place="support-page" full />
+    ) : (
+      <p class="mt-10 rounded-xl border border-white/10 bg-white/5 p-5 text-sm text-white/60">
+        <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" class="text-amber-200 hover:text-amber-100">Facebook · Goriant Gaming</a>
+      </p>
+    )}
+
+    <section class="mt-12">
+      <h2 class="text-xl font-bold">{t.perksTitle}</h2>
+      <ul class="mt-4 space-y-2 text-white/80">
+        {t.perks.map((p) => <li>{p}</li>)}
+      </ul>
+      <p class="mt-4 text-sm text-white/50">
+        {t.perksHowTo}{" "}
+        <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" class="text-amber-200 hover:text-amber-100">Facebook →</a>
+      </p>
+      {community.discordUrl && (
+        <a href={community.discordUrl} target="_blank" rel="noopener noreferrer"
+           class="mt-6 inline-flex rounded-full bg-indigo-500 px-5 py-2.5 text-sm font-semibold hover:bg-indigo-400">
+          {t.discord}
+        </a>
+      )}
+    </section>
+
+    <SupportersCredits lang={lang} showEmpty />
+  </main>
+</BaseLayout>

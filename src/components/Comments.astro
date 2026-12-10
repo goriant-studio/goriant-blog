@@ -28,7 +28,7 @@ const { lang, target, t } = Astro.props;
 </section>
 
 <script>
-  type Author = { id?: string; name: string; image: string | null };
+  type Author = { id?: string; name: string; image: string | null; supporter?: boolean };
   type Comment = {
     id: string;
     body: string;
@@ -166,6 +166,7 @@ const { lang, target, t } = Astro.props;
               c.author.id
                 ? node("a", { href: `/${lang}/u/?id=${encodeURIComponent(c.author.id)}`, class: "hover:text-amber-300 transition" }, c.author.name)
                 : c.author.name,
+              c.author.supporter ? node("span", { class: "ml-2 rounded-full bg-amber-300/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200", title: "Supporter" }, "⭐ Supporter") : null,
               c.me ? node("span", { class: "ml-2 text-xs text-amber-300" }, T.you) : null,
             ),
             meta,

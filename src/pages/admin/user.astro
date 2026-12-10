@@ -16,6 +16,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         </div>
         <a id="ud-profile" class="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20" target="_blank" rel="noopener">Xem hồ sơ công khai</a>
         <div id="ud-ban" class="flex w-full flex-wrap items-center gap-3 text-sm"></div>
+        <div id="ud-supporter" class="flex w-full flex-wrap items-center gap-3 text-sm"></div>
       </section>
 
       <section class="space-y-3">
@@ -62,6 +63,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     active_sessions: number;
     actions: { id: string; action: string; target: string | null; data: unknown; created_at: string }[];
     ban: { reason: string | null; banned_at: string } | null;
+    supporter: { note: string | null; since: string; until: string | null; active: boolean } | null;
   };
 
   const BTN = "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20 disabled:opacity-50";
@@ -137,6 +139,51 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     });
 
     box.append(label, btn, err);
+  }
+
+  // Supporter badge (tips / membership). Granting also unlocks the "supporter" achievement once.
+  function renderSupporter(d: Detail, userId: string) {
+    const box = document.getElementById("ud-supporter")!;
+    box.replaceChildren();
+    const s = d.supporter;
+    const label = el(
+      "span",
+      s?.active ? "rounded bg-amber-400/20 px-2 py-0.5 text-amber-200" : "text-neutral-400",
+      s?.active
+        ? `⭐ Supporter từ ${fmt(s.since)}${s.until ? ` đến ${fmt(s.until)}` : ""}${s.note ? ` · ${s.note}` : ""}`
+        : s ? `Supporter đã hết hạn${s.until ? ` (${fmt(s.until)})` : ""}` : "Không phải supporter",
+    );
+    const grant = el("button", `${BTN} text-amber-200`, s ? "Gia hạn / sửa supporter" : "Cấp huy hiệu supporter") as HTMLButtonElement;
+    grant.type = "button";
+    const err = el("span", "text-xs text-red-300");
+    const call = async (method: string, body?: unknown) => {
+      err.textContent = "";
+      try {
+        await adminFetch(`/api/admin/money/supporters/${encodeURIComponent(userId)}`, {
+          method,
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        await load();
+      } catch (e) {
+        const ae = e as AdminApiError;
+        err.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+      }
+    };
+    grant.addEventListener("click", () => {
+      const note = prompt("Ghi chú (vd: Ko-fi 5$ 12/2026, tối đa 200 ký tự):", s?.note ?? "");
+      if (note === null) return;
+      const until = prompt("Hết hạn ngày (YYYY-MM-DD), để trống = không hết hạn:", s?.until?.slice(0, 10) ?? "");
+      if (until === null) return;
+      call("POST", { note: note.trim().slice(0, 200) || null, until: until.trim() || null });
+    });
+    box.append(label, grant);
+    if (s) {
+      const revoke = el("button", BTN, "Thu hồi huy hiệu") as HTMLButtonElement;
+      revoke.type = "button";
+      revoke.addEventListener("click", () => { if (confirm("Thu hồi huy hiệu supporter? (thành tựu vẫn giữ)")) call("DELETE"); });
+      box.append(revoke);
+    }
+    box.append(err);
   }
 
   function renderScores(d: Detail, userId: string) {
@@ -230,6 +277,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       const d = await adminFetch<Detail>(`/api/admin/users/${encodeURIComponent(id)}`);
       renderHeader(d);
       renderBan(d, d.user.id);
+      renderSupporter(d, d.user.id);
       renderScores(d, d.user.id);
       renderComments(d);
       renderActions(d);

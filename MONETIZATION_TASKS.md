@@ -1,0 +1,141 @@
+# Goriant — Monetization Tasks (game community → revenue)
+
+Source: review of `goriant-blog/` on 2026-12-10.
+
+## Where we stand
+
+What already exists and can earn money with little extra work:
+
+| Asset | Where | Notes |
+|---|---|---|
+| 9 games listed (Hearth, Quantum, Echoes of Memory, Neon Survivor, Alchecode TD, Snake 3D, Juice Fruit, Maze Escape, Your City) | `src/data/games.ts` | Mostly free web games on `*.goriant.com` subdomains |
+| Accounts, cloud saves, leaderboards, likes, comments, achievements, profiles | `server/` (api.goriant.com) | Strong base for a community and for supporter perks |
+| Follows + devlog emails (Resend) + in-app notifications | `server/src/notify.js`, `scripts/announce-devlogs.mjs` | An email list we own |
+| Facebook Page auto-post | `scripts/post-facebook.mjs` | Only social channel |
+| **Neon shop** (cosmetics paid in RON, Ronin wallet) + admin sales report | `src/pages/admin/neon-shop.astro`, `src/components/legal/NeonShopTerms.astro` | Built and tested on Saigon testnet; **not live yet** (mainnet deploy is neon-survivor `shop-task.md` S6.4) |
+| GA4 (`G-NKK2J5VMHS`) with `game_play`, `game_fullscreen` events | `src/layouts/BaseLayout.astro`, `GamePlayPage.astro` | No funnel or revenue events yet |
+
+Gaps: no ads, no tip/donation option, no fiat payments, no Discord/YouTube, no `ads.txt`/`robots.txt`, games are not on
+any revenue-share game portal, and blog posts stopped between 2026-03-16 and 2026-11-07 (traffic needs steady posting).
+
+Rule for every task: games stay free to play and fair. Money comes from ads around the content, cosmetics,
+supporters, and distribution — never pay-to-win.
+
+---
+
+## Phase 0–2 status (2026-12-10, branch `feat/monetization`)
+
+The code for Phase 0–2 is done. Every money feature is **off until you fill in its value** in
+`src/data/monetization.ts` (Ko-fi URL, VietQR, AdSense ids, Discord) and rebuild. Server changes need a deploy
+(the server workflow runs `migrate`, which creates the `supporters` and `revenue_entries` tables).
+
+### What only you can do [OWNER]
+
+- [ ] **Search Console:** verify goriant.com, submit `https://goriant.com/sitemap-index.xml`.
+- [ ] **GA4:** mark `sign_up`, `support_click` (and later `shop_purchase`) as key events in GA4 → Admin → Events.
+- [ ] **Tips:** create a Ko-fi page; make a VietQR image (put it in `public/images/support/`) and/or a MoMo link;
+      fill `support` in `src/data/monetization.ts`. The Support box then shows on posts, play pages and `/support`.
+- [ ] **AdSense:** apply with goriant.com; when approved, fill `adsense.client` + the 3 slot ids. `/ads.txt` is generated.
+      In AdSense → Privacy & messaging, turn on the Google consent message (certified CMP) for EEA/UK/CH.
+- [ ] **AdSense H5 game ads** (optional, T2.3): apply, then set `adsense.inGame = true` (keep `inGameTest` true until approved).
+- [ ] **itch.io:** create pages and upload `dist-portal/Snake3D-itch.zip` and Neon Survivor's `npm run zip:itch`.
+      Then add the URLs to `stores` in `src/data/games.ts`.
+- [ ] **Portals:** sign up on CrazyGames / Poki (apply) / GameDistribution and upload the zips (see T2.2). Add each
+      live URL to `stores`.
+- [ ] **Steam (T2.4):** pay the Steam Direct fee, create the store page for Hearth or Echoes of Memory, put the URL in
+      `stores.steam` — the "Wishlist on Steam" button appears on its game page.
+- [ ] **Neon shop:** after mainnet (S6.4), set `shop.live: true` for neon-survivor in `src/data/games.ts`.
+- [ ] **Each month:** enter revenue per source at `/admin/money`; grant supporter badges at `/admin/user?id=…`.
+
+## Phase 0 — Measure first
+
+- [x] **T0.1 Revenue page.** `/admin/money`: add/delete revenue per month, source and currency; totals per month.
+      API `GET/POST/DELETE /api/admin/money/revenue` (admin, audit-logged).
+- [x] **T0.2 GA4 events.** `sign_up`, `login`, `follow`, `support_click`, `outbound_portal`, `shop_view` (site side).
+      `shop_purchase` belongs in the Neon game itself — not added yet.
+- [x] **T0.3 UTM.** Facebook auto-posts (`utm_source=facebook`) and devlog emails (`utm_source=newsletter`).
+- [x] **T0.4 `robots.txt`** with the sitemap. Search Console is an [OWNER] step.
+
+## Phase 1 — Quick wins
+
+- [x] **T1.1 Support Goriant.** `SupportBox` under every blog post and game play page, `/en/support` + `/vi/support`,
+      footer link. Shows only the methods configured.
+- [x] **T1.2 Supporter badge.** Admin grants/extends/revokes on the player page; `supporter` achievement (kept
+      forever), ⭐ badge on profile and comments, credits list on game pages and `/support`, no ads for supporters.
+      Public API `GET /api/supporters`, `GET /api/supporters/me`.
+- [x] **T1.3 AdSense on content pages.** `AdSlot` on blog posts, game pages and the games portal (never in game frames
+      or admin), generated `/ads.txt`, new site privacy policy `/en/legal/privacy` + `/vi/legal/privacy` (footer link).
+      Waiting on AdSense approval [OWNER].
+- [x] **T1.4 Neon shop on the site.** Shop block on the Neon Survivor page and `/neon` ("coming soon + follow" until
+      `shop.live`), with the purchase-terms link. The shop launch devlog is **not written**: write it when the shop
+      goes live, so the Facebook auto-post doesn't announce a shop that isn't open.
+- [x] **T1.5 itch.io packages.** `node scripts/build-portal.mjs Snake3D itch`; Neon: `npm run zip:itch`. Upload is [OWNER].
+
+## Phase 2 — Distribution with revenue share
+
+- [x] **T2.1 Picked:** Neon Survivor (action) and **Snake 3D** (casual) instead of Juice Fruit — only Juice Fruit's
+      built files are in this repo, so its SDK can't be added without the source.
+- [x] **T2.2 Portal builds.** One adapter for all games: `public/js/goriant-portal.js` (CrazyGames v3, Poki v2,
+      GameDistribution, AdSense H5). Midgame ad only between runs, one optional rewarded "continue/revive" per run,
+      portal builds have no goriant.com sign-in, shop, wallet or outside links.
+      - Snake 3D: `node scripts/build-portal.mjs Snake3D <crazygames|poki|gamedistribution|itch> [--gd-id=…]`
+        → `dist-portal/`. Still loads Tailwind + three.js from jsDelivr; bundle them if a portal refuses CDN requests.
+      - Neon Survivor (goriant-tasty-twin, branch `feat/portal-builds`, not pushed): `npm run build:<portal>` /
+        `zip:<portal>`; GameDistribution id via `VITE_GD_GAME_ID`. Co-op network code still ships unused; Google
+        Fonts still loaded from Google.
+      - Not tried with real portal SDKs yet: test each with the portal's QA tool before submitting.
+- [x] **T2.3 In-game ads on goriant.com.** `/js/goriant-ads-config.js` is generated from `adsense.inGame`; Snake 3D
+      already loads it (rewarded continue only, supporters skipped). Off by default. Neon Survivor on goriant.com does
+      not load it yet.
+- [x] **T2.4 Steam button.** `stores.steam` → "Wishlist on Steam" button. Page creation is [OWNER].
+
+## Phase 3 — Grow the community that pays (ongoing)
+
+- [ ] **T3.1 Discord server.** Channels per game, devlog feed (post from the same deploy job as Facebook), bug reports,
+      supporter-only channel. Link it in header/footer and every game page.
+- [ ] **T3.2 Posting rhythm.** 1 devlog per week (EN + VI), rotating games. Add a short "what's next" and the Support box
+      to each. The 8-month gap cost search traffic; consistency is what grows ad and tip income.
+- [ ] **T3.3 Monthly email digest** to `all` followers (reuse Resend + unsubscribe flow): new posts, leaderboard
+      champions, new shop items, supporter thanks. Add a follow CTA on blog posts for signed-out readers.
+- [ ] **T3.4 Seasonal leaderboards + events.** Monthly season per game, champion achievement already exists
+      (`champion:<game>`); prize = exclusive Neon cosmetic or supporter month. Later, look for small sponsors
+      (gaming gear shops, VN game communities) to fund prizes.
+- [ ] **T3.5 Membership tier.** Ko-fi / Patreon monthly tier with perks: early builds, vote on the next game, name in
+      credits, monthly cosmetic in Neon, no ads (T2.3). Start with manual role sync by admin; automate via webhook later.
+- [ ] **T3.6 YouTube / Shorts / TikTok.** Turn each devlog into a 30–60 s gameplay clip (Neon GIF pipeline already exists).
+      Link back with UTM. YouTube Partner revenue is a bonus; the main value is traffic.
+
+## Phase 4 — Sell to developers (the blog's second audience)
+
+The devlogs (Godot, Phaser, Three.js, "AI + zero assets") attract other indie devs, who buy tools and templates.
+
+- [ ] **T4.1 Tutorial posts** that rank in search: "Snake 3D in Three.js", "fog of war in Godot", "event-driven game flow",
+      "co-op with Cloudflare Workers". Higher ad value than game pages.
+- [ ] **T4.2 Paid templates / source on itch.io or Gumroad:** Snake 3D Three.js starter, Neon Survivor co-op starter
+      (Phaser + Workers), Maze generator for Godot. Link from the matching tutorial.
+- [ ] **T4.3 Affiliate links with disclosure:** hosting/tools actually used (Cloudflare, VPS provider referral), Humble
+      Bundle, asset stores. Add an affiliate disclosure line to the privacy policy.
+
+## Phase 5 — Payments beyond crypto (when Neon shop data justifies it)
+
+- [ ] **T5.1 Fiat checkout for the Neon shop.** RON-only limits buyers to Ronin wallet owners. Add a merchant-of-record
+      option (Paddle, Lemon Squeezy or Xsolla — they handle VAT) that grants the same items to the goriant.com account.
+      Update `NeonShopTerms.astro` (EN + VI) and the admin sales report to show both currencies.
+- [ ] **T5.2 Reuse the shop for other games.** Generalise the shop API (`/api/admin/shop/*`) so Hearth / Alchecode TD can
+      sell cosmetics with the same admin, refunds and audit log.
+
+## Legal & admin (do alongside Phase 1)
+
+- [ ] Update privacy policy (EN + VI) for ads, cookies, consent, affiliate links, tips.
+- [ ] Set up payout accounts (AdSense, Ko-fi/PayPal, itch.io, portals) and keep a simple monthly revenue sheet.
+- [ ] Check Vietnam tax / business registration needs for online income once revenue becomes regular.
+
+---
+
+## Suggested order
+
+1. T0.1–T0.4 → 2. T1.1, T1.4, T1.5 → 3. T1.3 + legal → 4. T3.1, T3.2 (start now, never stop)
+→ 5. T2.1–T2.2 → 6. T1.2, T3.5 → 7. T2.4, T4.x → 8. T5.x
+
+Expected early money: Neon shop + tips + itch.io; mid term: portal revenue share and ads; long term: Steam release
+and memberships.

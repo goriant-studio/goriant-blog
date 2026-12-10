@@ -34,6 +34,7 @@ const decodeCursor = (s) => {
 
 const COLS = `c.id, c.target, c.parent_id, c.user_id, c.body, c.status, c.created_at, c.edited_at,
   c.created_at::text as cursor_ts, u.name, u.image,
+  exists (select 1 from supporters s where s.user_id = c.user_id and (s.until is null or s.until > now())) as supporter,
   (select count(*)::int from comments r where r.parent_id = c.id and r.status = 'visible') as reply_count`;
 const FROM = 'from comments c join "user" u on u.id = c.user_id';
 
@@ -46,7 +47,7 @@ const shape = (r, uid) => ({
   edited_at: r.edited_at,
   reply_count: r.reply_count ?? 0,
   me: !!uid && r.user_id === uid,
-  author: { id: r.user_id, name: r.name || 'Player', image: r.image || null },
+  author: { id: r.user_id, name: r.name || 'Player', image: r.image || null, supporter: !!r.supporter },
 });
 
 const loadOne = async (id) =>

@@ -1,0 +1,89 @@
+---
+// "Support Goriant" box (T1.1). Shows only the tip methods filled in src/data/monetization.ts; renders nothing when none are.
+// Clicks send a GA4 `support_click` event with the method and where the box is.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { support, supportConfigured } from "../../data/monetization";
+
+interface Props {
+  lang: "en" | "vi";
+  /** Where the box is shown, for analytics: "post", "play", "game", "support-page". */
+  place: string;
+  /** Full layout on the Support page: QR open, no "more" link. */
+  full?: boolean;
+}
+
+const { lang, place, full = false } = Astro.props;
+const t = (lang === "en" ? en : vi).support;
+const { kofiUrl, vietqr, momo } = support;
+const hasBank = !!(vietqr.qrImage || vietqr.account);
+---
+
+{supportConfigured() && (
+  <section
+    class="support-box not-prose mt-12 rounded-2xl border border-amber-300/25 bg-gradient-to-br from-amber-400/10 via-pink-500/5 to-transparent p-6"
+    data-place={place}
+  >
+    {!full && (
+      <>
+        <h2 class="m-0! border-0! p-0! text-lg font-bold text-white">💛 {t.boxTitle}</h2>
+        <p class="mt-2 text-sm text-white/70">{t.boxText}</p>
+      </>
+    )}
+
+    <div class="mt-4 flex flex-wrap items-start gap-3">
+      {kofiUrl && (
+        <a
+          href={kofiUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-support-method="kofi"
+          class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-black! no-underline! transition hover:bg-amber-300"
+        >
+          {t.kofi}
+        </a>
+      )}
+      {momo && (
+        <a
+          href={momo.startsWith("http") ? momo : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-support-method="momo"
+          class="inline-flex items-center gap-2 rounded-full border border-pink-400/40 bg-pink-500/15 px-5 py-2.5 text-sm font-semibold text-pink-200! no-underline! transition hover:bg-pink-500/25"
+        >
+          {t.momo}{!momo.startsWith("http") && `: ${momo}`}
+        </a>
+      )}
+    </div>
+
+    {hasBank && (
+      <details class="mt-4 rounded-xl border border-white/10 bg-black/20 p-4" open={full}>
+        <summary class="cursor-pointer text-sm font-semibold text-white" data-support-method="vietqr">{t.vietqr}</summary>
+        <div class="mt-4 flex flex-wrap items-start gap-6">
+          {vietqr.qrImage && (
+            <img src={vietqr.qrImage} alt="VietQR" width="200" height="200" loading="lazy" class="h-48 w-48 rounded-lg bg-white p-2" />
+          )}
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {vietqr.bank && (<><dt class="text-white/50">{t.bank}</dt><dd class="text-white">{vietqr.bank}</dd></>)}
+            {vietqr.account && (<><dt class="text-white/50">{t.account}</dt><dd class="font-mono text-white">{vietqr.account}</dd></>)}
+            {vietqr.holder && (<><dt class="text-white/50">{t.holder}</dt><dd class="text-white">{vietqr.holder}</dd></>)}
+          </dl>
+        </div>
+        <p class="mt-3 text-xs text-white/50">{t.transferNote}</p>
+      </details>
+    )}
+
+    {!full && (
+      <a href={`/${lang}/support/`} class="mt-4 inline-block text-xs text-amber-200/80! no-underline! hover:text-amber-100!">{t.more}</a>
+    )}
+  </section>
+)}
+
+<script>
+  document.addEventListener("click", (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLElement>("[data-support-method]");
+    if (!target) return;
+    const place = target.closest<HTMLElement>(".support-box")?.dataset.place;
+    (window as any).gtag?.("event", "support_click", { method: target.dataset.supportMethod, place });
+  });
+</script>

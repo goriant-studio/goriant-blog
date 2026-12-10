@@ -1,0 +1,56 @@
+---
+// "Thank you, supporters" list (T1.2). Loaded in the browser from /api/supporters; hidden when empty
+// unless `showEmpty` is set (the Support page invites the first supporter).
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+
+interface Props {
+  lang: "en" | "vi";
+  showEmpty?: boolean;
+}
+
+const { lang, showEmpty = false } = Astro.props;
+const t = (lang === "en" ? en : vi).support;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+<section
+  class="supporters-credits not-prose mt-10 hidden"
+  data-lang={lang}
+  data-show-empty={showEmpty ? "1" : ""}
+  data-empty={t.creditsEmpty}
+>
+  <h2 class="text-sm font-semibold uppercase tracking-widest text-amber-200/80">⭐ {t.creditsTitle}</h2>
+  <ul class="mt-4 flex flex-wrap gap-2" data-list></ul>
+</section>
+
+<script>
+  import { avatar, el, profileUrl, type Lang } from "../../lib/community-client";
+
+  const roots = document.querySelectorAll<HTMLElement>(".supporters-credits");
+  if (roots.length) {
+    const cloud = (window as any).GoriantCloud;
+    (cloud?.supporters() ?? Promise.reject())
+      .then(({ supporters }: { supporters: { id: string; name: string; image: string | null }[] }) => {
+        for (const root of roots) {
+          const lang = root.dataset.lang as Lang;
+          const list = root.querySelector("[data-list]")!;
+          if (!supporters.length) {
+            if (!root.dataset.showEmpty) continue;
+            list.append(el("li", { class: "text-sm text-white/50" }, root.dataset.empty));
+          }
+          for (const s of supporters) {
+            list.append(
+              el("li", {},
+                el("a", {
+                  href: profileUrl(lang, s.id),
+                  class: "inline-flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/5 py-1 pl-1 pr-3 text-sm text-white/80 hover:text-white",
+                }, avatar(s.name, s.image, "h-6 w-6 text-[10px]"), s.name)),
+            );
+          }
+          root.classList.remove("hidden");
+        }
+      })
+      .catch(() => {});
+  }
+</script>

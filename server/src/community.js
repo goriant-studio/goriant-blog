@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { pool } from './db.js';
 import { notify } from './notify.js';
+import { isSupporter } from './monetization.js';
 import { readJson, requireUser, SCORE_GAME_SLUGS, sessionOf, SLUG_RE, USER_ID_RE, viewerId } from './util.js';
 
 const SECRET = process.env.BETTER_AUTH_SECRET || '';
@@ -175,9 +176,9 @@ users.get('/:id', async (c) => {
       [id],
     ),
   ]);
-  const session = await sessionOf(c);
+  const [session, supporter] = await Promise.all([sessionOf(c), isSupporter(id)]);
   return c.json({
-    user: { id: u.id, name: u.name || 'Player', image: u.image || null, created_at: u.created_at },
+    user: { id: u.id, name: u.name || 'Player', image: u.image || null, created_at: u.created_at, supporter },
     me: session?.user.id === id,
     stats: stats.counts,
     played: stats.played,

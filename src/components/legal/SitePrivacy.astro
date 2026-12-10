@@ -1,0 +1,181 @@
+---
+/**
+ * Privacy policy of goriant.com (accounts, community, analytics, ads, tips). Required by AdSense (T1.3).
+ * Game-specific shop data is covered in NeonShopTerms.astro.
+ */
+type Lang = "en" | "vi";
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const FACEBOOK_URL = "https://www.facebook.com/goriantgaming";
+type Section = { title: string; items: string[] };
+
+const content: Record<Lang, { title: string; updated: string; intro: string; sections: Section[]; contact: string }> = {
+  en: {
+    title: "Goriant Privacy Policy",
+    updated: "Last updated: December 10, 2026",
+    intro:
+      "This policy covers goriant.com, its game pages and the games hosted on *.goriant.com. Apps with their own policy (for example J IDE Lite or Snake 3D on Android) follow that policy instead.",
+    sections: [
+      {
+        title: "1. What we collect",
+        items: [
+          "Account: your email, display name and avatar when you sign up with email, Google or GitHub; your Ronin wallet address if you sign in with or link a wallet.",
+          "Game and community data: cloud saves, best scores, likes, comments, achievements, follows and notifications tied to your account.",
+          "Play counts: one record per visitor per game per day. For guests this is a salted hash of the IP address and browser, not the address itself.",
+          "Purchases and support: for in-game shop orders, what NeonShopTerms describes; for tips, only what the tip service (such as Ko-fi or your bank) shows us, like your name and the amount.",
+        ],
+      },
+      {
+        title: "2. How we use it",
+        items: [
+          "To run your account, save your progress, show leaderboards, comments and profiles, and send the devlog notifications and emails you turned on.",
+          "To keep the community safe (reports, moderation, bans) and to understand which games and posts people enjoy.",
+          "We never sell your personal data.",
+        ],
+      },
+      {
+        title: "3. Cookies and analytics",
+        items: [
+          "A sign-in cookie on .goriant.com keeps you signed in across our games.",
+          "We use Google Analytics 4 to count visits, pages and game plays. Google sets its own cookies for this.",
+        ],
+      },
+      {
+        title: "4. Advertising",
+        items: [
+          "Some pages may show ads from Google AdSense, and some games may offer optional ads you choose to watch for a reward. We never put ads you must watch in the way of playing.",
+          "Google and its partners use cookies to show ads based on your visits to this and other websites. You can turn off personalised ads at https://adssettings.google.com, and learn more at https://policies.google.com/technologies/ads.",
+          "Visitors in the EEA, the UK and Switzerland are asked for consent through a Google-certified consent message before personalised ads are shown.",
+          "Active supporters do not see ads on goriant.com.",
+        ],
+      },
+      {
+        title: "5. Services we use",
+        items: [
+          "Google (analytics, ads, Google sign-in), GitHub (sign-in), Resend (devlog emails), Cloudflare (hosting and network), Ronin / Sky Mavis (wallet sign-in and shop payments), Facebook (our Page), and tip services such as Ko-fi.",
+          "Games we also publish on other sites (itch.io, CrazyGames, Poki, GameDistribution, Steam) follow those sites' privacy policies there.",
+          "Some posts may contain affiliate links: we may earn a small commission if you buy through them, at no extra cost to you.",
+        ],
+      },
+      {
+        title: "6. Your choices",
+        items: [
+          "Turn devlog emails off from your profile or with the unsubscribe link in every email.",
+          "Ask us to see, correct or delete your account and its data by messaging the Goriant Facebook Page. Wallet transactions on Ronin are public and cannot be deleted by us.",
+        ],
+      },
+      {
+        title: "7. Children",
+        items: [
+          "goriant.com is not directed to children under 13, and we do not knowingly collect their personal data. If you think a child has given us data, contact us and we will delete it.",
+        ],
+      },
+      {
+        title: "8. Changes",
+        items: ["We will post any change on this page with a new date."],
+      },
+    ],
+    contact: "Questions: message us on the Goriant Facebook Page.",
+  },
+  vi: {
+    title: "Chính sách quyền riêng tư của Goriant",
+    updated: "Cập nhật lần cuối: 10/12/2026",
+    intro:
+      "Chính sách này áp dụng cho goriant.com, các trang game và các game chạy trên *.goriant.com. Ứng dụng có chính sách riêng (ví dụ J IDE Lite hay Snake 3D trên Android) thì theo chính sách đó.",
+    sections: [
+      {
+        title: "1. Dữ liệu tụi mình thu thập",
+        items: [
+          "Tài khoản: email, tên hiển thị và ảnh đại diện khi bạn đăng ký bằng email, Google hoặc GitHub; địa chỉ ví Ronin nếu bạn đăng nhập hoặc liên kết ví.",
+          "Dữ liệu game và cộng đồng: bản lưu trên cloud, điểm cao nhất, lượt thích, bình luận, thành tựu, theo dõi và thông báo gắn với tài khoản.",
+          "Lượt chơi: một bản ghi cho mỗi người, mỗi game, mỗi ngày. Với khách chưa đăng nhập, đó là mã băm có muối của IP và trình duyệt, không phải địa chỉ IP.",
+          "Mua hàng và ủng hộ: với đơn hàng trong game, theo Điều khoản cửa hàng; với tiền ủng hộ, chỉ những gì dịch vụ (như Ko-fi hoặc ngân hàng) cho tụi mình thấy, như tên và số tiền.",
+        ],
+      },
+      {
+        title: "2. Tụi mình dùng dữ liệu để làm gì",
+        items: [
+          "Để vận hành tài khoản, lưu tiến trình, hiện bảng xếp hạng, bình luận, hồ sơ, và gửi thông báo, email devlog mà bạn đã bật.",
+          "Để giữ cộng đồng an toàn (báo cáo, kiểm duyệt, khóa tài khoản) và hiểu game, bài viết nào được yêu thích.",
+          "Tụi mình không bao giờ bán dữ liệu cá nhân của bạn.",
+        ],
+      },
+      {
+        title: "3. Cookie và thống kê",
+        items: [
+          "Cookie đăng nhập trên .goriant.com giữ bạn đăng nhập ở mọi game của tụi mình.",
+          "Tụi mình dùng Google Analytics 4 để đếm lượt xem, trang và lượt chơi. Google đặt cookie riêng cho việc này.",
+        ],
+      },
+      {
+        title: "4. Quảng cáo",
+        items: [
+          "Một số trang có thể hiện quảng cáo Google AdSense, và một số game có thể cho bạn tự chọn xem quảng cáo để nhận thưởng. Tụi mình không bắt buộc xem quảng cáo mới được chơi.",
+          "Google và đối tác dùng cookie để hiện quảng cáo dựa trên lượt truy cập của bạn vào trang này và các trang khác. Bạn có thể tắt quảng cáo cá nhân hóa tại https://adssettings.google.com và tìm hiểu thêm tại https://policies.google.com/technologies/ads.",
+          "Người dùng ở EEA, Anh và Thụy Sĩ sẽ được hỏi đồng ý qua thông báo đạt chuẩn của Google trước khi hiện quảng cáo cá nhân hóa.",
+          "Supporter đang hoạt động không thấy quảng cáo trên goriant.com.",
+        ],
+      },
+      {
+        title: "5. Dịch vụ tụi mình dùng",
+        items: [
+          "Google (thống kê, quảng cáo, đăng nhập Google), GitHub (đăng nhập), Resend (email devlog), Cloudflare (hosting và mạng), Ronin / Sky Mavis (đăng nhập bằng ví và thanh toán cửa hàng), Facebook (Fanpage), và dịch vụ ủng hộ như Ko-fi.",
+          "Game tụi mình phát hành trên trang khác (itch.io, CrazyGames, Poki, GameDistribution, Steam) theo chính sách quyền riêng tư của trang đó.",
+          "Một số bài viết có thể chứa link affiliate: tụi mình có thể nhận hoa hồng nhỏ nếu bạn mua qua link, bạn không phải trả thêm.",
+        ],
+      },
+      {
+        title: "6. Lựa chọn của bạn",
+        items: [
+          "Tắt email devlog trong hồ sơ hoặc bằng link hủy đăng ký trong mỗi email.",
+          "Yêu cầu xem, sửa hoặc xóa tài khoản và dữ liệu bằng cách nhắn Facebook Page của Goriant. Giao dịch ví trên Ronin là công khai, tụi mình không xóa được.",
+        ],
+      },
+      {
+        title: "7. Trẻ em",
+        items: [
+          "goriant.com không hướng đến trẻ dưới 13 tuổi và tụi mình không cố ý thu thập dữ liệu của trẻ. Nếu bạn nghĩ một em nhỏ đã gửi dữ liệu, hãy liên hệ để tụi mình xóa.",
+        ],
+      },
+      {
+        title: "8. Thay đổi",
+        items: ["Mọi thay đổi sẽ được đăng ở trang này kèm ngày cập nhật mới."],
+      },
+    ],
+    contact: "Thắc mắc: nhắn tin cho Facebook Page của Goriant.",
+  },
+};
+
+const c = content[lang];
+const linkify = (s: string) => s.split(/(https:\/\/\S+?)(?=[,.]?(?:\s|$))/);
+---
+
+<main class="mx-auto max-w-3xl px-6 pt-40 pb-28 text-white/80">
+  <h1 class="text-3xl font-extrabold text-white">{c.title}</h1>
+  <p class="mt-2 text-sm text-white/50">{c.updated}</p>
+  <p class="mt-6 leading-relaxed">{c.intro}</p>
+  {c.sections.map((s) => (
+    <section class="mt-10">
+      <h2 class="text-xl font-bold text-white">{s.title}</h2>
+      <ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+        {s.items.map((item) => (
+          <li>
+            {linkify(item).map((part) =>
+              part.startsWith("https://") ? (
+                <a href={part} target="_blank" rel="noopener noreferrer" class="text-pink-300 hover:text-pink-200 break-all">{part}</a>
+              ) : (
+                part
+              ),
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="mt-12">
+    <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" class="text-pink-300 hover:text-pink-200">{c.contact}</a>
+  </p>
+</main>

@@ -1,5 +1,10 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import GameMoneyLinks from "../components/money/GameMoneyLinks.astro";
+import FollowButton from "../components/community/FollowButton.astro";
+import { games } from "../data/games";
+
+const neon = games.find((g) => g.slug === "neon-survivor")!;
 
 const PLAY_URL = "/vi/games/neon-survivor/play/";
 const GIF_SRC = "/images/neon-survivor-gameplay.gif";
@@ -58,6 +63,13 @@ const GIF_SRC = "/images/neon-survivor-gameplay.gif";
         />
         <figcaption class="mt-2 text-center text-xs text-gray-400">Gameplay · 15s</figcaption>
       </figure>
+    </section>
+
+    <section class="relative z-10 mx-auto max-w-6xl px-6 pb-20">
+      <div class="max-w-xl">
+        <GameMoneyLinks game={neon} lang="vi" />
+        <div class="mt-4"><FollowButton lang="vi" topic="game:neon-survivor" /></div>
+      </div>
     </section>
   </main>
 </BaseLayout>

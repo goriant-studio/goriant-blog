@@ -77,6 +77,10 @@
       <h2 class="text-2xl font-bold mb-1 overlay-title">GAME OVER</h2>
       <p class="text-4xl font-black my-4 tabular-nums score-glow" id="finalScore">0</p>
       <p class="text-sm opacity-70 mb-6" id="bestScoreLabel">Best: 0</p>
+      <button id="reviveBtn" hidden
+        class="mb-3 px-8 py-3 rounded-xl font-bold text-base cursor-pointer transition-all hover:scale-105 active:scale-95 w-full border border-amber-300/50 bg-amber-400/20 text-amber-100 disabled:opacity-40">
+        📺 WATCH AD: CONTINUE
+      </button>
       <button id="restartBtn"
         class="action-btn px-8 py-3 rounded-xl font-bold text-lg cursor-pointer transition-all hover:scale-105 active:scale-95 w-full border-0">
         🔄 RESTART
@@ -117,6 +121,9 @@
     </div>
   </div>
 
+  <!-- Ads / portal adapter. Portal builds (scripts/build-portal.mjs) replace these with a fixed provider. -->
+  <script src="/js/goriant-ads-config.js"></script>
+  <script src="/js/goriant-portal.js"></script>
   <script src="/js/goriant-cloud.js"></script>
   <script type="module" src="game.js"></script>
 </body>

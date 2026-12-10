@@ -1,6 +1,9 @@
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
 export type Badge = "new" | "hot" | "wip" | "archived";
+/** Other places the game is published (T1.5 itch.io, T2.1 portals, T2.4 Steam). */
+export type Store = "steam" | "itch" | "crazygames" | "poki" | "gamedistribution" | "newgrounds";
+
 export type Accent = "cyan" | "purple" | "violet" | "amber" | "orange" | "pink" | "green";
 
 /** A string in both languages. */
@@ -71,6 +74,10 @@ export interface Game {
   play?: GamePlay;
   /** Devlog page: lists posts whose frontmatter `game` equals `key`. */
   devlog?: { key: string; title?: L; intro: L };
+  /** Store / portal pages of this game, shown as buttons on its detail page. */
+  stores?: Partial<Record<Store, string>>;
+  /** In-game cosmetic shop (T1.4). `live: false` shows "coming soon" + follow. */
+  shop?: { live: boolean; terms: string; items: L };
 }
 
 export const games: Game[] = [
@@ -255,6 +262,15 @@ export const games: Game[] = [
       intro: {
         en: "A dedicated development log for Neon Survivor (Neon Protocol: Swarm).",
         vi: "Nhật ký phát triển riêng cho Neon Survivor (Neon Protocol: Swarm).",
+      },
+    },
+    // Flip `live` to true once NeonShop is on Ronin mainnet with SHOP_ENABLED=1 (neon-survivor shop-task.md S6.4).
+    shop: {
+      live: false,
+      terms: "legal/neon-shop-terms",
+      items: {
+        en: "Drone skins, skill skins, trails, kill effects, titles and name frames. Cosmetic only: they never change your stats.",
+        vi: "Skin drone, skin chiêu, vệt đuôi, hiệu ứng diệt quái, danh hiệu và khung tên. Chỉ để trang trí, không bao giờ tăng chỉ số.",
       },
     },
   },

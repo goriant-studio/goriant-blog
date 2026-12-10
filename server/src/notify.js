@@ -119,8 +119,12 @@ follows.delete('/:topic', requireUser, async (c) => {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
+/** Adds UTM tags so GA4 shows devlog-email traffic. */
+const withUtm = (url) => `${url}${url.includes('?') ? '&' : '?'}utm_source=newsletter&utm_medium=email&utm_campaign=devlog`;
+
 const devlogEmail = (post, lang, unsub) => {
   const vi = lang === 'vi';
+  post = { ...post, url: withUtm(post.url) };
   const html = `<!doctype html><html><body style="margin:0;background:#0f172a;font-family:system-ui,sans-serif;color:#e2e8f0">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
   <p style="color:#ff80ab;font-size:14px;margin:0">🎮 Goriant devlog</p>

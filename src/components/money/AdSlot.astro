@@ -1,0 +1,54 @@
+---
+// One AdSense display unit (T1.3). Renders nothing until `adsense.client` and the slot id are set
+// in src/data/monetization.ts. Supporters get no ads: the AdSense script only loads after
+// /api/supporters/me says the visitor is not a supporter.
+// Never use this inside game frames or on /admin.
+import { adsense } from "../../data/monetization";
+
+interface Props {
+  slot: keyof typeof adsense.slots;
+  class?: string;
+}
+
+const { slot, class: className = "" } = Astro.props;
+const slotId = adsense.slots[slot];
+const client = adsense.client;
+---
+
+{client && slotId && (
+  <div class={`goriant-ad not-prose my-10 min-h-[100px] ${className}`} data-ad-slot-name={slot}>
+    <p class="mb-1 text-center text-[10px] uppercase tracking-widest text-white/30">Advertisement</p>
+    <ins
+      class="adsbygoogle"
+      style="display:block"
+      data-ad-client={client}
+      data-ad-slot={slotId}
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    ></ins>
+  </div>
+  <script is:inline define:vars={{ client }}>
+    (() => {
+      if (window.__goriantAds) return; // one loader per page, however many slots
+      window.__goriantAds = true;
+      const api = (window.GORIANT_API_URL || "https://api.goriant.com").replace(/\/$/, "");
+      const start = () => {
+        fetch(`${api}/api/supporters/me`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : { supporter: false }))
+          .catch(() => ({ supporter: false }))
+          .then(({ supporter }) => {
+            const slots = document.querySelectorAll(".goriant-ad");
+            if (supporter) return slots.forEach((el) => el.remove());
+            const s = document.createElement("script");
+            s.async = true;
+            s.crossOrigin = "anonymous";
+            s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`;
+            document.head.appendChild(s);
+            slots.forEach(() => (window.adsbygoogle = window.adsbygoogle || []).push({}));
+          });
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+      else start();
+    })();
+  </script>
+)}

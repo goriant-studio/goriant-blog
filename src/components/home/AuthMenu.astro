@@ -196,6 +196,7 @@ const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
       try {
         if (mode === 'signIn') await cloud.signIn(email, password);
         else await cloud.signUp(email, password, nameInput.value.trim() || undefined);
+        (window as any).gtag?.('event', mode === 'signIn' ? 'login' : 'sign_up', { method: 'email' });
         form.reset();
         dialog.close();
       } catch (err: any) {
