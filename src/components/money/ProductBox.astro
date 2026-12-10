@@ -1,0 +1,82 @@
+---
+// Paid template / source box (T4.2). Shown under the tutorial that teaches the product and on /templates.
+// Renders nothing until the product has a store URL (src/data/products.ts). Clicks send GA4 `template_click`.
+import { productById, productLive, type Product } from "../../data/products";
+
+interface Props {
+  lang: "en" | "vi";
+  id?: string;
+  product?: Product;
+  /** For analytics: "post" or "templates-page". */
+  place: string;
+}
+
+const { lang, id, place } = Astro.props;
+const p = Astro.props.product ?? productById(id);
+const live = !!p && productLive(p);
+
+const t = {
+  en: { kicker: "Source code", includes: "What you get", gumroad: "Get it on Gumroad", itch: "Get it on itch.io", note: "Use it in your own games, commercial ones included. Free updates." },
+  vi: { kicker: "Mã nguồn", includes: "Bạn nhận được", gumroad: "Mua trên Gumroad", itch: "Mua trên itch.io", note: "Dùng cho game của bạn, kể cả game thương mại. Cập nhật miễn phí." },
+}[lang];
+const tutorialUrl = p?.tutorial ? `/${lang}/blog/${p.tutorial}` : null;
+---
+
+{live && p && (
+  <section
+    class="product-box not-prose mt-12 rounded-2xl border border-cyan-300/25 bg-gradient-to-br from-cyan-400/10 via-violet-500/5 to-transparent p-6"
+    data-product={p.id}
+    data-place={place}
+  >
+    <p class="text-xs font-semibold uppercase tracking-widest text-cyan-200/80">🧩 {t.kicker}</p>
+    <h2 class="m-0! mt-2! border-0! p-0! text-xl font-bold text-white">
+      {place === "templates-page" && tutorialUrl ? <a href={tutorialUrl} class="text-white! no-underline! hover:text-cyan-100!">{p.name[lang]}</a> : p.name[lang]}
+    </h2>
+    <p class="mt-2 text-sm leading-relaxed text-white/75">{p.pitch[lang]}</p>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+      {p.stack.map((s) => <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-white/70">{s}</span>)}
+    </div>
+
+    {p.includes[lang].length > 0 && (
+      <>
+        <p class="mt-4 text-sm font-semibold text-white">{t.includes}</p>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-white/75">
+          {p.includes[lang].map((i) => <li>{i}</li>)}
+        </ul>
+      </>
+    )}
+
+    <div class="mt-5 flex flex-wrap gap-3">
+      {p.urls.gumroad && (
+        <a href={p.urls.gumroad} target="_blank" rel="noopener" data-store="gumroad"
+          class="inline-flex items-center gap-2 rounded-full bg-cyan-300 px-5 py-2.5 text-sm font-bold text-black! no-underline! transition hover:bg-cyan-200">
+          {t.gumroad}{p.price && ` · ${p.price}`}
+        </a>
+      )}
+      {p.urls.itch && (
+        <a href={p.urls.itch} target="_blank" rel="noopener" data-store="itch"
+          class="inline-flex items-center gap-2 rounded-full border border-pink-400/40 bg-pink-500/15 px-5 py-2.5 text-sm font-semibold text-pink-100! no-underline! transition hover:bg-pink-500/25">
+          {t.itch}{!p.urls.gumroad && p.price && ` · ${p.price}`}
+        </a>
+      )}
+    </div>
+    <p class="mt-3 text-xs text-white/50">{t.note}</p>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>(".product-box").forEach((box) => {
+    if (box.dataset.bound) return;
+    box.dataset.bound = "1";
+    box.addEventListener("click", (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[data-store]");
+      if (!a) return;
+      (window as any).gtag?.("event", "template_click", {
+        product: box.dataset.product,
+        store: a.dataset.store,
+        place: box.dataset.place,
+      });
+    });
+  });
+</script>

@@ -130,16 +130,42 @@ Notes: Neon Survivor now submits each run's score and re-sends its saved best wi
 `feat/neon-season-scores`). Juice Fruit (built files only here) still re-sends its saved best on load without `sync`,
 so that best enters the month's board once; add `{ sync: true }` when its source is next touched.
 
-## Phase 4 — Sell to developers (the blog's second audience)
+## Phase 4 — Sell to developers (code done 2026-12-10, branch `feat/dev-audience-phase4`)
 
 The devlogs (Godot, Phaser, Three.js, "AI + zero assets") attract other indie devs, who buy tools and templates.
 
-- [ ] **T4.1 Tutorial posts** that rank in search: "Snake 3D in Three.js", "fog of war in Godot", "event-driven game flow",
-      "co-op with Cloudflare Workers". Higher ad value than game pages.
-- [ ] **T4.2 Paid templates / source on itch.io or Gumroad:** Snake 3D Three.js starter, Neon Survivor co-op starter
-      (Phaser + Workers), Maze generator for Godot. Link from the matching tutorial.
-- [ ] **T4.3 Affiliate links with disclosure:** hosting/tools actually used (Cloudflare, VPS provider referral), Humble
-      Bundle, asset stores. Add an affiliate disclosure line to the privacy policy.
+### What only you can do [OWNER]
+
+- [ ] **Read the 4 tutorials** (EN + VI, tag `tutorial`) before merging. They are published (`draft: false`); merging adds
+      4 new posts at once, so Facebook/Discord auto-post 4 times in one deploy. To spread them out, merge one per week
+      (or set `draft: true` on 3 of them; note a draft later flipped to `false` is **not** auto-posted).
+- [ ] **Gumroad and/or itch.io:** `node scripts/build-template.mjs snake3d-starter` and `… coop-relay-starter`
+      → `dist-templates/<id>-v<version>.zip`. Run each once (`npx serve .` / `npm install && npm start`), then upload.
+      Pick a price, put the store URLs (and `price`) in `src/data/products.ts`. The box then shows under the tutorial
+      and on `/templates`. Read `templates/LICENSE-TEMPLATE.txt` first: it is the license buyers get.
+- [ ] **Godot Maze Kit:** the Godot source of Maze Escape is not in this repo. Copy a cleaned project into
+      `templates/godot-maze-kit/`, set `source: "godot-maze-kit"` and a store URL to sell it.
+- [ ] **Referral links:** join the programs you really use and put the link in `ref` in `src/data/affiliates.ts`
+      (`humble` is ready; add your VPS provider; Cloudflare has no general referral program). Posts link to `/go/<id>`;
+      the disclosure line appears on a post only once one of its `/go/` links has a `ref`.
+- [ ] **GA4:** mark `template_click` (and `affiliate_click`) as key events.
+
+### Done in code
+
+- [x] **T4.1 Tutorials** (EN + VI), each linking back to its game and devlog:
+      `tutorial-snake-3d-threejs`, `tutorial-browser-coop-binary-websocket` (the relay started as a Cloudflare Worker
+      and now runs on Node: the post tells that story instead of "co-op with Workers"),
+      `tutorial-godot-fog-of-war-tilemaplayer`, `tutorial-godot-event-driven-game-flow`. They use `seoTitle`, which takes
+      effect once `fix/seo` is merged (ignored until then).
+- [x] **T4.2 Templates.** `src/data/products.ts` (off until a store URL is set), `ProductBox` under a post with
+      `product: <id>` in its frontmatter, `/en/templates` + `/vi/templates` (live products, or "coming soon + follow",
+      plus the list of tutorials), footer link, GA4 `template_click`. Sources in `templates/`: Snake 3D Starter
+      (no build, config/input/game modules, input queue, free-cell food, README with ideas) and Browser Co-op Starter
+      (Node `ws` relay with rooms, shared binary codec, delta sending, server-owned team score, heartbeat, host migration,
+      canvas demo). `scripts/build-template.mjs` zips a product with the shared license.
+- [x] **T4.3 Affiliates.** `src/data/affiliates.ts` + `/go/<id>` redirect pages (noindex, `Disallow: /go/` in robots.txt),
+      `rel="sponsored nofollow"` and GA4 `affiliate_click` on those links, automatic disclosure line on posts.
+      Privacy policy (EN + VI) now covers `/go/` affiliate links and template sales via Gumroad / itch.io.
 
 ## Phase 5 — Payments beyond crypto (when Neon shop data justifies it)
 

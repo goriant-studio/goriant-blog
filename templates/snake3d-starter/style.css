@@ -1,0 +1,111 @@
+/* Snake 3D Starter: UI styles. The 3D scene colours live in src/config.js (THEMES). */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root {
+  --bg: #0e0818;
+  --text: #f0f0f0;
+  --panel: rgba(20, 10, 30, 0.75);
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #ff6ec7;
+  --btn: linear-gradient(135deg, #ff6ec7, #a855f7);
+}
+
+html.light {
+  --bg: #f0e8f5;
+  --text: #1a1a2e;
+  --panel: rgba(255, 255, 255, 0.8);
+  --border: rgba(0, 0, 0, 0.08);
+  --accent: #9333ea;
+  --btn: linear-gradient(135deg, #9333ea, #ec4899);
+}
+
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 14px;
+  backdrop-filter: blur(8px);
+  color: var(--text);
+}
+.panel b { font-variant-numeric: tabular-nums; font-size: 1.25rem; }
+.panel.small b { font-size: 0.9rem; }
+
+.hud { position: fixed; top: 16px; left: 16px; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+.theme { position: fixed; top: 16px; right: 16px; z-index: 10; font-size: 1.4rem; cursor: pointer; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+}
+.overlay.show { display: flex; }
+
+.card {
+  width: min(320px, calc(100% - 32px));
+  padding: 28px;
+  border-radius: 18px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.card h1, .card h2 { margin: 0 0 8px; color: var(--accent); }
+.card p { margin: 4px 0 16px; opacity: 0.75; }
+.big { font-size: 3.5rem; }
+.final { font-size: 2.5rem; font-weight: 900; opacity: 1 !important; }
+.hint { font-size: 0.75rem; margin: 12px 0 0 !important; }
+
+.btn {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.btn:active { transform: scale(0.97); }
+
+.dpad {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: none;
+  grid-template-areas: ". up ." "left . right" ". down .";
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 6px;
+}
+.dpad.show { display: grid; }
+.dpad button {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 1.2rem;
+}
+.dpad button:active { background: rgba(255, 110, 199, 0.25); }

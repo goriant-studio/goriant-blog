@@ -37,6 +37,9 @@ const baseBlogSchema = ({ image }: { image: any }) =>
 
     // hero image nếu cần
     heroImage: image().optional(),
+
+    // T4.2: id trong src/data/products.ts → hộp bán template dưới bài
+    product: z.string().optional(),
   });
 
 /* --------------------------------------------------
