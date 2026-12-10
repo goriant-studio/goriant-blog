@@ -103,6 +103,6 @@ Trong các bản cập nhật sau, mình dự định thêm:
 
 Nếu bạn thích indie game và web development, hãy theo dõi hành trình Snake3D nhé.
 
-Bạn có thể **chơi ngay bây giờ** trên [trang Snake3D](/vi/games/snake-3d/play)!
+Bạn có thể **chơi ngay bây giờ** trên [trang Snake3D](/vi/games/snake-3d/play/)!
 
 Cho mình biết bạn nghĩ gì nhé 🎉

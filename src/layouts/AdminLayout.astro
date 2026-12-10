@@ -6,17 +6,17 @@ interface Props {
 }
 
 const { title = "Admin" } = Astro.props;
-const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const path = Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`;
 
 const nav = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/users", label: "Users" },
-  { href: "/admin/money", label: "Doanh thu" },
-  { href: "/admin/digest", label: "Bản tin tháng" },
-  { href: "/admin/neon-shop", label: "Neon shop" },
-  { href: "/admin/comments", label: "Comments" },
-  { href: "/admin/devlogs", label: "Devlogs" },
-  { href: "/admin/actions", label: "Audit log" },
+  { href: "/admin/", label: "Dashboard" },
+  { href: "/admin/users/", label: "Users" },
+  { href: "/admin/money/", label: "Doanh thu" },
+  { href: "/admin/digest/", label: "Bản tin tháng" },
+  { href: "/admin/neon-shop/", label: "Neon shop" },
+  { href: "/admin/comments/", label: "Comments" },
+  { href: "/admin/devlogs/", label: "Devlogs" },
+  { href: "/admin/actions/", label: "Audit log" },
 ];
 ---
 
@@ -32,7 +32,7 @@ const nav = [
   <body class="min-h-screen bg-neutral-950 text-neutral-100">
     <div class="flex min-h-screen">
       <aside class="w-56 shrink-0 border-r border-white/10 p-4">
-        <a href="/admin" class="mb-6 block text-lg font-bold">Goriant Admin</a>
+        <a href="/admin/" class="mb-6 block text-lg font-bold">Goriant Admin</a>
         <nav class="flex flex-col gap-1 text-sm">
           {
             nav.map((item) => (

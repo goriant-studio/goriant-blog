@@ -5,7 +5,10 @@ import en from "../../i18n/en";
 import Footer from "../../components/home/Header.astro"
 ---
 
-<BaseLayout lang="en">
+<BaseLayout
+  lang="en"
+  description="Goriant is an indie game studio building in public: play Snake 3D, Neon Survivor and Maze Escape free in your browser, plus devlogs and game dev tutorials."
+>
   <!-- HERO / PHILOSOPHY -->
   <section class="relative overflow-hidden pt-44 pb-24">
     <!-- ambient lights (subtle) -->
@@ -46,7 +49,7 @@ import Footer from "../../components/home/Header.astro"
 
       <div class="mt-10 flex flex-col sm:flex-row gap-4">
         <a
-          href="/en/games"
+          href="/en/games/"
           class="inline-flex items-center justify-center rounded-full
                  bg-white/10 backdrop-blur border border-white/15
                  px-6 py-3 text-sm font-medium text-white
@@ -56,7 +59,7 @@ import Footer from "../../components/home/Header.astro"
         </a>
 
         <a
-          href="/en/blog"
+          href="/en/blog/"
           class="inline-flex items-center justify-center rounded-full
                  bg-gradient-to-r from-purple-500 to-blue-500
                  px-6 py-3 text-sm font-medium text-white
@@ -108,7 +111,7 @@ import Footer from "../../components/home/Header.astro"
 
           <div class="mt-6 flex flex-col sm:flex-row gap-3">
             <a
-              href="/en/games/neon-survivor/play"
+              href="/en/games/neon-survivor/play/"
               class="inline-flex items-center justify-center rounded-full
                      bg-gradient-to-r from-cyan-500 to-blue-600
                      px-6 py-3 text-sm font-medium text-white
@@ -117,7 +120,7 @@ import Footer from "../../components/home/Header.astro"
               ▶ Play Web Version
             </a>
             <a
-              href="/en/games/neon-survivor"
+              href="/en/games/neon-survivor/"
               class="inline-flex items-center justify-center rounded-full
                      bg-white/10 backdrop-blur border border-white/15
                      px-6 py-3 text-sm font-medium text-white
@@ -192,7 +195,7 @@ import Footer from "../../components/home/Header.astro"
             web play link, and game-specific devlogs.
           </p>
           <a
-            href="/en/games"
+            href="/en/games/"
             class="mt-4 inline-flex text-sm font-medium text-white/80 hover:text-white transition"
           >
             Go to Games →
@@ -208,7 +211,7 @@ import Footer from "../../components/home/Header.astro"
             enemy design, level pacing, UX feedback, builds & releases.
           </p>
           <a
-            href="/en/blog"
+            href="/en/blog/"
             class="mt-4 inline-flex text-sm font-medium text-white/80 hover:text-white transition"
           >
             Go to Devlog →

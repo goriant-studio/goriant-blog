@@ -49,7 +49,7 @@ No friends online? No problem. In Solo mode, an **AI Wingman** flies with you fo
 
 👉 **[neon.goriant.com](https://neon.goriant.com)**
 
-More info on the **[Neon Survivor game page](/en/games/neon-survivor)**.
+More info on the **[Neon Survivor game page](/en/games/neon-survivor/)**.
 
 ## 🏆 Your challenge
 

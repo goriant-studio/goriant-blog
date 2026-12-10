@@ -49,4 +49,4 @@ You aren't just a passive commander! You directly control the **Alchemist** on t
 
 Ready to brew your first Mythic tower and claim your spot in the Global Codex?
 
-👉 **[Play AlcheCode TD right now in your browser!](/en/games/alchecode-td/play)**
+👉 **[Play AlcheCode TD right now in your browser!](/en/games/alchecode-td/play/)**

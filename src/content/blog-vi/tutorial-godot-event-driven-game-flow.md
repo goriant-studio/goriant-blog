@@ -9,7 +9,7 @@ heroImage: "../../assets/images/maze-escape-devlog04.jpg"
 product: "godot-maze-kit"
 ---
 
-Ở [Devlog #04](/vi/blog/maze-escape-devlog-04-event-driven-game-flow), Level 1 của [Maze Escape](/vi/games/maze-escape) nhất quyết không hiện popup WIN trong khi Level 2 chạy bình thường. Kho báu đã phát signal. Chỉ là không ai nghe.
+Ở [Devlog #04](/vi/blog/maze-escape-devlog-04-event-driven-game-flow/), Level 1 của [Maze Escape](/vi/games/maze-escape/) nhất quyết không hiện popup WIN trong khi Level 2 chạy bình thường. Kho báu đã phát signal. Chỉ là không ai nghe.
 
 Nguyên nhân: Level 1 override `_ready()` và quên `super._ready()`, nên `BaseLevel._ready()` không bao giờ nối signal. Không lỗi, không cảnh báo.
 
@@ -213,7 +213,7 @@ Level3 (Node2D)          ← không có script
  └─ Fog (Sprite2D)
 ```
 
-Không script ở gốc, không `super`, không nối signal. Thêm đường dẫn scene vào `LEVELS` là xong. (Lớp sương lấy từ [bài hướng dẫn fog of war](/vi/blog/tutorial-godot-fog-of-war-tilemaplayer).)
+Không script ở gốc, không `super`, không nối signal. Thêm đường dẫn scene vào `LEVELS` là xong. (Lớp sương lấy từ [bài hướng dẫn fog of war](/vi/blog/tutorial-godot-fog-of-war-tilemaplayer/).)
 
 ---
 
@@ -225,4 +225,4 @@ Quy tắc dễ nhớ: nếu UI, hệ thống lưu game **và** game flow đều 
 
 ---
 
-Muốn thấy nó trong một game thật? [Chơi Maze Escape](/vi/games/maze-escape): các level của game được dựng trên ý tưởng này (trong game, bộ quản lý tên là `GameFlowManager`). Có câu hỏi về project của bạn, cứ để lại bình luận nhé.
+Muốn thấy nó trong một game thật? [Chơi Maze Escape](/vi/games/maze-escape/): các level của game được dựng trên ý tưởng này (trong game, bộ quản lý tên là `GameFlowManager`). Có câu hỏi về project của bạn, cứ để lại bình luận nhé.

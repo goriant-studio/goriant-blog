@@ -49,4 +49,4 @@ Bạn không chỉ đứng nhìn tháp bắn! Nhân vật **Nhà Giả Kim** có
 
 Bạn đã sẵn sàng pha chế công thức Tháp Thần Thoại đầu tiên mang tên mình chưa?
 
-👉 **[Chơi ngay Nhà Giả Kim (AlcheCode TD) trên Web tại đây!](/vi/games/alchecode-td/play)**
+👉 **[Chơi ngay Nhà Giả Kim (AlcheCode TD) trên Web tại đây!](/vi/games/alchecode-td/play/)**

@@ -22,18 +22,18 @@ No big studio, no huge budget. Just ideas, a lot of coffee, and the wish to make
 
 Every game runs **right in your browser**, no install needed:
 
-- 🌀 **[MazeEscape](/en/games/maze-escape)** — escape the maze through the fog of war, with a hard mode for the brave.
-- 🐍 **[Snake3D](/en/games/snake-3d)** — the classic snake from your childhood, now in 3D.
-- 🍉 **[Juice Fruit](/en/games/juice-fruit)** — light, juicy fun for a quick break.
-- ⚗️ **[AlcheCode TD — The Alchemist](/en/games/alchecode-td)** — tower defense meets alchemy, currently in development.
+- 🌀 **[MazeEscape](/en/games/maze-escape/)** — escape the maze through the fog of war, with a hard mode for the brave.
+- 🐍 **[Snake3D](/en/games/snake-3d/)** — the classic snake from your childhood, now in 3D.
+- 🍉 **[Juice Fruit](/en/games/juice-fruit/)** — light, juicy fun for a quick break.
+- ⚗️ **[AlcheCode TD — The Alchemist](/en/games/alchecode-td/)** — tower defense meets alchemy, currently in development.
 
-👉 See them all on the **[Games page](/en/games)**.
+👉 See them all on the **[Games page](/en/games/)**.
 
 💡 *Tip:* sign in to have your progress **saved to the cloud** and your name on the **leaderboard**. Who's going to be the first one at the top? 🏆
 
 ## 📖 Devlog — behind the scenes
 
-In the **[Devlog](/en/blog)** I write about everything: what worked, what broke, and which bug kept me up for a week (yes, I'm looking at you, collision 😤). If you're learning to make games too, I hope these posts make the road feel a little less lonely.
+In the **[Devlog](/en/blog/)** I write about everything: what worked, what broke, and which bug kept me up for a week (yes, I'm looking at you, collision 😤). If you're learning to make games too, I hope these posts make the road feel a little less lonely.
 
 ## 🤝 Let's go together
 

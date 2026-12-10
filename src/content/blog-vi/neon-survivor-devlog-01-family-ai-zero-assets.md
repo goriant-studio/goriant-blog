@@ -105,7 +105,7 @@ Mình thật sự hy vọng game sẽ được nhiều người chơi và đón 
 
 👉 **[Chơi ngay tại neon.goriant.com](https://neon.goriant.com)**. Chạy trên trình duyệt, cả máy tính lẫn điện thoại, không cần cài đặt.
 
-Muốn biết thêm về game? Đọc bài **[Bạn trụ được bao lâu giữa bầy Swarm?](/vi/blog/neon-survivor-ban-tru-duoc-bao-lau)** hoặc ghé **[trang Neon Survivor](/vi/games/neon-survivor)**.
+Muốn biết thêm về game? Đọc bài **[Bạn trụ được bao lâu giữa bầy Swarm?](/vi/blog/neon-survivor-ban-tru-duoc-bao-lau/)** hoặc ghé **[trang Neon Survivor](/vi/games/neon-survivor/)**.
 
 Và theo dõi **[fanpage Goriant Gaming](https://www.facebook.com/goriantgaming)** để đón các devlog tiếp theo, Boss mới và chiêu thức mới. Để lại bình luận thời gian sống sót tốt nhất của bạn, hoặc ý tưởng Boss điên rồ nhất cho Andy nhé. ⚡
 

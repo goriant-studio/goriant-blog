@@ -8,7 +8,7 @@ tags: ["tutorial", "multiplayer", "websocket", "javascript", "nodejs", "phaser"]
 product: "coop-relay-starter"
 ---
 
-[Neon Survivor](/vi/games/neon-survivor) có chế độ co-op: tối đa 4 người một phòng, mỗi người chạy game Phaser trong trình duyệt của mình, cùng đánh một bầy quái. Bài này giải thích phần mạng đứng sau nó, với số liệu thật, để bạn làm được điều tương tự cho game của mình.
+[Neon Survivor](/vi/games/neon-survivor/) có chế độ co-op: tối đa 4 người một phòng, mỗi người chạy game Phaser trong trình duyệt của mình, cùng đánh một bầy quái. Bài này giải thích phần mạng đứng sau nó, với số liệu thật, để bạn làm được điều tương tự cho game của mình.
 
 Không framework, không dịch vụ game server nào: một WebSocket, một `DataView`, và vài trăm dòng Node.
 
@@ -241,6 +241,6 @@ Một cái bẫy với môi trường dev: `npm run dev` của Neon Survivor ch�
 - **Dự đoán phía client cho phát bắn của mình:** tạo viên đạn ngay lập tức, gửi sự kiện sau. Chờ server thì bắn sẽ có cảm giác trễ.
 - **Chế độ đối kháng:** relay không đủ khi người chơi là đối thủ. Lúc đó server phải tự mô phỏng di chuyển và trúng đòn, client chỉ gửi thao tác.
 
-Bạn có thể [chơi co-op Neon Survivor ở đây](/vi/games/neon-survivor) (gửi link mời phòng cho một người bạn) và đọc chuyện game được làm thế nào ở [Devlog #1](/vi/blog/neon-survivor-devlog-01-family-ai-zero-assets).
+Bạn có thể [chơi co-op Neon Survivor ở đây](/vi/games/neon-survivor/) (gửi link mời phòng cho một người bạn) và đọc chuyện game được làm thế nào ở [Devlog #1](/vi/blog/neon-survivor-devlog-01-family-ai-zero-assets/).
 
 **Browser Co-op Starter** bên dưới là kiến trúc này rút gọn thành thứ bạn chạy được trong một phút: server relay, codec dùng chung, lớp `Net` phía client có gửi delta và thống kê, cùng một demo canvas nhỏ để bạn thay bằng game của mình.

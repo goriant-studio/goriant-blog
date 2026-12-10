@@ -19,7 +19,7 @@ const t = {
   en: { kicker: "Source code", includes: "What you get", gumroad: "Get it on Gumroad", itch: "Get it on itch.io", note: "Use it in your own games, commercial ones included. Free updates." },
   vi: { kicker: "Mã nguồn", includes: "Bạn nhận được", gumroad: "Mua trên Gumroad", itch: "Mua trên itch.io", note: "Dùng cho game của bạn, kể cả game thương mại. Cập nhật miễn phí." },
 }[lang];
-const tutorialUrl = p?.tutorial ? `/${lang}/blog/${p.tutorial}` : null;
+const tutorialUrl = p?.tutorial ? `/${lang}/blog/${p.tutorial}/` : null;
 ---
 
 {live && p && (

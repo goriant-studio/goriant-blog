@@ -8,7 +8,7 @@ tags: ["tutorial", "multiplayer", "websocket", "javascript", "nodejs", "phaser"]
 product: "coop-relay-starter"
 ---
 
-[Neon Survivor](/en/games/neon-survivor) has a co-op mode: up to 4 players in a room, each running a Phaser game in their browser, fighting the same swarm. This post explains the netcode behind it, with the real numbers, so you can build the same thing for your game.
+[Neon Survivor](/en/games/neon-survivor/) has a co-op mode: up to 4 players in a room, each running a Phaser game in their browser, fighting the same swarm. This post explains the netcode behind it, with the real numbers, so you can build the same thing for your game.
 
 No framework, no game-server product: a WebSocket, a `DataView`, and a few hundred lines of Node.
 
@@ -241,6 +241,6 @@ One trap with a local dev setup: Neon Survivor's `npm run dev` runs a Vite plugi
 - **Client-side prediction for your own shots:** spawn your bullet immediately, send the event after. Waiting for the server makes shooting feel laggy.
 - **Competitive modes:** the relay model is not enough when players are enemies. The server then has to simulate movement and hits itself, and clients only send input.
 
-You can [play Neon Survivor co-op here](/en/games/neon-survivor) (share the room invite with a friend) and read how the game was made in [Devlog #1](/en/blog/neon-survivor-devlog-01-family-ai-zero-assets).
+You can [play Neon Survivor co-op here](/en/games/neon-survivor/) (share the room invite with a friend) and read how the game was made in [Devlog #1](/en/blog/neon-survivor-devlog-01-family-ai-zero-assets/).
 
 The **Browser Co-op Starter** below is this architecture cut down to something you can run in a minute: the relay server, the shared codec, a client `Net` class with delta sending and stats, and a small canvas demo to replace with your own game.

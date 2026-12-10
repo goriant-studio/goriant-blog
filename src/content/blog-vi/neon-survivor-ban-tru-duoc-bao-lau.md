@@ -49,7 +49,7 @@ Không rủ được ai cũng không sao. Ở chế độ Solo, bạn có một 
 
 👉 **[neon.goriant.com](https://neon.goriant.com)**
 
-Xem thêm thông tin game tại **[trang Neon Survivor](/vi/games/neon-survivor)**.
+Xem thêm thông tin game tại **[trang Neon Survivor](/vi/games/neon-survivor/)**.
 
 ## 🏆 Thử thách cho bạn
 

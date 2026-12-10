@@ -8,7 +8,17 @@ import tailwindcss from "@tailwindcss/vite";
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://goriant.com',
-	integrations: [mdx(), sitemap({ filter: (page) => !page.includes('/admin') })],
+	// GitHub Pages serves /foo/index.html and 301s /foo → http://…/foo/ (extra hop, http downgrade).
+	// Generate and link every URL with a trailing slash so links, canonical and sitemap all agree.
+	trailingSlash: 'always',
+	build: { format: 'directory' },
+	integrations: [
+		mdx(),
+		sitemap({
+			// Private / utility pages: admin, affiliate redirects, client-side player profiles.
+			filter: (page) => !/\/(admin|go|u)(\/|$)/.test(new URL(page).pathname),
+		}),
+	],
 	vite: {
     	plugins: [tailwindcss()],
   	},
