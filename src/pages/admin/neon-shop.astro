@@ -1,0 +1,377 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Neon shop">
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-2xl font-bold">Neon shop: báo cáo bán hàng</h1>
+      <span id="shop-window" class="text-sm text-neutral-400"></span>
+      <div id="shop-range" class="ml-auto flex overflow-hidden rounded border border-white/10 text-sm">
+        <button type="button" data-days="7" class="px-3 py-1 hover:bg-white/10">7 ngày</button>
+        <button type="button" data-days="30" class="px-3 py-1 hover:bg-white/10">30 ngày</button>
+        <button type="button" data-days="90" class="px-3 py-1 hover:bg-white/10">90 ngày</button>
+      </div>
+    </div>
+
+    <div id="shop-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <div id="shop-body" class="space-y-8" hidden>
+      <div id="shop-alerts" class="space-y-2"></div>
+
+      <section id="shop-tiles" class="grid grid-cols-2 gap-4 lg:grid-cols-4"></section>
+
+      <section>
+        <h2 class="mb-1 text-lg font-semibold">Phễu mua hàng</h2>
+        <p class="mb-3 text-xs text-neutral-400">
+          Hai bước đầu đếm theo lượt tải trang (client gửi, có thể bị chặn quảng cáo làm thiếu); hai bước sau đếm theo
+          đơn trong database. Chỉ dùng để xem tỷ lệ, không dùng để đối soát.
+        </p>
+        <div id="shop-funnel" class="space-y-2 rounded border border-white/10 p-4"></div>
+        <p id="shop-funnel-extra" class="mt-2 text-sm text-neutral-400"></p>
+      </section>
+
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">Doanh thu theo món</h2>
+        <div class="overflow-x-auto rounded border border-white/10">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-white/10 text-neutral-400">
+              <tr>
+                <th class="px-4 py-2 font-medium">SKU</th>
+                <th class="px-4 py-2 text-right font-medium">Đơn</th>
+                <th class="px-4 py-2 text-right font-medium">Người mua</th>
+                <th class="px-4 py-2 text-right font-medium">Quà</th>
+                <th class="px-4 py-2 text-right font-medium">USD</th>
+                <th class="px-4 py-2 text-right font-medium">RON</th>
+              </tr>
+            </thead>
+            <tbody id="shop-skus"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Theo bậc giá</h2>
+          <div class="overflow-x-auto rounded border border-white/10">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-white/10 text-neutral-400">
+                <tr>
+                  <th class="px-4 py-2 font-medium">Bậc</th>
+                  <th class="px-4 py-2 text-right font-medium">Đơn</th>
+                  <th class="px-4 py-2 text-right font-medium">USD</th>
+                </tr>
+              </thead>
+              <tbody id="shop-tiers"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Bấm mua theo món</h2>
+          <div class="overflow-x-auto rounded border border-white/10">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-white/10 text-neutral-400">
+                <tr>
+                  <th class="px-4 py-2 font-medium">SKU</th>
+                  <th class="px-4 py-2 text-right font-medium">Lần bấm</th>
+                  <th class="px-4 py-2 text-right font-medium">Bấm tặng</th>
+                </tr>
+              </thead>
+              <tbody id="shop-clicks"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Giữ chân (từ trận đầu tiên)</h2>
+          <div class="overflow-x-auto rounded border border-white/10">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-white/10 text-neutral-400">
+                <tr>
+                  <th class="px-4 py-2 font-medium"></th>
+                  <th class="px-4 py-2 text-right font-medium">Đã mua</th>
+                  <th class="px-4 py-2 text-right font-medium">Chưa mua</th>
+                </tr>
+              </thead>
+              <tbody id="shop-retention"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Khác</h2>
+          <dl id="shop-misc" class="space-y-2 rounded border border-white/10 p-4 text-sm"></dl>
+        </section>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { neonAdminFetch, NEON_API_URL, type AdminApiError } from "../../lib/admin-api";
+
+  type Group = { users: number; retained: number };
+  type Report = {
+    window: { since: string; until: string; days: number };
+    preQuote: {
+      opens: number;
+      openSessions: number;
+      openByState: Record<string, number>;
+      signinClicks: number;
+      linkClicks: number;
+      buyClicks: number;
+      buyClickSessions: number;
+      openToBuyClick: number | null;
+      clicksBySku: { sku: string; clicks: number; gifts: number }[];
+      failReasons: { reason: string; n: number }[];
+    };
+    funnel: {
+      quotes: number;
+      quoteUsers: number;
+      paid: number;
+      paidUsers: number;
+      abandoned: number;
+      mismatch: number;
+      giftQuotes: number;
+      giftsPaid: number;
+      quoteToPaid: number | null;
+    };
+    revenue: {
+      usdCents: number;
+      wei: string;
+      bySku: { sku: string; orders: number; buyers: number; usd_cents: number; wei: string; gifts: number }[];
+      byTier: { id: string; label: string; orders: number; usdCents: number }[];
+    };
+    conversion: { activeAccounts: number; buyers: number; rate: number | null };
+    class4: Record<string, number>;
+    retention: { d7: { buyers: Group; nonBuyers: Group }; d30: { buyers: Group; nonBuyers: Group } };
+    ops: { mismatchAllTime: number; slowGrants: number };
+  };
+
+  const nf = new Intl.NumberFormat("vi-VN");
+  const usd = (cents: number) => `$${(Number(cents || 0) / 100).toFixed(2)}`;
+  const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
+  const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+
+  /** wei (string) → RON with 2 decimals, using BigInt so large sums stay exact. */
+  function ron(wei: string) {
+    const centi = BigInt(wei || "0") / 10n ** 16n;
+    return `${nf.format(Number(centi / 100n))},${(centi % 100n).toString().padStart(2, "0")}`;
+  }
+
+  const statusEl = document.getElementById("shop-status")!;
+  const bodyEl = document.getElementById("shop-body")!;
+  const windowEl = document.getElementById("shop-window")!;
+  const rangeBtns = [...document.querySelectorAll<HTMLButtonElement>("#shop-range button")];
+
+  let days = 30;
+  let reqId = 0;
+
+  // Build elements with textContent only: API data is never inserted as HTML.
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function tile(label: string, value: string, sub: string) {
+    const box = el("div", "rounded border border-white/10 p-4");
+    box.append(
+      el("p", "text-xs uppercase tracking-wide text-neutral-400", label),
+      el("p", "mt-1 text-2xl font-bold tabular-nums", value),
+      el("p", "mt-1 text-xs text-neutral-400", sub),
+    );
+    return box;
+  }
+
+  function row(cells: [string, string?][]) {
+    const tr = el("tr", "border-b border-white/5 last:border-0");
+    for (const [text, cls = ""] of cells) tr.append(el("td", `px-4 py-2 ${cls}`, text));
+    return tr;
+  }
+
+  function fill(tbody: HTMLElement, rows: HTMLElement[], cols: number, empty: string) {
+    if (rows.length) return tbody.replaceChildren(...rows);
+    const td = el("td", "px-4 py-3 text-neutral-400", empty);
+    (td as HTMLTableCellElement).colSpan = cols;
+    const tr = el("tr", "");
+    tr.append(td);
+    tbody.replaceChildren(tr);
+  }
+
+  const NUM = "text-right tabular-nums";
+
+  // Funnel: one series, horizontal bars scaled to the first step, value + step rate labelled directly.
+  function renderFunnel(r: Report) {
+    const steps = [
+      { label: "Mở cửa hàng", value: r.preQuote.openSessions, unit: "lượt" },
+      { label: "Bấm mua", value: r.preQuote.buyClickSessions, unit: "lượt" },
+      { label: "Báo giá", value: r.funnel.quotes, unit: "đơn" },
+      { label: "Đã trả", value: r.funnel.paid, unit: "đơn" },
+    ];
+    const max = Math.max(1, ...steps.map((s) => s.value));
+    const box = document.getElementById("shop-funnel")!;
+    box.replaceChildren(
+      ...steps.map((s, i) => {
+        const prev = i > 0 ? steps[i - 1].value : null;
+        const rate = prev ? ` · ${pct(s.value / prev)} so với bước trước` : "";
+        const line = el("div", "grid grid-cols-[7rem_1fr] items-center gap-3 text-sm");
+        line.title = `${s.label}: ${nf.format(s.value)} ${s.unit}${rate}`;
+        const track = el("div", "flex items-center gap-2");
+        const bar = el("div", "h-5 rounded-r bg-blue-400");
+        bar.style.width = s.value > 0 ? `max(2px, ${(s.value / max) * 75}%)` : "0";
+        track.append(bar, el("span", "whitespace-nowrap tabular-nums text-neutral-200", `${nf.format(s.value)} ${s.unit}`));
+        if (rate) track.append(el("span", "whitespace-nowrap text-xs text-neutral-400", rate.slice(3)));
+        line.append(el("span", "text-neutral-400", s.label), track);
+        return line;
+      }),
+    );
+
+    const p = r.preQuote;
+    const states = ["login", "no_wallet", "ready"].map((k) => `${k} ${nf.format(p.openByState[k] || 0)}`).join(", ");
+    const parts = [
+      `Lượt mở theo trạng thái: ${states}`,
+      `Bấm đăng nhập ${nf.format(p.signinClicks)} · bấm liên kết ví ${nf.format(p.linkClicks)}`,
+      `Bỏ dở ${nf.format(r.funnel.abandoned)} · quà tặng ${nf.format(r.funnel.giftsPaid)}/${nf.format(r.funnel.giftQuotes)} đã trả`,
+    ];
+    if (p.failReasons.length) parts.push(`Mua không thành: ${p.failReasons.map((f) => `${f.reason} ${f.n}`).join(", ")}`);
+    document.getElementById("shop-funnel-extra")!.textContent = parts.join(" • ");
+  }
+
+  function alertBox(text: string) {
+    const box = el("div", "flex items-start gap-2 rounded border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm text-amber-100");
+    box.append(el("span", "font-bold", "⚠ Cần xem:"), el("span", "", text));
+    return box;
+  }
+
+  function render(r: Report) {
+    windowEl.textContent = `${day(r.window.since)} → ${day(r.window.until)}`;
+
+    const alerts: HTMLElement[] = [];
+    if (r.ops.mismatchAllTime > 0) {
+      alerts.push(alertBox(`${nf.format(r.ops.mismatchAllTime)} đơn mismatch (mọi lúc). Xử lý bằng deploy/shop-admin.sh theo SHOP_RUNBOOK.md.`));
+    }
+    if (r.ops.slowGrants > 0) {
+      alerts.push(alertBox(`${nf.format(r.ops.slowGrants)} đơn được cấp sau khi báo giá hết hạn quá 5 phút trong kỳ.`));
+    }
+    document.getElementById("shop-alerts")!.replaceChildren(...alerts);
+
+    document.getElementById("shop-tiles")!.replaceChildren(
+      tile("Doanh thu", usd(r.revenue.usdCents), `≈ ${ron(r.revenue.wei)} RON`),
+      tile("Đơn đã trả", nf.format(r.funnel.paid), `${nf.format(r.funnel.paidUsers)} người mua`),
+      tile(
+        "Chuyển đổi",
+        pct(r.conversion.rate),
+        `${nf.format(r.conversion.buyers)}/${nf.format(r.conversion.activeAccounts)} tài khoản hoạt động có mua`,
+      ),
+      tile("Báo giá → trả", pct(r.funnel.quoteToPaid), `${nf.format(r.funnel.quotes)} báo giá, ${nf.format(r.funnel.quoteUsers)} người`),
+    );
+
+    renderFunnel(r);
+
+    fill(
+      document.getElementById("shop-skus")!,
+      r.revenue.bySku.map((s) =>
+        row([
+          [s.sku, "font-mono text-xs"],
+          [nf.format(s.orders), NUM],
+          [nf.format(s.buyers), NUM],
+          [nf.format(s.gifts), NUM],
+          [usd(s.usd_cents), NUM],
+          [ron(s.wei), NUM],
+        ]),
+      ),
+      6,
+      "Chưa có đơn nào được trả trong kỳ.",
+    );
+
+    fill(
+      document.getElementById("shop-tiers")!,
+      r.revenue.byTier.map((t) => row([[t.label], [nf.format(t.orders), NUM], [usd(t.usdCents), NUM]])),
+      3,
+      "—",
+    );
+
+    fill(
+      document.getElementById("shop-clicks")!,
+      r.preQuote.clicksBySku.map((c) => row([[c.sku, "font-mono text-xs"], [nf.format(c.clicks), NUM], [nf.format(c.gifts), NUM]])),
+      3,
+      "Chưa có lượt bấm mua trong kỳ.",
+    );
+
+    const ret = (g: Group) => (g.users ? `${nf.format(g.retained)}/${nf.format(g.users)} (${pct(g.retained / g.users)})` : "—");
+    fill(
+      document.getElementById("shop-retention")!,
+      (["d7", "d30"] as const).map((k) =>
+        row([[k.toUpperCase()], [ret(r.retention[k].buyers), NUM], [ret(r.retention[k].nonBuyers), NUM]]),
+      ),
+      3,
+      "—",
+    );
+
+    const c4 = Object.entries(r.class4);
+    const misc: [string, string][] = [
+      ["Nhân vật 4 (theo nguồn)", c4.length ? c4.map(([k, v]) => `${k} ${nf.format(v)}`).join(", ") : "chưa ai có"],
+      ["Đơn mismatch (mọi lúc)", nf.format(r.ops.mismatchAllTime)],
+      ["Cấp chậm (> 5 phút sau hạn báo giá)", nf.format(r.ops.slowGrants)],
+      ["Lỗi nguồn giá", "không lưu trong database: journalctl -u neon-swarm | grep shop:price"],
+    ];
+    document.getElementById("shop-misc")!.replaceChildren(
+      ...misc.map(([k, v]) => {
+        const div = el("div", "flex flex-wrap justify-between gap-x-4");
+        div.append(el("dt", "text-neutral-400", k), el("dd", "tabular-nums", v));
+        return div;
+      }),
+    );
+  }
+
+  function syncRange() {
+    for (const b of rangeBtns) {
+      const on = Number(b.dataset.days) === days;
+      b.classList.toggle("bg-white/15", on);
+      b.classList.toggle("font-semibold", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  function errorText(status: number) {
+    if (status === 0) return `Không kết nối được neon server (${NEON_API_URL}).`;
+    if (status === 401) return "Neon server không thấy phiên đăng nhập (cookie chưa gửi tới neon).";
+    if (status === 403) return "Neon server báo bạn không có quyền admin.";
+    if (status === 503) return "Neon server tạm thời không mở được database hoặc không hỏi được api.goriant.com.";
+    return `Không tải được báo cáo (HTTP ${status}).`;
+  }
+
+  async function load() {
+    const id = ++reqId;
+    syncRange();
+    statusEl.hidden = false;
+    statusEl.textContent = "Đang tải báo cáo…";
+    try {
+      const report = await neonAdminFetch<Report>(`/api/admin/shop/report?days=${days}`);
+      if (id !== reqId) return; // a newer range click won
+      statusEl.hidden = true;
+      bodyEl.hidden = false;
+      render(report);
+    } catch (err) {
+      if (id !== reqId) return;
+      statusEl.replaceChildren();
+      const retry = el("button", "rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại");
+      (retry as HTMLButtonElement).type = "button";
+      retry.addEventListener("click", load);
+      statusEl.append(el("span", "", errorText((err as AdminApiError).status ?? 0)), retry);
+    }
+  }
+
+  for (const b of rangeBtns) {
+    b.addEventListener("click", () => {
+      days = Number(b.dataset.days);
+      load();
+    });
+  }
+
+  // Starts once the layout's gate has confirmed admin access.
+  document.addEventListener("admin:ready", load);
+</script>

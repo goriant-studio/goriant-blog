@@ -11,6 +11,21 @@ export type AdminApiError = Error & { status: number };
  */
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const base = (window as unknown as { GoriantCloud?: CloudGlobal }).GoriantCloud?.apiUrl ?? '';
+  return requestJson<T>(base, path, init);
+}
+
+/**
+ * Neon game server (neon.goriant.com) admin routes, e.g. /api/admin/shop/report.
+ * The neon server checks admin rights by asking api.goriant.com with the same session cookie.
+ * Override with PUBLIC_NEON_API_URL (e.g. http://localhost:5174 for the neon Vite dev server).
+ */
+export const NEON_API_URL = (import.meta.env.PUBLIC_NEON_API_URL || 'https://neon.goriant.com').replace(/\/$/, '');
+
+export function neonAdminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return requestJson<T>(NEON_API_URL, path, init);
+}
+
+async function requestJson<T>(base: string, path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && init.body !== null && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
