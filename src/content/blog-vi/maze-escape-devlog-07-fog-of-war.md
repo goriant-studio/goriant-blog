@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog07.png"
 seoTitle: "Maze Escape #7: Fog of War, hai lỗi ngớ ngẩn"
+series: "Maze Escape Devlog"
+seriesOrder: 7
 ---
 
 #### Level 4 ban đầu chỉ được mình xem là một tính năng "tô điểm cho đẹp": **Fog of War**.

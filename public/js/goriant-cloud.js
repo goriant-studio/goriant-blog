@@ -309,6 +309,35 @@
       return request('DELETE', '/api/follows/' + encodeURIComponent(topic));
     },
 
+    /** Blog post stats: { slug: { views, reactions: { fire, game, idea, heart }, mine: [kind] } } (max 50 slugs). */
+    postStats: function (slugs) {
+      return request('GET', '/api/posts/stats?ids=' + slugs.map(encodeURIComponent).join(',')).then(function (r) {
+        return r.stats;
+      });
+    },
+
+    /** Counts one view of a blog post (once per visitor per day on the server). */
+    postView: function (slug) {
+      return request('POST', '/api/posts/' + encodeURIComponent(slug) + '/view');
+    },
+
+    /** Adds (on = true) or removes a reaction ("fire" | "game" | "idea" | "heart"); resolves the post's stats. */
+    react: function (slug, kind, on) {
+      return request(on ? 'PUT' : 'DELETE', '/api/posts/' + encodeURIComponent(slug) + '/reactions/' + kind);
+    },
+
+    /** Most viewed posts: [{ slug, views }]. */
+    popularPosts: function (days, limit) {
+      return request('GET', '/api/posts/popular?days=' + (days || 30) + '&limit=' + (limit || 5)).then(function (r) {
+        return r.posts;
+      });
+    },
+
+    /** Email-only devlog subscription (double opt-in). website = honeypot field value. */
+    subscribe: function (email, lang, website) {
+      return request('POST', '/api/subscribe', { email: email, lang: lang, website: website || '' });
+    },
+
     /** Resolves true when the signed-in player is an active supporter (false for guests or on error). */
     isSupporter: function () {
       return request('GET', '/api/supporters/me')

@@ -1,0 +1,33 @@
+---
+// B1.5 Previous / next post at the end of a post (same game first, see prevNext in lib/blog.ts).
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+import { postUrl, type Post } from "../../lib/blog";
+
+interface Props {
+  lang: Lang;
+  prev?: Post;
+  next?: Post;
+}
+
+const { lang, prev, next } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+---
+
+{(prev || next) && (
+  <nav class="not-prose mt-12 grid gap-4 sm:grid-cols-2" aria-label={`${t.prev} / ${t.next}`}>
+    {prev ? (
+      <a href={postUrl(lang, prev)} rel="prev" class="group rounded-xl border border-white/10 bg-white/5 p-4 transition hover:bg-white/10">
+        <span class="text-xs text-white/50">{t.prev}</span>
+        <span class="mt-1 block font-semibold text-white group-hover:text-primary-pink">{prev.data.title}</span>
+      </a>
+    ) : <span class="hidden sm:block" />}
+    {next && (
+      <a href={postUrl(lang, next)} rel="next" class="group rounded-xl border border-white/10 bg-white/5 p-4 text-right transition hover:bg-white/10">
+        <span class="text-xs text-white/50">{t.next}</span>
+        <span class="mt-1 block font-semibold text-white group-hover:text-primary-pink">{next.data.title}</span>
+      </a>
+    )}
+  </nav>
+)}

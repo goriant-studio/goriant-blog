@@ -1,9 +1,12 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "./BaseLayout.astro";
-import { postDescription } from "../lib/blog";
+import { postDescription, relatedByTags } from "../lib/blog";
+import TableOfContents from "../components/blog/TableOfContents.astro";
+import ReadingTools from "../components/blog/ReadingTools.astro";
+import MostRead from "../components/blog/MostRead.astro";
 
-const { lang = "vi", title, description, image, alternates, jsonLd, canonicalPath } = Astro.props;
+const { lang = "vi", title, description, image, alternates, jsonLd, canonicalPath, headings = [] } = Astro.props;
 const { slug } = Astro.params;
 
 // 🔁 Collection theo ngôn ngữ
@@ -20,24 +23,32 @@ if (!currentPost) {
 // Current game
 const currentGame = currentPost?.data?.game;
 
-// Related posts (same game)
-const relatedPosts = (
-  currentGame
-    ? allPosts.filter((p) => p?.data?.game === currentGame && p.id !== slug)
-    : []
-).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+// Related posts: same game; a post without a game gets the posts sharing the most tags (B2.3).
+const listed = allPosts.filter((p) => !p.data.unlisted);
+const relatedPosts = currentGame
+  ? listed
+      .filter((p) => p?.data?.game === currentGame && p.id !== slug)
+      .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  : relatedByTags(listed as any, currentPost as any);
+const relatedIds = new Set(relatedPosts.map((p) => p.id));
 
-// Non-related posts
-const nonRelatedPosts = allPosts
-  .filter((p) => (currentGame ? p?.data?.game !== currentGame : p.id !== slug))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+// Other posts: the newest few (the full list lives on /blog/ and /blog/archive/).
+const OTHER_MAX = 6;
+const nonRelatedPosts = listed
+  .filter((p) => p.id !== slug && !relatedIds.has(p.id) && (!currentGame || p?.data?.game !== currentGame))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, OTHER_MAX);
 
 // 🔁 Text theo ngôn ngữ
 const t = {
-  relatedTitle:
-    lang === "en"
-      ? `📓 Devlogs ${currentGame ?? "for this game"}`
-      : `📓 Devlog ${currentGame ?? "cùng game"}`,
+  relatedTitle: currentGame
+    ? lang === "en"
+      ? `📓 Devlogs ${currentGame}`
+      : `📓 Devlog ${currentGame}`
+    : lang === "en"
+      ? "📚 Related posts"
+      : "📚 Bài liên quan",
+  archive: lang === "en" ? "All posts →" : "Xem tất cả bài →",
 
   otherTitle: lang === "en" ? "📓 Other devlogs" : "📓 Devlog khác",
 
@@ -84,6 +95,9 @@ const t = {
     .sidebar-column {
       position: sticky;
       top: 6rem;
+      max-height: calc(100vh - 7rem);
+      overflow-y: auto;
+      scrollbar-width: thin;
 
       display: flex;
       flex-direction: column;
@@ -162,18 +176,24 @@ const t = {
       }
       .sidebar-column {
         position: static;
+        max-height: none;
+        overflow: visible;
       }
     }
   </style>
+
+  <ReadingTools lang={lang} slug={slug} title={currentPost.data.title} />
 
   <main class="devlog-layout pt-40 pb-28">
     <article class="devlog-main prose prose-invert prose-zinc max-w-none">
       <slot />
     </article>
 
-    <aside class="sidebar-column">
+    <aside class="sidebar-column" data-pagefind-ignore>
+      <TableOfContents headings={headings} lang={lang} variant="sidebar" />
+
       <!-- RELATED -->
-      <section class="devlog-sidebar">
+      {(currentGame || relatedPosts.length > 0) && <section class="devlog-sidebar">
         <h3 class="sidebar-title">{t.relatedTitle}</h3>
 
         {
@@ -194,7 +214,9 @@ const t = {
             <p class="empty-hint">{t.emptyRelated}</p>
           )
         }
-      </section>
+      </section>}
+
+      <MostRead lang={lang} exclude={slug} />
 
       <!-- NON-RELATED -->
       <section class="devlog-sidebar">
@@ -218,6 +240,7 @@ const t = {
             <p class="empty-hint">{t.emptyOther}</p>
           )
         }
+        <a href={`/${lang}/blog/archive/`} class="mt-3 inline-block text-sm text-white/60 hover:text-white">{t.archive}</a>
       </section>
     </aside>
   </main>

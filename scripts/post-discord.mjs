@@ -54,6 +54,11 @@ for (const file of added) {
   const slug = file.split('/').pop().replace(/\.mdx?$/, '');
   const fm = frontmatter(file);
   if (fm.draft === 'true' || !fm.title) continue;
+  // A file added for an old post (a late translation, a backfill) is not news: skip posts dated > 14 days ago.
+  if (fm.date && Date.now() - new Date(fm.date).getTime() > 14 * 864e5) {
+    console.log(`${slug} (${lang}): dated ${fm.date}, older than 14 days; skipping`);
+    continue;
+  }
   const posts = bySlug.get(slug) ?? {};
   posts[lang] = { title: fm.title, description: fm.description, url: `${SITE}/${lang}/blog/${slug}/${UTM}` };
   bySlug.set(slug, posts);

@@ -1,0 +1,36 @@
+---
+// B2.5 Blog index pages 2…n (page 1 is /en/blog/).
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import BlogList from "../../../../components/blog/BlogList.astro";
+import t from "../../../../i18n/en";
+import { blogPageUrl, getPosts, PAGE_SIZE } from "../../../../lib/blog";
+
+export async function getStaticPaths() {
+  const posts = await getPosts("en");
+  const otherTotal = Math.ceil((await getPosts("vi")).length / PAGE_SIZE);
+  const total = Math.ceil(posts.length / PAGE_SIZE);
+  return Array.from({ length: Math.max(0, total - 1) }, (_, i) => i + 2).map((n) => ({
+    params: { page: String(n) },
+    props: { n, total, posts, otherHas: n <= otherTotal },
+  }));
+}
+
+const { n, total, posts, otherHas } = Astro.props;
+---
+
+<BaseLayout
+  lang="en"
+  title={`${t.blog.title} – ${t.blog.page(n)}`}
+  description={t.blog.intro}
+  alternates={{ vi: otherHas ? blogPageUrl("vi", n) : null }}
+  fallbackPath="/blog"
+>
+  <BlogList
+    lang="en"
+    posts={posts.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE)}
+    allPosts={posts}
+    heading={t.blog.title}
+    intro={t.blog.page(n)}
+    page={{ current: n, total }}
+  />
+</BaseLayout>

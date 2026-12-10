@@ -1,7 +1,10 @@
 ---
 // Devlog card: whole card is clickable (stretched title link), tags link to tag pages.
 import { Image } from "astro:assets";
-import { postUrl, tagUrl, type Post } from "../../lib/blog";
+import { postUrl, readingMinutes, slugOf, tagUrl, type Post } from "../../lib/blog";
+import { readingKey } from "../../lib/reading";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
 import type { Lang } from "../../data/games";
 
 interface Props {
@@ -13,9 +16,18 @@ interface Props {
 
 const { post, lang, showGame = false } = Astro.props;
 const { title, description, date, game, tags = [], heroImage } = post.data;
+const minutes = readingMinutes(post.body, lang);
+const tb = (lang === "en" ? en : vi).blog;
+const minRead = tb.minRead;
+const slug = slugOf(post);
 ---
 
+<script is:inline src="/js/goriant-cloud.js"></script>
+
 <article
+  data-post-card={slug}
+  data-reading-key={readingKey(lang, slug)}
+  data-lang={lang}
   class="relative rounded-xl bg-white/5 backdrop-blur border border-white/10 p-6 transition hover:bg-white/10"
 >
   {heroImage && (
@@ -24,6 +36,9 @@ const { title, description, date, game, tags = [], heroImage } = post.data;
   <p class="mt-4 mb-2 text-xs text-white/50">
     {date.toLocaleDateString(lang === "en" ? "en-US" : "vi-VN")}
     {showGame && game && ` – ${game}`}
+    {` · ${minutes} ${minRead}`}
+    <span class="hidden" data-card-views>{" · 👁 "}<span data-n></span></span>
+    <span class="ml-2 hidden rounded-full bg-green-500/15 px-2 py-0.5 text-[0.7rem] text-green-300" data-read-badge>{tb.readBadge}</span>
   </p>
 
   <h2 class="mt-2 text-lg font-semibold text-white">
@@ -45,3 +60,32 @@ const { title, description, date, game, tags = [], heroImage } = post.data;
     </div>
   )}
 </article>
+
+<script>
+  // B4.4 "Read" badge from the reading-position store; B4.1 view counts from api.goriant.com (one request per page).
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-post-card]")];
+  let reading: Record<string, { done?: boolean }> = {};
+  try {
+    reading = JSON.parse(localStorage.getItem("goriant:reading") || "{}");
+  } catch {}
+  for (const c of cards) {
+    if (reading[c.dataset.readingKey!]?.done) c.querySelector("[data-read-badge]")?.classList.remove("hidden");
+  }
+  const cloud = (window as any).GoriantCloud;
+  const slugs = [...new Set(cards.map((c) => c.dataset.postCard!))].slice(0, 50);
+  if (cloud && slugs.length) {
+    const fmt = new Intl.NumberFormat(cards[0].dataset.lang === "vi" ? "vi-VN" : "en-US", { notation: "compact" });
+    cloud
+      .postStats(slugs)
+      .then((stats: Record<string, { views: number }>) => {
+        for (const c of cards) {
+          const v = stats[c.dataset.postCard!]?.views;
+          if (!v) continue;
+          const wrap = c.querySelector<HTMLElement>("[data-card-views]")!;
+          wrap.querySelector("[data-n]")!.textContent = fmt.format(v);
+          wrap.classList.remove("hidden");
+        }
+      })
+      .catch(() => {});
+  }
+</script>

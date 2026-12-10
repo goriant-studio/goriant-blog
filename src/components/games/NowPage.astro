@@ -1,0 +1,77 @@
+---
+// B5.3 /<lang>/now/ — every game with a page: status, latest devlog and its roadmap (if any).
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameArt from "./GameArt.astro";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import { pageGames, type Lang } from "../../data/games";
+import { roadmaps } from "../../data/roadmap";
+import { getPosts, postUrl } from "../../lib/blog";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const i18n = lang === "en" ? en : vi;
+const t = i18n.blog;
+const posts = await getPosts(lang);
+const rows = pageGames(lang)
+  .filter((g) => g.badge !== "archived")
+  .map((g) => {
+    const latest = g.devlog ? posts.find((p) => p.data.game === g.devlog!.key) : undefined;
+    return { g, latest, roadmap: roadmaps[g.slug] };
+  })
+  // Games with recent news first.
+  .sort((a, b) => (b.latest?.data.date.valueOf() ?? 0) - (a.latest?.data.date.valueOf() ?? 0));
+const dateFmt = (d: Date) => d.toLocaleDateString(t.dateLocale);
+---
+
+<BaseLayout lang={lang} title={t.nowTitle} description={t.nowIntro} fallbackPath="/now">
+  <main class="mx-auto max-w-5xl px-6 pt-40 pb-24">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-primary-pink">🚧 {t.nowTitle}</h1>
+    <p class="mt-3 text-white/70">{t.nowIntro}</p>
+
+    <div class="mt-10 flex flex-col gap-6">
+      {rows.map(({ g, latest, roadmap }) => (
+        <article class="grid gap-5 rounded-2xl border border-white/10 bg-white/5 p-5 sm:grid-cols-[10rem_1fr]">
+          <a href={`/${lang}/games/${g.slug}/`} class="block aspect-video overflow-hidden rounded-xl sm:aspect-square">
+            <GameArt game={g} lang={lang} />
+          </a>
+          <div>
+            <h2 class="text-xl font-bold text-white">
+              <a href={`/${lang}/games/${g.slug}/`} class="hover:text-primary-pink">{g.page?.title?.[lang] ?? g.name[lang]}</a>
+              {g.page?.pill && <span class="ml-2 align-middle rounded-full border border-white/15 px-2 py-0.5 text-xs font-normal text-white/60">{g.page.pill[lang]}</span>}
+            </h2>
+            <p class="mt-2 text-sm text-white/55">
+              {t.latestDevlog}:{" "}
+              {latest ? (
+                <>
+                  <a href={postUrl(lang, latest)} class="text-white/85 hover:text-white">{latest.data.title}</a>
+                  <span class="text-white/40"> · {dateFmt(latest.data.date)}</span>
+                </>
+              ) : (
+                <span>{t.noDevlog}</span>
+              )}
+            </p>
+            {roadmap && (
+              <div class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wide text-pink-300/80">{t.roadmapNow}</p>
+                  <ul class="mt-1 space-y-0.5 text-white/80">{roadmap.now.map((i) => <li>• {i[lang]}</li>)}</ul>
+                </div>
+                {roadmap.next && roadmap.next.length > 0 && (
+                  <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-purple-300/80">{t.roadmapNext}</p>
+                    <ul class="mt-1 space-y-0.5 text-white/80">{roadmap.next.map((i) => <li>• {i[lang]}</li>)}</ul>
+                  </div>
+                )}
+              </div>
+            )}
+            {roadmap && <a href={`/${lang}/games/${g.slug}/#roadmap`} class="mt-3 inline-block text-xs text-white/50 hover:text-white">{t.roadmap} →</a>}
+          </div>
+        </article>
+      ))}
+    </div>
+  </main>
+</BaseLayout>

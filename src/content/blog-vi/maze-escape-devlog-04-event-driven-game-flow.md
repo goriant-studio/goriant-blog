@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog04.jpg"
 seoTitle: "Maze Escape #4: Vì sao bỏ kế thừa BaseLevel"
+series: "Maze Escape Devlog"
+seriesOrder: 4
 ---
 
 ## 🎮 Vì sao mình dừng dùng BaseLevel inheritance cho game flow

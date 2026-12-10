@@ -9,6 +9,7 @@ import { Hono } from 'hono';
 import { hasRealEmail, WALLET_EMAIL_DOMAIN } from './auth.js';
 import { pool } from './db.js';
 import { isAdmin, logAdmin, readJson, requireUser, sessionOf, SLUG_RE, USER_ID_RE } from './util.js';
+import { sendDevlogToSubscribers } from './subscribers.js';
 
 const env = process.env;
 const SECRET = env.BETTER_AUTH_SECRET || '';
@@ -215,7 +216,12 @@ export async function sendDevlogEmails(slug) {
           [slug],
         );
       }
-      return { emailed };
+      // B4.3 Email-only subscribers (no account) get the same email; tracked in subscriber_devlog_emails.
+      const subscribers = await sendDevlogToSubscribers(slug, (lang, unsub) => {
+        const l = posts[lang] ? lang : Object.keys(posts)[0];
+        return devlogEmail(posts[l], l, unsub);
+      });
+      return { emailed: emailed + subscribers, subscribers };
     } finally {
       await lock.query("select pg_advisory_unlock(hashtext('devlog-email:' || $1))", [slug]);
     }

@@ -5,6 +5,8 @@ date: 2025-12-10
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog01.jpg"
+series: "Maze Escape Devlog"
+seriesOrder: 1
 ---
 
 ## **🎮 Dev Log #1 – The Journey of Creating**

@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog04.jpg"
 seoTitle: "Maze Escape #4: Why I Dropped BaseLevel Inheritance"
+series: "Maze Escape Devlog"
+seriesOrder: 4
 ---
 
 ## 🎮 Why I Stopped Using BaseLevel Inheritance for Game Flow

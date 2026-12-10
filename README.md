@@ -46,8 +46,25 @@ game: "maze-escape"   # optional — links post to a game
 tags: ["devlog"]      # optional
 draft: false          # optional, defaults to false
 heroImage: ./img.png  # optional
+series: "Maze Escape Devlog"  # optional — groups parts of a series ("Part 3 of 8" box)
+seriesOrder: 3                # optional — position in the series
+version: "0.3"                # optional — listed in the changelog on the game page
+embed: false                  # optional — hide the "▶ Play" block that playable games get under each post
 ---
 ```
+
+MDX posts (`.mdx`) can use these without an import: `<PlayableEmbed game="snake-3d" />`,
+`<BeforeAfter before="/a.png" after="/b.png" />`, `<Video src="/clip.webm" poster="/clip.jpg" />`,
+`<Callout type="tip|warn|danger|note" title="…">…</Callout>`, `<Changelog version="0.3">…</Changelog>`.
+
+Roadmaps per game live in `src/data/roadmap.ts` (shown on the game page and `/<lang>/now/`).
+Posts without a `heroImage` get a generated social image (`/og/<lang>/<slug>.png`).
+`node scripts/check-i18n.mjs` lists posts missing a translation (also runs, as warnings, in the deploy workflow).
+
+Code blocks use Expressive Code (Copy button): ` ```js title="main.js" ` adds a file title, ` ```js {2,4-6} ` marks lines.
+
+Search is built by Pagefind after `astro build` (`npm run build`), so it only works on a build
+(`npm run build && npm run preview`), not in `npm run dev`.
 
 ## Facebook Auto-post
 

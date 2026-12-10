@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog03.png"
 seoTitle: "Maze Escape #3: Giữ nhịp, một bước tiến vững chắc"
+series: "Maze Escape Devlog"
+seriesOrder: 3
 ---
 
 Hôm nay mình không làm quá nhiều thứ mới, nhưng là một ngày **giữ được momentum** cho MazeEscape.

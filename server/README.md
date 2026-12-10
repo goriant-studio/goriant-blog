@@ -50,6 +50,13 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET | `/api/wallets/me` | signed in; `{ wallets: [{ address, chainId, primary }] }` (lowercase addresses) |
 | POST | `/api/wallets/link` | signed in; `{ message, signature }` (nonce from `/api/auth/siwe/nonce`) → adds the wallet to the **current** account; `409 wallet_taken` if another account has it; `404` unless `SIWE_ENABLED=1` |
 | DELETE | `/api/wallets/:address` | signed in; removes the wallet (all chains); `409 last_login_method` if it is a wallet-only account's last way to sign in |
+| GET | `/api/posts/stats?ids=a,b` | public; `{ stats: { slug: { views, reactions: { fire, game, idea, heart }, mine: [kind] } } }`, max 50 slugs (blog post slug, shared by EN + VI) |
+| GET | `/api/posts/popular?days=&limit=` | public; most viewed posts `{ days, posts: [{ slug, views }] }` (days 1–365, default 30; limit 1–20, default 5) |
+| POST | `/api/posts/:slug/view` | counts one view per visitor (user or salted IP+UA hash) per post per day |
+| PUT/DELETE | `/api/posts/:slug/reactions/:kind` | guest or signed in; kind `fire` \| `game` \| `idea` \| `heart`; returns the post's stats |
+| POST | `/api/subscribe` | `{ email, lang?, website? }` (website = honeypot); email-only devlog subscription, sends a confirmation email (double opt-in); same answer for known addresses; 5 / hour per IP; `503` if email is off |
+| GET | `/api/subscribe/confirm?i=&s=` | HMAC-signed link from the confirmation email → subscriber active |
+| GET/POST | `/api/subscribe/unsubscribe?i=&s=` | HMAC-signed one-click unsubscribe for email-only subscribers |
 | GET | `/health` | |
 
 Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,

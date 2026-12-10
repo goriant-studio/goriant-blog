@@ -4,6 +4,8 @@ description: "Devlog #1 của Snake 3D: làm lại game rắn săn mồi cổ đ
 date: 2025-03-15
 game: "Snake3D"
 tags: ["threejs", "snake", "3d", "web-game"]
+series: "Snake 3D Devlog"
+seriesOrder: 1
 ---
 
 ## **🐍 Dev Log #1 – Snake3D: Con Rắn Cổ Điển Lên 3D**

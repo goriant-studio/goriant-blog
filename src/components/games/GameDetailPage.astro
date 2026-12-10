@@ -7,6 +7,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import GameMoneyLinks from "../money/GameMoneyLinks.astro";
 import AdSlot from "../money/AdSlot.astro";
 import SupportersCredits from "../money/SupportersCredits.astro";
+import GameProgress from "./GameProgress.astro";
 import { community } from "../../data/monetization";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
@@ -60,7 +61,7 @@ const jsonLd = {
   fallbackPath="/games"
   jsonLd={jsonLd}
 >
-  <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
+  <main class="mx-auto max-w-7xl px-6 pt-40 pb-28" data-pagefind-body>
     <a href={`/${lang}/games/`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
 
     <header class="mt-6">
@@ -167,6 +168,7 @@ const jsonLd = {
         </div>
       )}
     </section>
+    <GameProgress game={game} lang={lang} />
     <AdSlot slot="gamePage" />
     <SupportersCredits lang={lang} />
     <Comments lang={lang} target={`game:${game.slug}`} t={i18n.comments} />

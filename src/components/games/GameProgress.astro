@@ -1,0 +1,64 @@
+---
+// B5.3 + B5.4 On a game page: its roadmap (src/data/roadmap.ts) and changelog — devlogs of the game that have a
+// frontmatter `version`, newest first. Each block is hidden when it has nothing to show.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Game, Lang } from "../../data/games";
+import { roadmaps } from "../../data/roadmap";
+import { getPosts, postUrl } from "../../lib/blog";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+}
+
+const { game, lang } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const roadmap = roadmaps[game.slug];
+const columns = roadmap
+  ? ([
+      [t.roadmapNow, roadmap.now, "border-pink-400/40"],
+      [t.roadmapNext, roadmap.next ?? [], "border-purple-400/40"],
+      [t.roadmapLater, roadmap.later ?? [], "border-white/15"],
+    ] as const).filter(([, items]) => items.length)
+  : [];
+const releases = game.devlog
+  ? (await getPosts(lang)).filter((p) => p.data.game === game.devlog!.key && p.data.version)
+  : [];
+const dateFmt = (d: Date) => d.toLocaleDateString(t.dateLocale);
+---
+
+{columns.length > 0 && (
+  <section class="mt-14" id="roadmap">
+    <h2 class="text-xl font-bold text-white">{t.roadmap}</h2>
+    <p class="mt-1 text-xs text-white/40">{t.roadmapUpdated} {dateFmt(new Date(roadmap!.updated))}</p>
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+      {columns.map(([label, items, border]) => (
+        <div class={`rounded-xl border-t-4 ${border} bg-white/5 p-4`}>
+          <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-white/70">{label}</h3>
+          <ul class="space-y-1.5 text-sm text-white/85">
+            {items.map((i) => <li>• {i[lang]}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+)}
+
+{releases.length > 0 && (
+  <section class="mt-14" id="changelog">
+    <h2 class="text-xl font-bold text-white">{t.changelog}</h2>
+    <ol class="mt-4 border-l-2 border-purple-400/40 pl-5">
+      {releases.map((p) => (
+        <li class="relative mb-5">
+          <span class="absolute -left-[1.72rem] top-1 h-3 w-3 rounded-full bg-purple-400"></span>
+          <p class="flex flex-wrap items-baseline gap-2">
+            <span class="rounded-full bg-purple-500/30 px-2 py-0.5 font-mono text-xs font-bold text-white">v{p.data.version}</span>
+            <time class="text-xs text-white/45" datetime={p.data.date.toISOString()}>{dateFmt(p.data.date)}</time>
+          </p>
+          <a href={postUrl(lang, p)} class="mt-1 block text-white/85 hover:text-primary-pink">{p.data.title}</a>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}

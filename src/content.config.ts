@@ -38,6 +38,16 @@ const baseBlogSchema = ({ image }: { image: any }) =>
     // hero image nếu cần
     heroImage: image().optional(),
 
+    // B2.2: series name shared by every part (shown as-is, e.g. "Maze Escape Devlog") + position in it
+    series: z.string().optional(),
+    seriesOrder: z.number().int().optional(),
+
+    // B5.1: false = no playable game block under the post (default: shown when the post's game is playable)
+    embed: z.boolean().optional(),
+
+    // B5.4: game version this devlog ships ("0.3"); listed in the changelog on the game page
+    version: z.string().optional(),
+
     // T4.2: id trong src/data/products.ts → hộp bán template dưới bài
     product: z.string().optional(),
   });

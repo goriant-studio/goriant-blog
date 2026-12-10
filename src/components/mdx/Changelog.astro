@@ -1,0 +1,20 @@
+---
+// B5.2 Version notes inside a devlog: <Changelog version="0.3" date="2026-12-10">- Added dash\n- Fixed collision</Changelog>
+// The post's frontmatter `version` (same value) puts it on the game page's changelog timeline (B5.4).
+interface Props {
+  version: string;
+  date?: string;
+  title?: string;
+}
+
+const { version, date, title } = Astro.props;
+---
+
+<section class="changelog my-8 rounded-xl border border-purple-400/30 bg-purple-500/10 px-5 py-4">
+  <p class="!m-0 flex flex-wrap items-baseline gap-2">
+    <span class="rounded-full bg-purple-500/30 px-2.5 py-0.5 font-mono text-sm font-bold text-white">v{version}</span>
+    {title && <strong class="text-white">{title}</strong>}
+    {date && <time class="text-xs text-white/50" datetime={date}>{date}</time>}
+  </p>
+  <div class="changelog-body mt-2 text-sm"><slot /></div>
+</section>

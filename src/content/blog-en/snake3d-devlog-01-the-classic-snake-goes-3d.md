@@ -4,6 +4,8 @@ description: "Snake 3D devlog #1: rebuilding the classic snake game in 3D from s
 date: 2025-03-15
 game: "Snake3D"
 tags: ["threejs", "snake", "3d", "web-game"]
+series: "Snake 3D Devlog"
+seriesOrder: 1
 ---
 
 ## **🐍 Dev Log #1 – Snake3D: The Classic Snake Goes 3D**

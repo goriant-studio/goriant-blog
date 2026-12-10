@@ -2,11 +2,19 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import BlogList from "../../../components/blog/BlogList.astro";
 import t from "../../../i18n/en";
-import { getPosts } from "../../../lib/blog";
+import { getPosts, PAGE_SIZE } from "../../../lib/blog";
 
 const posts = await getPosts("en");
+const total = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
 ---
 
 <BaseLayout lang="en" title={t.blog.title} description={t.blog.intro}>
-  <BlogList lang="en" posts={posts} allPosts={posts} heading={t.blog.title} intro={t.blog.intro} />
+  <BlogList
+    lang="en"
+    posts={posts.slice(0, PAGE_SIZE)}
+    allPosts={posts}
+    heading={t.blog.title}
+    intro={t.blog.intro}
+    page={{ current: 1, total }}
+  />
 </BaseLayout>

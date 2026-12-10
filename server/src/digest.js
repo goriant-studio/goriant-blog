@@ -9,6 +9,7 @@ import { emailEnabled, esc, sendEmails, unsubscribeUrl } from './notify.js';
 import { closeSeason, previousSeason, seasonOf, SEASON_RE } from './seasons.js';
 import { ACTIVE_SUPPORTER } from './monetization.js';
 import { logAdmin, readJson, requireAdmin } from './util.js';
+import { digestSubscriberCount, sendDigestToSubscribers } from './subscribers.js';
 
 const SITE_URL = 'https://goriant.com';
 const UTM = 'utm_source=newsletter&utm_medium=email&utm_campaign=digest';
@@ -111,14 +112,16 @@ adminDigest.post('/preview', async (c) => {
   const { month, intro, error } = await parseBody(c);
   if (error) return c.json({ error }, 400);
   const content = await digestContent(month);
-  const [{ rows: [n] }, { rows: [sent] }] = await Promise.all([
+  const [{ rows: [n] }, { rows: [sent] }, subscribers] = await Promise.all([
     pool.query(`select count(*)::int as n from (${recipientsSql}) r`, [month, WALLET_EMAIL_DOMAIN]),
     pool.query('select coalesce((select sent from digests where month = $1), 0) as sent', [month]),
+    digestSubscriberCount(month),
   ]);
   const sample = `${SITE_URL}/#unsubscribe-preview`;
   return c.json({
     ...content,
-    recipients: n.n,
+    recipients: n.n + subscribers,
+    subscribers,
     already_sent: sent.sent,
     email_enabled: emailEnabled(),
     html: { en: digestEmail(content, 'en', intro.en, sample).html, vi: digestEmail(content, 'vi', intro.vi, sample).html },
@@ -152,8 +155,10 @@ adminDigest.post('/send', async (c) => {
         await pool.query('insert into digest_emails (month, user_id) select $1, unnest($2::text[]) on conflict do nothing', [month, userIds]);
       });
       await pool.query('update digests set sent = (select count(*) from digest_emails where month = $1) where month = $1', [month]);
-      await logAdmin(c, 'digest.send', month, { emailed, recipients: rows.length });
-      return c.json({ month, emailed, recipients: rows.length });
+      // B4.3 Email-only subscribers (tracked in subscriber_digest_emails, not counted in digests.sent).
+      const subscribers = await sendDigestToSubscribers(month, (lang, unsub) => digestEmail(content, lang, intro[lang], unsub));
+      await logAdmin(c, 'digest.send', month, { emailed, recipients: rows.length, subscribers });
+      return c.json({ month, emailed: emailed + subscribers, recipients: rows.length, subscribers });
     } finally {
       await lock.query("select pg_advisory_unlock(hashtext('digest:' || $1))", [month]);
     }
