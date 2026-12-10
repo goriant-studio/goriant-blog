@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Snake 3D Starter</title>
+
+    <!--
+      three.js comes from a CDN through an import map, so there is no build step.
+      To ship offline (some game portals refuse CDN requests): download three.module.js next to
+      this file and change the path to "./three.module.js".
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+      <div class="panel"><span>🍎</span> <b id="score">0</b></div>
+      <div class="panel small"><span>🏆</span> <b id="best">0</b></div>
+    </div>
+    <button id="theme" class="panel theme" aria-label="Toggle theme">🌙</button>
+
+    <div id="start" class="overlay show">
+      <div class="card">
+        <div class="big">🐍</div>
+        <h1>SNAKE 3D</h1>
+        <p>Arrow keys / WASD / swipe</p>
+        <button id="startBtn" class="btn">START</button>
+      </div>
+    </div>
+
+    <div id="pause" class="overlay">
+      <div class="card"><h2>PAUSED</h2><p>Space or tap to resume</p></div>
+    </div>
+
+    <div id="over" class="overlay">
+      <div class="card">
+        <div class="big">💀</div>
+        <h2>GAME OVER</h2>
+        <p class="final" id="final">0</p>
+        <p id="bestLabel">Best: 0</p>
+        <button id="restartBtn" class="btn">RESTART</button>
+        <p class="hint">or press R</p>
+      </div>
+    </div>
+
+    <div id="dpad" class="dpad">
+      <button data-dir="up" style="grid-area: up">▲</button>
+      <button data-dir="left" style="grid-area: left">◀</button>
+      <button data-dir="right" style="grid-area: right">▶</button>
+      <button data-dir="down" style="grid-area: down">▼</button>
+    </div>
+
+    <script type="module" src="src/game.js"></script>
+  </body>
+</html>

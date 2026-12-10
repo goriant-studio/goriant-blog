@@ -1,0 +1,20 @@
+Goriant Template License
+
+Copyright (c) 2026 Goriant (goriant.com)
+
+By buying this template you get a personal, non-exclusive, perpetual license to:
+
+  - use, change and build on the source code in your own games, apps and projects,
+    free or commercial, with no limit on the number of projects;
+  - publish and sell the games you make with it (as compiled/bundled games, on any store or website).
+
+You may not:
+
+  - resell, share, sublicense or give away the source code itself, changed or not,
+    as a template, starter kit, asset pack or tutorial code;
+  - upload it to a public repository or asset store where others can download the source.
+
+Credit is welcome but not required.
+
+The software is provided "as is", without warranty of any kind, express or implied. In no event shall
+the author be liable for any claim, damages or other liability arising from the use of the software.

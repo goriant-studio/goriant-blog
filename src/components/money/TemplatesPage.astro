@@ -1,0 +1,63 @@
+---
+// /{lang}/templates: the source code / templates Goriant sells to other devs (T4.2), plus the tutorials.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProductBox from "./ProductBox.astro";
+import FollowButton from "../community/FollowButton.astro";
+import { liveProducts } from "../../data/products";
+import { getPosts, postUrl } from "../../lib/blog";
+
+interface Props {
+  lang: "en" | "vi";
+}
+const { lang } = Astro.props;
+
+const t = {
+  en: {
+    title: "Game templates & source code",
+    intro: "The code behind Goriant's games, cleaned up so you can start your own game from it. Every template comes with a free tutorial on the blog: read it first, buy the code if it saves you time.",
+    soon: "The first templates are being packaged. Follow to hear when they are out:",
+    follow: "🔔 Tell me when they're out",
+    tutorials: "Free tutorials",
+  },
+  vi: {
+    title: "Template & mã nguồn game",
+    intro: "Mã nguồn đứng sau các game của Goriant, được dọn gọn để bạn bắt đầu game của mình từ đó. Mỗi template đi kèm một bài hướng dẫn miễn phí trên blog: đọc trước, mua code nếu nó giúp bạn tiết kiệm thời gian.",
+    soon: "Các template đầu tiên đang được đóng gói. Theo dõi để biết khi nào ra mắt:",
+    follow: "🔔 Báo mình khi ra mắt",
+    tutorials: "Bài hướng dẫn miễn phí",
+  },
+}[lang];
+
+const products = liveProducts();
+const tutorials = (await getPosts(lang)).filter((p) => p.data.tags?.includes("tutorial"));
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.intro}>
+  <main class="mx-auto max-w-3xl px-6 pt-40 pb-28 text-white">
+    <h1 class="text-4xl font-extrabold">🧩 {t.title}</h1>
+    <p class="mt-4 leading-relaxed text-white/70">{t.intro}</p>
+
+    {products.length > 0 ? (
+      products.map((p) => <ProductBox lang={lang} product={p} place="templates-page" />)
+    ) : (
+      <div class="mt-10 rounded-2xl border border-white/10 bg-white/5 p-6">
+        <p class="mb-4 text-sm text-white/80">{t.soon}</p>
+        <FollowButton lang={lang} topic="all" label={t.follow} />
+      </div>
+    )}
+
+    {tutorials.length > 0 && (
+      <section class="mt-14">
+        <h2 class="text-xl font-bold">{t.tutorials}</h2>
+        <ul class="mt-4 space-y-3">
+          {tutorials.map((post) => (
+            <li>
+              <a href={postUrl(lang, post)} class="text-cyan-200 hover:text-cyan-100">{post.data.title}</a>
+              {post.data.description && <p class="text-sm text-white/55">{post.data.description}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </main>
+</BaseLayout>

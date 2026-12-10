@@ -1,0 +1,17 @@
+{
+  "name": "coop-relay-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser co-op starter: Node WebSocket relay with rooms and binary packets (Goriant).",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
