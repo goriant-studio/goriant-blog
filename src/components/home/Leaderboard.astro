@@ -169,7 +169,7 @@ const games: Record<string, { name: string; slug: string }> = {
       const m = meta[game.game_id];
       play.classList.toggle("hidden", !m);
       if (m) {
-        play.href = `/${lang}/games/${m.slug}`;
+        play.href = `/${lang}/games/${m.slug}/`;
         play.textContent = `▶ ${t.play} ${m.name} →`;
       }
     };

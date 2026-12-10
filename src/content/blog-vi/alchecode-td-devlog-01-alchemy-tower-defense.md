@@ -4,11 +4,12 @@ description: "Xây dựng game Thủ Thành pha chế nguyên tố kết hợp �
 date: 2026-11-07
 game: "AlcheCode TD"
 tags: ["tower-defense", "phaser3", "cloudflare", "alchemy", "web-game"]
+seoTitle: "AlcheCode TD Devlog #1: Thủ Thành kết hợp Giả Kim"
 ---
 
-# **⚗️ Devlog #01 – Nhà Giả Kim (AlcheCode TD): Khi Thủ Thành Kết Hợp Lò Giả Kim & Sách Đồ Giám Toàn Cầu**
+## **⚗️ Devlog #01 – Nhà Giả Kim (AlcheCode TD): Khi Thủ Thành Kết Hợp Lò Giả Kim & Sách Đồ Giám Toàn Cầu**
 
-## **👋 Ý Tưởng Khởi Nguồn**
+### **👋 Ý Tưởng Khởi Nguồn**
 
 Xin chào mọi người 👋
 
@@ -20,16 +21,16 @@ Câu hỏi đặt ra là: *“Sẽ thế nào nếu người chơi tự tay pha 
 
 ---
 
-## **🔥 Điểm Đặc Biệt Trong Gameplay**
+### **🔥 Điểm Đặc Biệt Trong Gameplay**
 
-### **1. ⚗️ Lò Hợp Nhất Nguyên Tố (2–3 Nguyên Tố)**
+#### **1. ⚗️ Lò Hợp Nhất Nguyên Tố (2–3 Nguyên Tố)**
 Thay vì chỉ xây tháp cơ bản, bạn có thể bỏ **2 hoặc 3 nguyên tố** vào **Lò Giả Kim** để đúc ra các **Tháp Đột Biến** mang hiệu ứng hoàn toàn mới (như *Trụ Sốc Nhiệt*, *Tháp Bão Từ*, hay các tháp cấp Thần Thoại).
 - Quái vật bị tiêu diệt có tỉ lệ rơi ra **Tinh Chất Nguyên Tố**, giúp **giảm 100% chi phí** của nguyên liệu đó trong lần đúc tiếp theo!
 
-### **2. 🌍 Sách Đồ Giám Toàn Cầu (Cloudflare Global Codex)**
+#### **2. 🌍 Sách Đồ Giám Toàn Cầu (Cloudflare Global Codex)**
 Mỗi khi một công thức Tháp Giả Kim mới được pha chế thành công lần đầu tiên, hệ thống backend trên **Cloudflare Workers** sẽ phát thông báo toàn cầu và **lưu tên Nhà Giả Kim đầu tiên khám phá ra công thức đó**. Người chơi đến sau có thể mở Sách Đồ Giám để xem và nạp nhanh công thức vào Lò.
 
-### **3. 🧙‍♂️ Điều Khiển Nhà Giả Kim Trực Tiếp Trên Chiến Trường**
+#### **3. 🧙‍♂️ Điều Khiển Nhà Giả Kim Trực Tiếp Trên Chiến Trường**
 Bạn không chỉ đứng nhìn tháp bắn! Nhân vật **Nhà Giả Kim** có thể:
 - Di chuyển tự do bằng `WASD`, tốc biến bằng `Space` và kích hoạt kỹ năng **Quá Tải (`E`)**.
 - Thu thập kinh nghiệm để **Thăng Cấp** và chọn **1 trong 3 Đột Biến Kỹ Năng (Perks)** theo phong cách Roguelite.
@@ -37,7 +38,7 @@ Bạn không chỉ đứng nhìn tháp bắn! Nhân vật **Nhà Giả Kim** có
 
 ---
 
-## **🛠️ Công Nghệ Sử Dụng**
+### **🛠️ Công Nghệ Sử Dụng**
 
 - 🎮 **Phaser 3**: Xử lý vòng lặp chiến đấu, đạn đạo, hiệu ứng hạt và AI của quái/tháp.
 - ⚡ **Cloudflare Workers**: Lưu trữ **Sách Đồ Giám Toàn Cầu (Global Codex)** và **Bảng Xếp Hạng Nhà Giả Kim** theo thời gian thực với độ trễ cực thấp.
@@ -45,7 +46,7 @@ Bạn không chỉ đứng nhìn tháp bắn! Nhân vật **Nhà Giả Kim** có
 
 ---
 
-## **🚀 Chơi Thử Ngay!**
+### **🚀 Chơi Thử Ngay!**
 
 Bạn đã sẵn sàng pha chế công thức Tháp Thần Thoại đầu tiên mang tên mình chưa?
 

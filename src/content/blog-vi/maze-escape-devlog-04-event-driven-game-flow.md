@@ -1,10 +1,11 @@
 ---
 title: "Devlog #04 – 🎮 Vì sao mình dừng dùng BaseLevel inheritance cho game flow"
-description: "Singleton thay cho Inheritance"
+description: "Devlog #4 của Maze Escape: popup WIN mất tích ở Level 1 dạy mình vì sao kế thừa BaseLevel làm rối game flow, và cách singleton cùng signal toàn cục sửa được."
 date: 2025-12-21
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog04.jpg"
+seoTitle: "Maze Escape #4: Vì sao bỏ kế thừa BaseLevel"
 ---
 
 ## 🎮 Vì sao mình dừng dùng BaseLevel inheritance cho game flow

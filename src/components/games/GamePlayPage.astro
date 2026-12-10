@@ -25,6 +25,7 @@ const other: Lang = lang === "en" ? "vi" : "en";
   image={game.image}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}/play` : null }}
   fallbackPath="/games"
+  noindex
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
     <a href={`/${lang}/games/${game.slug}`} class="text-sm text-white/60 hover:text-white">

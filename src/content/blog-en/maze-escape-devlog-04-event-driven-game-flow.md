@@ -1,10 +1,11 @@
 ---
 title: "Devlog #04 – 🎮 Why I Stopped Using BaseLevel Inheritance for Game Flow"
-description: "Singleton over Inheritance"
+description: "Maze Escape devlog #4: a missing WIN popup on Level 1 taught me why BaseLevel inheritance breaks game flow, and how a singleton with global signals fixed it."
 date: 2025-12-21
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog04.jpg"
+seoTitle: "Maze Escape #4: Why I Dropped BaseLevel Inheritance"
 ---
 
 ## 🎮 Why I Stopped Using BaseLevel Inheritance for Game Flow

@@ -7,11 +7,11 @@ import SupportBox from "../../../components/money/SupportBox.astro";
 import AdSlot from "../../../components/money/AdSlot.astro";
 import FollowButton from "../../../components/community/FollowButton.astro";
 import t from "../../../i18n/en";
-import { slugOf, tagUrl } from "../../../lib/blog";
+import { getPublished, slugOf, tagUrl } from "../../../lib/blog";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog-en");
-  const translated = new Set((await getCollection("blog-vi")).map(slugOf));
+  const posts = await getPublished("en");
+  const translated = new Set((await getPublished("vi")).map(slugOf));
 
   return posts.map((entry) => {
     const slug = slugOf(entry);
@@ -31,15 +31,37 @@ const currentSlug = slugOf(post);
 const cover = post.data.heroImage;
 const tags: string[] = post.data.tags ?? [];
 const translationUrl = hasTranslation ? `/vi/blog/${currentSlug}` : null;
+
+// schema.org BlogPosting (rich results). Author is the studio: posts carry no author field.
+const site = Astro.site!;
+const pageUrl = new URL(`/en/blog/${currentSlug}/`, site).href;
+const jsonLd = {
+  "@type": "BlogPosting",
+  "@id": `${pageUrl}#post`,
+  headline: post.data.title.slice(0, 110),
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updatedDate ?? post.data.date).toISOString(),
+  inLanguage: "en",
+  url: pageUrl,
+  mainEntityOfPage: pageUrl,
+  image: new URL(cover?.src ?? "/images/goriant-og.jpg", site).href,
+  keywords: tags.join(", ") || undefined,
+  author: { "@type": "Organization", name: "Goriant", url: `${site.origin}/` },
+  publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant",
+    logo: { "@type": "ImageObject", url: new URL("/favicon.png", site).href } },
+};
 ---
 
 <DevlogLayout
   lang="en"
   currentSlug={currentSlug}
-  title={post.data.title}
+  title={post.data.seoTitle ?? post.data.title}
+  canonicalPath={post.data.canonicalTo ? `/${post.data.canonicalTo}/blog/${currentSlug}/` : undefined}
   description={post.data.description}
   image={cover?.src}
   alternates={{ vi: translationUrl }}
+  jsonLd={jsonLd}
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
     <a href="/en/blog" class="text-sm text-white/60 hover:text-white transition">

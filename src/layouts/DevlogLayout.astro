@@ -2,12 +2,12 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "./BaseLayout.astro";
 
-const { lang = "vi", title, description, image, alternates } = Astro.props;
+const { lang = "vi", title, description, image, alternates, jsonLd, canonicalPath } = Astro.props;
 const { slug } = Astro.params;
 
 // 🔁 Collection theo ngôn ngữ
 const collectionName = lang === "en" ? "blog-en" : "blog-vi";
-const allPosts = await getCollection(collectionName);
+const allPosts = (await getCollection(collectionName)).filter((p) => !p.data.draft && !p.data.unlisted || p.id === Astro.params.slug);
 
 // Find current post
 const currentPost = allPosts.find((p) => p.id === slug);
@@ -49,7 +49,7 @@ const t = {
 };
 ---
 
-<BaseLayout lang={lang} title={title} description={description} image={image} alternates={alternates} fallbackPath="/blog">
+<BaseLayout lang={lang} title={title} description={description} image={image} alternates={alternates} fallbackPath="/blog" jsonLd={jsonLd} canonicalPath={canonicalPath}>
 <style>
     .devlog-layout {
       max-width: 100rem;

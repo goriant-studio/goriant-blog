@@ -19,13 +19,19 @@ interface Props {
   alternates?: Partial<Record<Lang, string | null>>;
   /** Fallback target of the language switch when a translation is missing. */
   fallbackPath?: string;
+  /** Structured data (schema.org) for this page; one object or a list. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Keep the page out of search results (still followed): thin or per-user pages. */
+  noindex?: boolean;
+  /** Canonical URL path when this page is a copy of another (no hreflang is emitted then). */
+  canonicalPath?: string;
 }
 
 const SITE_NAME = "Goriant";
 const DEFAULT_TITLE = "Goriant — Indie Games Built in Public";
 const DEFAULT_DESC = {
-  en: "Indie games, devlogs, and game development journey.",
-  vi: "Game indie, nhật ký phát triển và hành trình làm game.",
+  en: "Goriant is an indie studio building free web games in public. Play Neon Survivor, Hearth, Snake 3D and more in your browser, and follow the devlogs.",
+  vi: "Goriant là studio game indie làm game web miễn phí và chia sẻ hành trình. Chơi Neon Survivor, Hearth, Snake 3D ngay trên trình duyệt và đọc devlog.",
 };
 
 const pathname = Astro.url.pathname;
@@ -37,11 +43,14 @@ const {
   image,
   alternates = {},
   fallbackPath = "",
+  jsonLd,
+  noindex = false,
+  canonicalPath,
 } = Astro.props;
 
 const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
 const site = Astro.site ?? Astro.url;
-const canonical = new URL(pathname, site);
+const canonical = new URL(canonicalPath ?? pathname, site);
 // Social networks don't render SVG previews.
 const ogImage = image && !/\.svg(\?|$)/.test(image) ? image : DEFAULT_IMAGE;
 const imageUrl = new URL(ogImage, site);
@@ -57,6 +66,22 @@ const hrefFor = (l: Lang): string | null => {
 };
 const langs: Lang[] = ["en", "vi"];
 const real = langs.filter((l) => hrefFor(l) !== null);
+// Home pages describe the studio and the site; other pages bring their own structured data.
+const isHome = rest === "" || rest === "/";
+const ORG_ID = `${site.origin}/#org`;
+const ldItems = [
+  ...(isHome
+    ? [
+        { "@type": "Organization", "@id": ORG_ID, name: SITE_NAME, url: `${site.origin}/`,
+          logo: new URL("/favicon.png", site).href, sameAs: ["https://www.facebook.com/goriantgaming"] },
+        { "@type": "WebSite", "@id": `${site.origin}/#website`, name: SITE_NAME, url: `${site.origin}/`,
+          inLanguage: ["en", "vi"], publisher: { "@id": ORG_ID } },
+      ]
+    : []),
+  ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
+];
+const ld = ldItems.length ? JSON.stringify({ "@context": "https://schema.org", "@graph": ldItems }) : null;
+
 const switchHrefs = Object.fromEntries(
   langs.map((l) => [l, hrefFor(l) ?? fmt(`/${l}${fallbackPath}`)]),
 ) as Record<Lang, string>;
@@ -72,14 +97,16 @@ const switchHrefs = Object.fromEntries(
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    {ld && <script type="application/ld+json" set:html={ld} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} devlog (${lang.toUpperCase()})`} href={`/${lang}/rss.xml`} />
 
-    {real.length > 1 && real.map((l) => (
+    {!canonicalPath && real.length > 1 && real.map((l) => (
       <link rel="alternate" hreflang={l} href={new URL(hrefFor(l)!, site)} />
     ))}
-    {real.length > 1 && real.includes("en") && (
-      <link rel="alternate" hreflang="x-default" href={new URL(hrefFor("en")!, site)} />
+    {!canonicalPath && real.length > 1 && real.includes("en") && (
+      <link rel="alternate" hreflang="x-default" href={new URL(rest === "" || rest === "/" ? "/" : hrefFor("en")!, site)} />
     )}
 
     <meta property="og:type" content="website" />

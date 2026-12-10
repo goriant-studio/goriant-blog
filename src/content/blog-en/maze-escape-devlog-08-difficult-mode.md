@@ -1,10 +1,11 @@
 ---
 title: "🌫️Devlog #08 — Finished Difficult Mode, Polished the HUD & Fixed Player Life 🎮🔥"
-description: "Final Touch"
+description: "Maze Escape devlog #8: Difficult mode is done, the HUD is cleaner and easier to read, and player life bugs are fixed by moving all life logic to one place."
 date: 2026-01-11
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog08.png"
+seoTitle: "Maze Escape #8: Difficult Mode, HUD & Player Life"
 ---
 
 
