@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const GAME_URL = "https://neon.goriant.com/";
+const PLAY_URL = "/vi/games/neon-survivor/play/";
 const GIF_SRC = "/images/neon-survivor-gameplay.gif";
 ---
 
@@ -12,61 +12,52 @@ const GIF_SRC = "/images/neon-survivor-gameplay.gif";
   image={GIF_SRC}
   alternates={{ vi: "/neon", en: "/neon" }}
 >
-  <main class="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#111827] to-black text-white relative overflow-hidden">
-    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[140px]"></div>
-    <div class="absolute bottom-0 right-0 w-[420px] h-[420px] bg-cyan-500/20 rounded-full blur-[120px]"></div>
+  <main class="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#111827] to-black text-white">
+    <div class="pointer-events-none absolute -top-40 -left-40 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[140px]"></div>
+    <div class="pointer-events-none absolute bottom-0 right-0 w-[420px] h-[420px] bg-cyan-500/20 rounded-full blur-[120px]"></div>
 
-    <section class="relative z-10 mx-auto max-w-4xl px-6 py-16 text-center">
-      <span class="inline-block rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-1 text-xs tracking-widest text-cyan-300">
-        NEON PROTOCOL: SWARM
-      </span>
+    <!-- pt-32 keeps content clear of the fixed header -->
+    <section class="relative z-10 mx-auto grid max-w-6xl items-center gap-10 px-6 pt-32 pb-16 lg:grid-cols-2 lg:pt-36">
+      <div class="text-center lg:text-left">
+        <span class="inline-block rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-1 text-xs tracking-widest text-cyan-300">
+          NEON PROTOCOL: SWARM
+        </span>
 
-      <h1 class="mt-6 text-4xl md:text-6xl font-extrabold tracking-tight text-cyan-300 drop-shadow-[0_0_18px_rgba(34,211,238,0.6)]">
-        Neon Survivor
-      </h1>
+        <h1 class="mt-4 text-4xl md:text-5xl font-extrabold tracking-tight text-cyan-300 drop-shadow-[0_0_18px_rgba(34,211,238,0.6)]">
+          Neon Survivor
+        </h1>
 
-      <p class="mt-6 text-lg text-gray-200 leading-relaxed">
-        Game hành động sinh tồn phong cách Cyber. Sống sót trước bầy đàn quái vật vô tận ở chế độ Solo cùng AI Wingman, hoặc lập phòng Co-op thời gian thực cùng bạn bè và kích hoạt tia Laser Tether.
-      </p>
-      <p class="mt-3 text-base text-gray-400 leading-relaxed">
-        A cyber survival action game. Battle endless swarms solo with an AI Wingman, or team up in real-time Co-op and activate the Laser Tether with your friends.
-      </p>
+        <p class="mt-4 text-base md:text-lg text-gray-200 leading-relaxed">
+          Game hành động sinh tồn phong cách Cyber. Sống sót trước bầy đàn quái vật vô tận ở chế độ Solo cùng AI Wingman, hoặc lập phòng Co-op thời gian thực cùng bạn bè và kích hoạt tia Laser Tether.
+        </p>
+        <p class="mt-2 text-sm md:text-base text-gray-400 leading-relaxed">
+          A cyber survival action game. Battle endless swarms solo with an AI Wingman, or team up in real-time Co-op and activate the Laser Tether with your friends.
+        </p>
 
-      <figure class="mt-10 rounded-2xl border border-cyan-400/30 bg-black/40 p-3 shadow-[0_0_40px_rgba(34,211,238,0.15)]">
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <a href={PLAY_URL} class="rounded-lg bg-cyan-500 px-5 py-2.5 font-bold text-black hover:bg-cyan-400 transition">
+            Chơi ngay / Play now →
+          </a>
+          <a href="/vi/games/neon-survivor/" class="rounded-lg border border-white/20 px-5 py-2.5 font-semibold text-white hover:bg-white/10 transition">
+            Chi tiết game / Game details
+          </a>
+          <a href="/vi/games/neon-survivor/devlog" class="rounded-lg border border-white/20 px-5 py-2.5 font-semibold text-white hover:bg-white/10 transition">
+            Devlog
+          </a>
+        </div>
+      </div>
+
+      <figure class="rounded-2xl border border-cyan-400/30 bg-black/40 p-2 shadow-[0_0_40px_rgba(34,211,238,0.15)]">
         <img
           src={GIF_SRC}
           alt="Neon Survivor gameplay"
           width="640"
           height="360"
           loading="eager"
-          decoding="async"
-          class="mx-auto w-full max-w-[640px] h-auto rounded-xl"
+          class="block w-full h-auto aspect-video rounded-xl"
         />
-        <figcaption class="mt-3 text-sm text-gray-400">Gameplay · 15s</figcaption>
+        <figcaption class="mt-2 text-center text-xs text-gray-400">Gameplay · 15s</figcaption>
       </figure>
-
-      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a
-          href={GAME_URL}
-          target="_blank"
-          rel="noopener"
-          class="rounded-lg bg-cyan-500 px-6 py-3 font-bold text-black hover:bg-cyan-400 transition"
-        >
-          Chơi ngay / Play now →
-        </a>
-        <a
-          href="/vi/games/neon-survivor/"
-          class="rounded-lg border border-white/20 px-6 py-3 font-semibold text-white hover:bg-white/10 transition"
-        >
-          Chi tiết game / Game details
-        </a>
-        <a
-          href="/vi/games/neon-survivor/devlog"
-          class="rounded-lg border border-white/20 px-6 py-3 font-semibold text-white hover:bg-white/10 transition"
-        >
-          Nhật ký phát triển / Devlog
-        </a>
-      </div>
     </section>
   </main>
 </BaseLayout>
