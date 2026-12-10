@@ -1,14 +1,14 @@
 ---
 title: "Devlog #01 – Snake3D: Con Rắn Cổ Điển Lên 3D"
-description: "Xây dựng game rắn 3D từ đầu với Three.js"
+description: "Devlog #1 của Snake 3D: làm lại game rắn săn mồi cổ điển ở dạng 3D từ đầu với Three.js, chơi miễn phí ngay trên trình duyệt tại goriant.com."
 date: 2025-03-15
 game: "Snake3D"
 tags: ["threejs", "snake", "3d", "web-game"]
 ---
 
-# **🐍 Dev Log #1 – Snake3D: Con Rắn Cổ Điển Lên 3D**
+## **🐍 Dev Log #1 – Snake3D: Con Rắn Cổ Điển Lên 3D**
 
-## **👋 Một Game Mới Ra Đời**
+### **👋 Một Game Mới Ra Đời**
 
 Xin chào 👋
 
@@ -18,7 +18,7 @@ Kết quả? **Snake3D** — phiên bản 3D hiện đại của game rắn săn
 
 ---
 
-## **❓ Tại sao lại là Snake3D?**
+### **❓ Tại sao lại là Snake3D?**
 
 Game rắn cổ điển:
 
@@ -36,7 +36,7 @@ Mình muốn khám phá:
 
 ---
 
-## **🛠️ Công Nghệ Sử Dụng**
+### **🛠️ Công Nghệ Sử Dụng**
 
 Trong dự án này, mình dùng:
 
@@ -49,32 +49,32 @@ Không cần build tools. Chỉ cần mở trình duyệt là chơi!
 
 ---
 
-## **🧱 Phiên Bản Đầu Tiên Có Gì?**
+### **🧱 Phiên Bản Đầu Tiên Có Gì?**
 
-### **✅ Rắn 3D**
+#### **✅ Rắn 3D**
 
 - Con rắn di chuyển trong lưới 3D
 - Dài ra khi ăn mồi
 - Di chuyển mượt và camera theo dõi
 
-### **✅ Hệ Thống Mồi**
+#### **✅ Hệ Thống Mồi**
 
 - Mồi xuất hiện ngẫu nhiên
 - Phản hồi hình ảnh khi ăn
 
-### **✅ Phát Hiện Game Over**
+#### **✅ Phát Hiện Game Over**
 
 - Phát hiện va chạm bản thân
 - Va chạm tường/biên
 
-### **✅ Theo Dõi Điểm**
+#### **✅ Theo Dõi Điểm**
 
 - Điểm cho mỗi mồi ăn được
 - Hiển thị điểm real-time
 
 ---
 
-## **🤯 Thử Thách Mình Gặp**
+### **🤯 Thử Thách Mình Gặp**
 
 Làm game 3D mang đến hàng loạt thử thách mới:
 
@@ -87,7 +87,7 @@ Mỗi vấn đề dạy mình điều mới về Three.js và phát triển game
 
 ---
 
-## **🚀 Tiếp Theo Là Gì?**
+### **🚀 Tiếp Theo Là Gì?**
 
 Trong các bản cập nhật sau, mình dự định thêm:
 
@@ -99,7 +99,7 @@ Trong các bản cập nhật sau, mình dự định thêm:
 
 ---
 
-## **❤️ Cảm Ơn Đã Đọc!**
+### **❤️ Cảm Ơn Đã Đọc!**
 
 Nếu bạn thích indie game và web development, hãy theo dõi hành trình Snake3D nhé.
 

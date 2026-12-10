@@ -4,20 +4,50 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import tailwindcss from "@tailwindcss/vite";
+import trailingSlashLinks from "./src/integrations/trailing-slash-links.mjs";
+import { readdirSync, readFileSync } from 'node:fs';
+
+// Sitemap: only pages worth ranking. Player profiles, play frames and tag lists are thin
+// (they also carry <meta name="robots" content="noindex, follow">), admin is private, /go/ are redirect links.
+const SITEMAP_SKIP = [/\/admin/, /^\/go\//, /\/u\/$/, /\/play\/$/, /\/blog\/tags\//];
+
+// lastmod for blog posts, from frontmatter updatedDate/date (blog-<lang>/<slug>.md → /<lang>/blog/<slug>/).
+// Untranslated copies (`canonicalTo`) are left out: the sitemap lists canonical URLs only.
+const postDates = new Map();
+const nonCanonical = new Set();
+for (const lang of ['en', 'vi']) {
+	const dir = `./src/content/blog-${lang}`;
+	for (const file of readdirSync(dir).filter((f) => /\.mdx?$/.test(f))) {
+		const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(`${dir}/${file}`, 'utf8'))?.[1] ?? '';
+		const date = /^updatedDate:\s*["']?([\d-]+)/m.exec(fm)?.[1] ?? /^date:\s*["']?([\d-]+)/m.exec(fm)?.[1];
+		const path = `/${lang}/blog/${file.replace(/\.mdx?$/, '')}/`;
+		if (date) postDates.set(path, new Date(date).toISOString());
+		if (/^canonicalTo:/m.test(fm)) nonCanonical.add(path);
+	}
+}
 
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://goriant.com',
 	// GitHub Pages serves /foo/index.html and 301s /foo → http://…/foo/ (extra hop, http downgrade).
-	// Generate and link every URL with a trailing slash so links, canonical and sitemap all agree.
+	// Generate every page URL with a trailing slash so links, canonical and sitemap all agree.
 	trailingSlash: 'always',
 	build: { format: 'directory' },
 	integrations: [
 		mdx(),
 		sitemap({
-			// Private / utility pages: admin, affiliate redirects, client-side player profiles.
-			filter: (page) => !/\/(admin|go|u)(\/|$)/.test(new URL(page).pathname),
+			filter: (page) => {
+				const path = new URL(page).pathname;
+				return !SITEMAP_SKIP.some((re) => re.test(path)) && !nonCanonical.has(path);
+			},
+			// hreflang pairs: /en/x/ ↔ /vi/x/
+			i18n: { defaultLocale: 'en', locales: { en: 'en', vi: 'vi' } },
+			serialize(item) {
+				const lastmod = postDates.get(new URL(item.url).pathname);
+				return lastmod ? { ...item, lastmod } : item;
+			},
 		}),
+		trailingSlashLinks(),
 	],
 	vite: {
     	plugins: [tailwindcss()],

@@ -1,10 +1,11 @@
 ---
 title: "🌫️Devlog #07 — Fog of War: Two Dumb Mistakes, One Real Fix 😅"
-description: "Fog of War"
+description: "Maze Escape devlog #7: building Fog of War for Level 4 in Godot, the two mistakes I made (like drawing the fog in a CanvasLayer) and the fix that worked."
 date: 2025-12-28
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog07.png"
+seoTitle: "Maze Escape #7: Fog of War in Godot, Two Mistakes"
 ---
 
 Level 4 was supposed to be a “nice polish feature”: **Fog of War**.
@@ -17,7 +18,7 @@ The fog wasn’t “buggy”.
 
 ---
 
-# 🎯 Goal for Level 4
+## 🎯 Goal for Level 4
 
 I wanted a fog layer that:
 
@@ -28,7 +29,7 @@ Simple on paper. Painful in reality.
 
 ---
 
-# 😭 Mistake #1 — I put Fog in a `CanvasLayer`
+## 😭 Mistake #1 — I put Fog in a `CanvasLayer`
 
 I used this structure:
 
@@ -65,7 +66,7 @@ World (Node2D)
 
 ---
 
-# 🤦 Mistake #2 — I copied code for `TileMap`, but my node is `TileMapLayer`
+## 🤦 Mistake #2 — I copied code for `TileMap`, but my node is `TileMapLayer`
 
 This was the killer.
 
@@ -96,7 +97,7 @@ Godot 4.5 docs confirm `TileMapLayer` is the recommended node (and `TileMap` is 
 
 ---
 
-# 🔍 The log that saved my sanity
+## 🔍 The log that saved my sanity
 
 Once I printed the right thing:
 
@@ -116,9 +117,9 @@ That was “my init code never ran correctly” ✅
 
 ---
 
-# ✅ The actual fix (no magic numbers, no guessing)
+## ✅ The actual fix (no magic numbers, no guessing)
 
-### 1) Accept `TileMapLayer` properly
+#### 1) Accept `TileMapLayer` properly
 
 Here’s a clean `_init_from_tilemap()` that works with `TileMapLayer` (Godot 4.5) ([Godot Engine documentation](https://docs.godotengine.org/en/4.5/classes/class_tilemaplayer.html?utm_source=chatgpt.com))
 
@@ -156,7 +157,7 @@ func _init_from_tilemap() -> void:
 
 ```
 
-### 2) Remove silent fallback
+#### 2) Remove silent fallback
 
 This is important: silent fallbacks create *fake stability*.
 
@@ -164,23 +165,23 @@ If you can’t find the TileMapLayer, you want a loud error early — not “pre
 
 ---
 
-# 🧠 What I learned (and I’ll remember)
+## 🧠 What I learned (and I’ll remember)
 
-### ✅ 1) World systems don’t belong in CanvasLayer
+#### ✅ 1) World systems don’t belong in CanvasLayer
 
 CanvasLayer is for UI. Fog of War is a world system.
 
-### ✅ 2) Debug the *reference* before debugging the math
+#### ✅ 2) Debug the *reference* before debugging the math
 
 If your TileMap reference is wrong, every “math fix” is a waste of time.
 
-### ✅ 3) Silent fallback is a time bomb
+#### ✅ 3) Silent fallback is a time bomb
 
 It makes the game run, but it also hides the real bug 😭😭😭
 
 ---
 
-# 🧱 Next steps
+## 🧱 Next steps
 
 - Clean up `fog_texture.gd` (separate init/debug/reveal)
 - Add “guardrails” so the script refuses to run if linked node type is wrong

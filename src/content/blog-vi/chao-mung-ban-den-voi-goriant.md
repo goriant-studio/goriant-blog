@@ -4,6 +4,7 @@ description: "Lần đầu ghé goriant.com từ Facebook? Đây là tấm bản
 date: 2026-12-07
 heroImage: "../../assets/goriant-welcome.jpg"
 tags: ["goriant", "facebook", "welcome"]
+seoTitle: "Chào mừng bạn từ fanpage đến goriant.com 👋"
 ---
 
 ## Xin chào, người bạn mới! 🎮

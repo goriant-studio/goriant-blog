@@ -1,10 +1,11 @@
 ---
 title: "Devlog #03 – Giữ nhịp, một bước tiến vững chắc"
-description: "Keep momentum, keep motivation"
+description: "Devlog #3 của Maze Escape: không có tính năng hoành tráng, chỉ là luồng thắng → popup → qua màn chắc chắn, GameState và UI gọn hơn, sửa pause/input Godot 4.5."
 date: 2025-12-17
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog03.png"
+seoTitle: "Maze Escape #3: Giữ nhịp, một bước tiến vững chắc"
 ---
 
 Hôm nay mình không làm quá nhiều thứ mới, nhưng là một ngày **giữ được momentum** cho MazeEscape.

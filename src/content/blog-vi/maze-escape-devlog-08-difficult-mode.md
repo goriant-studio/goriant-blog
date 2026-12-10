@@ -1,10 +1,11 @@
 ---
 title: "🌫️Devlog #08 — Hoàn thành Difficult Mode, polish HUD & fix Player Life 🎮🔥"
-description: "Hoàn thành"
+description: "Devlog #8 của Maze Escape: xong chế độ Difficult, HUD gọn và dễ đọc hơn, sửa lỗi máu người chơi bằng cách gom toàn bộ logic về một chỗ."
 date: 2026-01-11
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog08.png"
+seoTitle: "Maze Escape #8: Difficult Mode, HUD và máu người chơi"
 ---
 
 

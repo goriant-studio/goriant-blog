@@ -5,6 +5,7 @@ date: 2026-12-07
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "game", "co-op", "roguelite"]
+seoTitle: "Neon Survivor: Bạn trụ được bao lâu? ⚡"
 ---
 
 ## Màn hình tối đen. Một chấm sáng neon. Là bạn.

@@ -1,10 +1,11 @@
 ---
 title: "🧱 Devlog #06 — I Lost 2 Days to Godot 4.5 Collision 🤡💥"
-description: "(Hitbox vs Hurtbox + Collision Layer/Mask — a practical debug guide)"
+description: "Two days lost to Godot 4.5 collisions: a practical guide to hitbox vs hurtbox, collision_layer vs collision_mask, and Area2D signals vs CharacterBody2D."
 date: 2025-12-26
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog06.png"
+seoTitle: "Godot 4.5 Collision: Hitbox vs Hurtbox, Layer vs Mask"
 ---
 
 

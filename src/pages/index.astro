@@ -1,9 +1,45 @@
 ---
 import "../styles/global.css";
+
+// Language chooser at goriant.com/ (x-default for the two home pages).
+const site = Astro.site!;
+const title = "Goriant — Indie Games Built in Public";
+const description =
+  "Goriant is an indie game studio building web games in public: play Neon Survivor, Hearth, Snake 3D and more for free, and read the devlogs in English or Vietnamese.";
+const image = new URL("/images/goriant-og.jpg", site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant", url: `${site.origin}/`,
+      logo: new URL("/favicon.png", site).href, sameAs: ["https://www.facebook.com/goriantgaming"] },
+    { "@type": "WebSite", "@id": `${site.origin}/#website`, name: "Goriant", url: `${site.origin}/`,
+      inLanguage: ["en", "vi"], publisher: { "@id": `${site.origin}/#org` } },
+  ],
+};
 ---
 
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="canonical" href={new URL("/", site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/en/", site)} />
+    <link rel="alternate" hreflang="vi" href={new URL("/vi/", site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL("/", site)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Goriant" />
+    <meta property="og:url" content={new URL("/", site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-NKK2J5VMHS"
     ></script>
@@ -35,7 +71,7 @@ import "../styles/global.css";
 
       <!-- CONTENT -->
       <div class="relative z-10 text-center px-6">
-        <div class="flex items-center justify-center gap-4 text-6xl mb-6">
+        <h1 class="flex items-center justify-center gap-4 text-6xl mb-6">
           🎮
           <span
             class="font-extrabold bg-gradient-to-r from-yellow-300 to-amber-500
@@ -43,7 +79,7 @@ import "../styles/global.css";
           >
             Goriant
           </span>
-        </div>
+        </h1>
 
         <p class="text-lg text-white/80 max-w-xl mx-auto">
           Indie game development journey.<br />
@@ -73,14 +109,16 @@ import "../styles/global.css";
         </div>
 
         <p class="mt-10 text-xs text-white/50">
-          Redirecting to English version…
+          <span data-redirect-note>Redirecting…</span>
         </p>
       </div>
 
       <!-- auto redirect -->
       <script>
+        // Visitors whose browser prefers Vietnamese go to /vi/, everyone else to /en/.
+        const target = /^vi\b/i.test(navigator.language || "") ? "/vi/" : "/en/";
         setTimeout(() => {
-          window.location.href = "/en/";
+          window.location.href = target;
         }, 5000);
       </script>
     </main>

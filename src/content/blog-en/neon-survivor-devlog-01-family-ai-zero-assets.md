@@ -5,6 +5,7 @@ date: 2026-12-08
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "devlog", "ai", "gemini", "family", "game-dev"]
+seoTitle: "Neon Survivor Devlog #1: A Family, an AI, Zero Assets"
 ---
 
 ## The game with no art folder

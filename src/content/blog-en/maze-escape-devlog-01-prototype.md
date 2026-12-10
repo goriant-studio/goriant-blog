@@ -1,17 +1,17 @@
 ---
 title: "Devlog #01 – The First Maze Prototype"
-description: "Initial gameplay, enemies, and maze layout"
+description: "Maze Escape devlog #1: why I started building a small Godot maze game from scratch. Explore the maze, dodge enemies, find the treasure and escape."
 date: 2025-12-10
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog01.jpg"
 ---
 
-# **🎮 Dev Log #1 – The Journey of Creating**
+## **🎮 Dev Log #1 – The Journey of Creating**
 
-# **Maze Escape**
+## **Maze Escape**
 
-## **👋 Hello! I’m making a game**
+### **👋 Hello! I’m making a game**
 
 Hi there 👋
 
@@ -30,7 +30,7 @@ Instead, it is a **simple but fun** experience where players:
 
 ---
 
-## **❓ Why did I make Maze Escape?**
+### **❓ Why did I make Maze Escape?**
 
 The reason is very simple:
 
@@ -56,7 +56,7 @@ If you have ever thought:
 
 ---
 
-## **🛠️ What tools am I using?**
+### **🛠️ What tools am I using?**
 
 I am currently using:
 
@@ -72,21 +72,21 @@ You don’t need to know advanced programming from the beginning.
 
 ---
 
-## **🧱 What does the first version include?**
+### **🧱 What does the first version include?**
 
 In the first prototype, I have implemented:
 
-### **✅ Player**
+#### **✅ Player**
 
 - Movement inside the maze
 - Collision detection (no walking through walls)
 
-### **✅ Enemies**
+#### **✅ Enemies**
 
 - Automatic back-and-forth movement
 - Contact results in **game over**
 
-### **✅ Treasure**
+#### **✅ Treasure**
 
 - Touching it means **victory**
 
@@ -96,7 +96,7 @@ However, each feature taught me **many new concepts**.
 
 ---
 
-## **🤯 What was the hardest part at the beginning?**
+### **🤯 What was the hardest part at the beginning?**
 
 Honestly… **there were many bugs** 😅
 
@@ -111,7 +111,7 @@ But every time I fixed one issue, I felt:
 
 ---
 
-## **🌱 The most important lesson I learned**
+### **🌱 The most important lesson I learned**
 
 👉 Making a game is not about:
 
@@ -126,7 +126,7 @@ But every time I fixed one issue, I felt:
 
 ---
 
-## **🚀 What’s next in this dev log?**
+### **🚀 What’s next in this dev log?**
 
 In the next entries, I will share:
 
@@ -138,7 +138,7 @@ In the next entries, I will share:
 
 ---
 
-## **❤️ If you’re still reading…**
+### **❤️ If you’re still reading…**
 
 Thank you very much 🙌
 

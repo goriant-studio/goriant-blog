@@ -1,6 +1,6 @@
 ---
 title: "Devlog #03 – Keep moving, keep momentum"
-description: "Keep momentum, keep motivation"
+description: "Maze Escape devlog #3: no flashy features, just a solid win → popup → next level flow, cleaner GameState and UI, and pause/input fixes in Godot 4.5."
 date: 2025-12-18
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]

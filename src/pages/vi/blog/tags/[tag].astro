@@ -19,6 +19,7 @@ const heading = `#${tag}`;
 ---
 
 <BaseLayout
+  noindex
   lang="vi"
   title={`${t.blog.taggedWith} #${tag}`}
   description={`${tagged.length} bài devlog và hướng dẫn làm game về #${tag} trên Goriant: ${tagged.slice(0, 3).map((p) => p.data.title).join(" · ")}`}
