@@ -296,6 +296,18 @@
     unfollow: function (topic) {
       return request('DELETE', '/api/follows/' + encodeURIComponent(topic));
     },
+
+    /** Resolves true when the signed-in player is an active supporter (false for guests or on error). */
+    isSupporter: function () {
+      return request('GET', '/api/supporters/me')
+        .then(function (r) { return !!(r && r.supporter); })
+        .catch(function () { return false; });
+    },
+
+    /** Public credits: { supporters: [{ id, name, image, since }] }. */
+    supporters: function () {
+      return request('GET', '/api/supporters');
+    },
   };
 
   window.GoriantCloud = GoriantCloud;

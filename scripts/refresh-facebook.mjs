@@ -47,7 +47,7 @@ for (const arg of slugs) {
       console.log(`${slug}: post ${p.id} ${p.permalink_url}\n  picture: ${p.full_picture ?? '(none)'}`);
       if (mode !== 'repost') continue;
       await graph(p.id, { method: 'DELETE', body: new URLSearchParams({ access_token: TOKEN }) });
-      const { id } = await post(`${PAGE_ID}/feed`, { message: p.message, link: url });
+      const { id } = await post(`${PAGE_ID}/feed`, { message: p.message, link: `${url}?utm_source=facebook&utm_medium=social&utm_campaign=devlog` });
       console.log(`${slug}: deleted ${p.id}, reposted as ${id}`);
     }
   } catch (err) {

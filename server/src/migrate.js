@@ -167,4 +167,29 @@ await pool.query(`
 `);
 console.log('user_bans: ok');
 
+// Supporters (tips, Ko-fi, memberships) granted by an admin. Active while `until` is null or in the future.
+// Revenue entries: money per month and source, entered by an admin until each source has an API.
+await pool.query(`
+  create table if not exists supporters (
+    user_id    text        primary key references "user"(id) on delete cascade,
+    note       text,
+    since      timestamptz not null default now(),
+    until      timestamptz,
+    granted_by text        references "user"(id) on delete set null
+  );
+
+  create table if not exists revenue_entries (
+    id         uuid          primary key default gen_random_uuid(),
+    month      date          not null check (extract(day from month) = 1),
+    source     text          not null check (source ~ '^[a-z0-9_]{1,32}$'),
+    amount     numeric(14,2) not null check (amount >= 0),
+    currency   text          not null check (currency ~ '^[A-Z]{3}$'),
+    note       text,
+    created_by text          references "user"(id) on delete set null,
+    created_at timestamptz   not null default now()
+  );
+  create index if not exists revenue_entries_month_idx on revenue_entries (month desc);
+`);
+console.log('monetization: ok');
+
 await pool.end();

@@ -226,7 +226,7 @@ admin.get('/users/:id', async (c) => {
   );
   if (!user) return c.json({ error: 'not found' }, 404);
 
-  const [scores, comments, sessions, actions, bans] = await Promise.all([
+  const [scores, comments, sessions, actions, bans, supporter] = await Promise.all([
     pool.query(
       'select game_id, score, updated_at from game_scores where user_id = $1 order by updated_at desc',
       [id],
@@ -248,6 +248,10 @@ admin.get('/users/:id', async (c) => {
       [id],
     ),
     pool.query('select reason, banned_at from user_bans where user_id = $1', [id]),
+    pool.query(
+      `select note, since, until, (until is null or until > now()) as active from supporters where user_id = $1`,
+      [id],
+    ),
   ]);
 
   return c.json({
@@ -257,6 +261,7 @@ admin.get('/users/:id', async (c) => {
     active_sessions: sessions.rows[0].active,
     actions: actions.rows,
     ban: bans.rows[0] ? { reason: bans.rows[0].reason, banned_at: bans.rows[0].banned_at } : null,
+    supporter: supporter.rows[0] ?? null,
   });
 });
 

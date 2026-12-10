@@ -59,7 +59,9 @@ const t = (lang === "en" ? en : vi).community;
       "div",
       { class: "flex flex-wrap items-center gap-5" },
       avatar(p.user.name, p.user.image, "h-20 w-20 text-3xl"),
-      el("div", { class: "min-w-0 flex-1" }, name, el("p", { class: "mt-1 text-sm text-white/50" }, `${t.joined} ${date(p.user.created_at)}`)),
+      el("div", { class: "min-w-0 flex-1" }, name,
+        p.user.supporter ? el("span", { class: "mt-2 inline-block rounded-full bg-amber-300/15 px-3 py-0.5 text-xs font-semibold text-amber-200" }, "⭐ Supporter") : null,
+        el("p", { class: "mt-1 text-sm text-white/50" }, `${t.joined} ${date(p.user.created_at)}`)),
     );
     if (p.me) {
       const form = el("form", { class: "hidden w-full gap-2" }) as HTMLFormElement;

@@ -3,6 +3,8 @@ import DevlogLayout from "../../../layouts/DevlogLayout.astro";
 import { getCollection, getEntry, render } from "astro:content";
 import Image from "astro/components/Image.astro";
 import Comments from "../../../components/Comments.astro";
+import SupportBox from "../../../components/money/SupportBox.astro";
+import AdSlot from "../../../components/money/AdSlot.astro";
 import t from "../../../i18n/en";
 import { slugOf, tagUrl } from "../../../lib/blog";
 
@@ -89,6 +91,9 @@ const translationUrl = hasTranslation ? `/vi/blog/${currentSlug}` : null;
   <article class="mt-10">
     <Content />
   </article>
+
+  <AdSlot slot="article" />
+  <SupportBox lang="en" place="post" />
 
   <Comments lang="en" target={`blog-en/${currentSlug}`} t={t.comments} />
 </DevlogLayout>

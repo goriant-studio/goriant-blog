@@ -80,7 +80,10 @@ const t = (lang === "en" ? en : vi).community;
       btn.disabled = true;
       try {
         if (following) await cloud.unfollow(topic);
-        else await cloud.follow(topic, { email: email.checked, lang });
+        else {
+          await cloud.follow(topic, { email: email.checked, lang });
+          (window as any).gtag?.("event", "follow", { topic, email: email.checked });
+        }
         following = !following;
         render();
       } finally {

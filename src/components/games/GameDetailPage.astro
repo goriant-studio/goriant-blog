@@ -4,6 +4,9 @@ import Comments from "../Comments.astro";
 import GameSocial from "../community/GameSocial.astro";
 import FollowButton from "../community/FollowButton.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import GameMoneyLinks from "../money/GameMoneyLinks.astro";
+import AdSlot from "../money/AdSlot.astro";
+import SupportersCredits from "../money/SupportersCredits.astro";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { accents, hasLang, type Game, type Lang } from "../../data/games";
@@ -86,6 +89,8 @@ const other: Lang = lang === "en" ? "vi" : "en";
           </div>
         )}
 
+        <GameMoneyLinks game={game} lang={lang} />
+
         {page.footnote && <p class="mt-4 text-xs text-white/50">{page.footnote[lang]}</p>}
       </div>
 
@@ -127,6 +132,8 @@ const other: Lang = lang === "en" ? "vi" : "en";
         </div>
       )}
     </section>
+    <AdSlot slot="gamePage" />
+    <SupportersCredits lang={lang} />
     <Comments lang={lang} target={`game:${game.slug}`} t={i18n.comments} />
   </main>
 </BaseLayout>

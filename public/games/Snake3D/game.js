@@ -26,6 +26,13 @@ const gameOverOverlay = document.getElementById('gameOverOverlay');
 const finalScoreEl = document.getElementById('finalScore');
 const bestLabelEl = document.getElementById('bestScoreLabel');
 const restartBtn = document.getElementById('restartBtn');
+const reviveBtn = document.getElementById('reviveBtn');
+
+// Ads / portals (goriant-portal.js). On goriant.com with ads off every call is a no-op.
+const portal = window.GoriantPortal;
+portal?.init().then(() => portal.loadingDone());
+let revivedThisRun = false;
+let adBusy = false;
 const pauseOverlay = document.getElementById('pauseOverlay');
 const themeToggle = document.getElementById('themeToggle');
 const dpad = document.getElementById('dpad');
@@ -212,26 +219,60 @@ function step() {
 
 function gameOver() {
   gameState = 'over';
+  portal?.gameplayStop();
   finalScoreEl.textContent = score.toString();
   bestLabelEl.textContent = `Best: ${bestScore}`;
+  // One optional rewarded "continue" per run, only when an ad can be shown.
+  reviveBtn.hidden = !(portal?.hasRewarded && !revivedThisRun && score > 0);
+  reviveBtn.disabled = false;
   gameOverOverlay.style.display = 'flex';
 }
 
-function startGame() {
+function beginRun() {
   startOverlay.style.display = 'none';
   gameOverOverlay.style.display = 'none';
   pauseOverlay.style.display = 'none';
-  resetGame();
   gameState = 'playing';
+  portal?.gameplayStart();
+}
+
+async function startGame() {
+  if (adBusy) return;
+  // Game over → new run is a natural break: portals may show an ad here (never mid-run).
+  if (gameState === 'over' && portal) {
+    adBusy = true;
+    await portal.midgameAd();
+    adBusy = false;
+  }
+  resetGame();
+  revivedThisRun = false;
+  beginRun();
+}
+
+async function revive() {
+  if (adBusy || revivedThisRun || gameState !== 'over') return;
+  adBusy = true;
+  reviveBtn.disabled = true;
+  const rewarded = await portal.rewardedAd();
+  adBusy = false;
+  if (!rewarded) return; // skipped or no ad: button stays greyed out
+  revivedThisRun = true;
+  const kept = score;
+  resetGame(); // fresh snake in the middle, same score
+  score = kept;
+  scoreEl.textContent = score.toString();
+  beginRun();
 }
 
 function togglePause() {
   if (gameState === 'playing') {
     gameState = 'paused';
     pauseOverlay.style.display = 'flex';
+    portal?.gameplayStop();
   } else if (gameState === 'paused') {
     gameState = 'playing';
     pauseOverlay.style.display = 'none';
+    portal?.gameplayStart();
   }
 }
 
@@ -341,6 +382,7 @@ canvas.addEventListener('touchend', (e) => {
 // Buttons
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
+reviveBtn.addEventListener('click', revive);
 pauseOverlay.addEventListener('click', () => { if (gameState === 'paused') togglePause(); });
 
 // ---- Camera ----

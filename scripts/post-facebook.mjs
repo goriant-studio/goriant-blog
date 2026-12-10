@@ -83,6 +83,8 @@ const alreadyShared = (url) => recent.data?.some((p) => p.message?.includes(url)
 let failed = 0;
 for (const [slug, posts] of bySlug) {
   const post = posts[LANG] ?? posts.en ?? posts.vi;
+  // Plain URL for the duplicate check (older posts have no UTM); tagged URL so GA4 shows Facebook traffic.
+  const link = `${post.url}?utm_source=facebook&utm_medium=social&utm_campaign=devlog`;
   if (alreadyShared(post.url)) {
     console.log(`${slug}: already on the Page; skipping`);
     continue;
@@ -90,7 +92,7 @@ for (const [slug, posts] of bySlug) {
   try {
     const { id } = await graph(`${PAGE_ID}/feed`, {
       method: 'POST',
-      body: new URLSearchParams({ message: `${post.message}\n\n👉 ${post.url}`, link: post.url, access_token: TOKEN }),
+      body: new URLSearchParams({ message: `${post.message}\n\n👉 ${link}`, link, access_token: TOKEN }),
     });
     console.log(`${slug}: posted ${id}`);
   } catch (err) {

@@ -108,6 +108,7 @@ jobs:
           # plays/likes, profiles + achievements, notifications, follows, announcements
           node test/community.mjs
           node test/admin.mjs
+          node test/monetization.mjs
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 

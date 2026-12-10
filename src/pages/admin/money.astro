@@ -1,0 +1,206 @@
+---
+// Doanh thu (T0.1): nhập tay doanh thu theo tháng và nguồn, tổng theo tiền tệ; danh sách supporter (T1.2).
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Doanh thu">
+  <div class="space-y-10">
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-baseline gap-3">
+        <h1 class="text-2xl font-bold">Doanh thu</h1>
+        <p class="text-sm text-neutral-400">Nhập tay mỗi tháng cho tới khi từng nguồn có API. Neon shop xem chi tiết ở trang Neon shop.</p>
+      </div>
+
+      <form id="rev-form" class="grid gap-3 rounded border border-white/10 p-4 text-sm sm:grid-cols-6">
+        <label class="flex flex-col gap-1">Tháng
+          <input name="month" type="month" required class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Nguồn
+          <select name="source" required class="rounded bg-neutral-900 px-2 py-1.5"></select>
+        </label>
+        <label class="flex flex-col gap-1">Số tiền
+          <input name="amount" required inputmode="decimal" pattern="\d{1,12}(\.\d{1,2})?" placeholder="12.50" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Tiền tệ
+          <input name="currency" required maxlength="3" value="USD" class="rounded bg-white/5 px-2 py-1.5 uppercase" />
+        </label>
+        <label class="flex flex-col gap-1 sm:col-span-2">Ghi chú
+          <input name="note" maxlength="200" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <div class="flex items-center gap-3 sm:col-span-6">
+          <button class="rounded bg-pink-500 px-4 py-1.5 font-semibold hover:bg-pink-400 disabled:opacity-50">Thêm</button>
+          <span id="rev-error" class="text-xs text-red-300"></span>
+        </div>
+      </form>
+
+      <div>
+        <h2 class="mb-2 text-lg font-semibold">Tổng theo tháng (12 tháng)</h2>
+        <div id="rev-totals" class="flex flex-wrap gap-3 text-sm text-neutral-400">Đang tải…</div>
+      </div>
+
+      <div class="overflow-x-auto rounded border border-white/10">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-neutral-400">
+            <tr>
+              <th class="px-4 py-2 font-medium">Tháng</th>
+              <th class="px-4 py-2 font-medium">Nguồn</th>
+              <th class="px-4 py-2 text-right font-medium">Số tiền</th>
+              <th class="px-4 py-2 font-medium">Ghi chú</th>
+              <th class="px-4 py-2 font-medium">Người nhập</th>
+              <th class="px-4 py-2"></th>
+            </tr>
+          </thead>
+          <tbody id="rev-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold">Supporter</h2>
+      <p class="text-sm text-neutral-400">Cấp / gia hạn ở trang chi tiết người chơi (Users → chọn người chơi).</p>
+      <div class="overflow-x-auto rounded border border-white/10">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-white/10 text-neutral-400">
+            <tr>
+              <th class="px-4 py-2 font-medium">Người chơi</th>
+              <th class="px-4 py-2 font-medium">Từ</th>
+              <th class="px-4 py-2 font-medium">Đến</th>
+              <th class="px-4 py-2 font-medium">Ghi chú</th>
+              <th class="px-4 py-2 font-medium">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="sup-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Entry = { id: string; month: string; source: string; amount: string; currency: string; note: string | null; created_by_name: string | null };
+  type Revenue = { sources: string[]; entries: Entry[]; totals: { month: string; currency: string; total: string }[] };
+  type Supporter = { user_id: string; name: string | null; email: string; note: string | null; since: string; until: string | null; active: boolean };
+
+  const SOURCE_LABEL: Record<string, string> = {
+    neon_shop: "Neon shop", adsense: "AdSense", tips: "Ủng hộ (tips)", membership: "Membership", itch: "itch.io",
+    portal: "Game portal", steam: "Steam", affiliate: "Affiliate", other: "Khác",
+  };
+
+  const form = document.getElementById("rev-form") as HTMLFormElement;
+  const errEl = document.getElementById("rev-error")!;
+  const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("vi-VN") : "—");
+  const money = (amount: string, currency: string) =>
+    `${Number(amount).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} ${currency}`;
+
+  function td(text: string, cls = "px-4 py-2") {
+    const e = document.createElement("td");
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  }
+
+  async function loadRevenue() {
+    const totalsEl = document.getElementById("rev-totals")!;
+    const rows = document.getElementById("rev-rows")!;
+    try {
+      const r = await adminFetch<Revenue>("/api/admin/money/revenue?months=12");
+      const select = form.source as HTMLSelectElement;
+      if (!select.options.length) {
+        for (const s of r.sources) select.add(new Option(SOURCE_LABEL[s] ?? s, s));
+      }
+      totalsEl.replaceChildren();
+      if (!r.totals.length) totalsEl.textContent = "Chưa có số liệu.";
+      for (const t of r.totals) {
+        const chip = document.createElement("span");
+        chip.className = "rounded bg-white/5 px-3 py-1.5 text-neutral-200";
+        chip.textContent = `${t.month}: ${money(t.total, t.currency)}`;
+        totalsEl.append(chip);
+      }
+      rows.replaceChildren(
+        ...r.entries.map((e) => {
+          const tr = document.createElement("tr");
+          tr.className = "border-b border-white/5";
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "text-xs text-red-300 hover:underline";
+          del.textContent = "Xóa";
+          del.addEventListener("click", async () => {
+            if (!confirm(`Xóa dòng ${e.month} ${SOURCE_LABEL[e.source] ?? e.source} ${money(e.amount, e.currency)}?`)) return;
+            await adminFetch(`/api/admin/money/revenue/${e.id}`, { method: "DELETE" }).catch(() => {});
+            loadRevenue();
+          });
+          const last = td("");
+          last.append(del);
+          tr.append(
+            td(e.month), td(SOURCE_LABEL[e.source] ?? e.source), td(money(e.amount, e.currency), "px-4 py-2 text-right tabular-nums"),
+            td(e.note ?? ""), td(e.created_by_name ?? "—", "px-4 py-2 text-neutral-400"), last,
+          );
+          return tr;
+        }),
+      );
+    } catch (err) {
+      const e = err as AdminApiError;
+      totalsEl.textContent = `Không tải được doanh thu${e.status ? ` (HTTP ${e.status})` : ""}.`;
+    }
+  }
+
+  async function loadSupporters() {
+    const rows = document.getElementById("sup-rows")!;
+    try {
+      const { supporters } = await adminFetch<{ supporters: Supporter[] }>("/api/admin/money/supporters");
+      if (!supporters.length) {
+        const tr = document.createElement("tr");
+        tr.append(td("Chưa có supporter.", "px-4 py-3 text-neutral-400"));
+        rows.replaceChildren(tr);
+        return;
+      }
+      rows.replaceChildren(
+        ...supporters.map((s) => {
+          const tr = document.createElement("tr");
+          tr.className = "border-b border-white/5";
+          const who = td("");
+          const a = document.createElement("a");
+          a.href = `/admin/user?id=${encodeURIComponent(s.user_id)}`;
+          a.className = "hover:underline";
+          a.textContent = `${s.name || "Player"} · ${s.email}`;
+          who.append(a);
+          tr.append(who, td(fmtDate(s.since)), td(fmtDate(s.until)), td(s.note ?? ""),
+            td(s.active ? "⭐ Đang hoạt động" : "Hết hạn", s.active ? "px-4 py-2 text-amber-200" : "px-4 py-2 text-neutral-500"));
+          return tr;
+        }),
+      );
+    } catch {
+      rows.replaceChildren();
+    }
+  }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = form.querySelector("button")!;
+    btn.disabled = true;
+    errEl.textContent = "";
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    try {
+      await adminFetch("/api/admin/money/revenue", {
+        method: "POST",
+        body: JSON.stringify({ ...data, currency: data.currency.toUpperCase(), note: data.note || null }),
+      });
+      (form.amount as HTMLInputElement).value = "";
+      (form.note as HTMLInputElement).value = "";
+      await loadRevenue();
+    } catch (err) {
+      const e = err as AdminApiError;
+      errEl.textContent = `Lỗi${e.status ? ` (HTTP ${e.status})` : ""}: ${e.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  (form.month as HTMLInputElement).value = new Date().toISOString().slice(0, 7);
+  document.addEventListener("admin:ready", () => {
+    loadRevenue();
+    loadSupporters();
+  });
+</script>

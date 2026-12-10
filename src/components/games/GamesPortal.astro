@@ -3,6 +3,7 @@ import { categories, gamesFor, type Lang } from "../../data/games";
 import FeaturedHero from "./FeaturedHero.astro";
 import GameCard from "./GameCard.astro";
 import Leaderboard from "../home/Leaderboard.astro";
+import AdSlot from "../money/AdSlot.astro";
 import en from "../../i18n/en";
 import viT from "../../i18n/vi";
 
@@ -132,6 +133,8 @@ const rows = categories
           ))
         }
       </div>
+
+      <AdSlot slot="portal" />
 
       <!-- All games grid (filtered) -->
       <section class="mt-12" data-grid-section>

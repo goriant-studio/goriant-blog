@@ -1,6 +1,7 @@
 ---
 import vi from "../../i18n/vi";
 import en from "../../i18n/en";
+import { community } from "../../data/monetization";
 
 const pathname = Astro.url.pathname;
 const lang = pathname.startsWith("/en") ? "en" : "vi";
@@ -64,6 +65,11 @@ const switchTo = (target: "vi" | "en") =>
               {t.footer.blog}
             </a>
           </li>
+          <li>
+            <a href={`/${lang}/support/`} class="text-amber-200/80 hover:text-amber-100 transition">
+              💛 {t.support.footerLink}
+            </a>
+          </li>
         </ul>
 
         <p class="mb-4 mt-8 text-xs font-semibold uppercase tracking-widest text-white/50">
@@ -81,6 +87,11 @@ const switchTo = (target: "vi" | "en") =>
           </svg>
           {t.footer.facebook}
         </a>
+        {community.discordUrl && (
+          <a href={community.discordUrl} target="_blank" rel="noopener noreferrer" class="mt-3 flex items-center gap-2 hover:text-white transition">
+            💬 Discord
+          </a>
+        )}
       </div>
     </div>
 
@@ -90,7 +101,7 @@ const switchTo = (target: "vi" | "en") =>
     <!-- BOTTOM -->
     <div class="flex flex-col gap-4 text-xs text-white/50 md:flex-row md:items-center md:justify-between">
 
-      <span>© 2025 Goriant</span>
+      <span>© 2025 Goriant · <a href={`/${lang}/legal/privacy/`} class="hover:text-white transition">{lang === "en" ? "Privacy" : "Quyền riêng tư"}</a></span>
 
       <!-- Language -->
       <div class="flex items-center gap-3">

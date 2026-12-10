@@ -1,0 +1,66 @@
+---
+// Store / portal buttons (T1.5, T2.4) and the in-game shop block (T1.4) for one game.
+// Outbound clicks send GA4 `outbound_portal` with the store name.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Game, Lang, Store } from "../../data/games";
+
+interface Props {
+  game: Game;
+  lang: Lang;
+}
+
+const { game, lang } = Astro.props;
+const t = (lang === "en" ? en : vi).gamePage;
+// Steam first: wishlists matter most for a release.
+const order: Store[] = ["steam", "itch", "crazygames", "poki", "gamedistribution", "newgrounds"];
+const stores = order.filter((s) => game.stores?.[s]).map((s) => ({ id: s, href: game.stores![s]!, label: t.stores[s] }));
+const shop = game.shop;
+const playHref = game.play ? `/${lang}/games/${game.slug}/play` : game.playUrl;
+---
+
+{stores.length > 0 && (
+  <div class="game-stores not-prose mt-6" data-game={game.slug}>
+    <p class="text-xs uppercase tracking-widest text-white/40">{t.alsoOn}</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {stores.map((s) => (
+        <a
+          href={s.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-store={s.id}
+          class={s.id === "steam"
+            ? "rounded-full bg-[#1b2838] border border-sky-400/40 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-[#2a475e] transition"
+            : "rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/15 hover:text-white transition"}
+        >
+          {s.label}
+        </a>
+      ))}
+    </div>
+  </div>
+)}
+
+{shop && (
+  <div class="not-prose mt-6 rounded-xl border border-cyan-400/25 bg-cyan-400/5 p-4" data-shop={game.slug}>
+    <p class="font-semibold text-white">{shop.live ? t.shopLiveTitle : t.shopSoonTitle}</p>
+    <p class="mt-1 text-sm text-white/70">{shop.items[lang]}</p>
+    <p class="mt-1 text-xs text-white/50">{shop.live ? t.shopPay : t.shopSoonText}</p>
+    <div class="mt-3 flex flex-wrap gap-4 text-sm">
+      {shop.live && playHref && <a href={playHref} data-shop-open class="text-cyan-300 hover:text-cyan-200">{t.shopOpen}</a>}
+      <a href={`/${lang}/${shop.terms}`} class="text-white/60 hover:text-white">{t.shopTerms}</a>
+    </div>
+  </div>
+)}
+
+<script>
+  document.addEventListener("click", (e) => {
+    const el = e.target as HTMLElement;
+    const store = el.closest<HTMLElement>("[data-store]");
+    if (store) {
+      const game = store.closest<HTMLElement>(".game-stores")?.dataset.game;
+      (window as any).gtag?.("event", "outbound_portal", { store: store.dataset.store, game });
+    }
+    const shop = el.closest<HTMLElement>("[data-shop-open]");
+    if (shop) (window as any).gtag?.("event", "shop_view", { game: shop.closest<HTMLElement>("[data-shop]")?.dataset.shop, from: "site" });
+  });
+</script>
