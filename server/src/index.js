@@ -10,7 +10,9 @@ import { checkAchievementsLater, gamesApi, users } from './community.js';
 import { announcements, follows, notifications } from './notify.js';
 import { admin } from './admin.js';
 import { wallets } from './wallets.js';
-import { adminMoney, supporters } from './monetization.js';
+import { adminMoney, supporters, webhooks } from './monetization.js';
+import { closePreviousSeasonLater, recordSeasonScore, seasonOf, SEASON_RE } from './seasons.js';
+import { adminDigest } from './digest.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -144,7 +146,9 @@ app.put('/api/scores/:gameId', async (c) => {
           .rows[0].score,
       );
   if (rows[0]) checkAchievementsLater(session.user.id);
-  return c.json({ best, improved: !!rows[0] });
+  // Monthly season board. `sync: true` = re-sending an old best (e.g. on game load), not a new run.
+  if (body.sync !== true) await recordSeasonScore(session.user.id, gameId, score);
+  return c.json({ best, improved: !!rows[0], season: seasonOf() });
 });
 
 const viewerId = async (c) => (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user.id;
@@ -159,20 +163,37 @@ const publicEntry = (r, i, uid) => ({
   updated_at: r.updated_at,
 });
 
-// Top N for every game that has scores: { games: [{ game_id, players, top: [...] }] }
+/**
+ * ?season= absent → all-time board; "current" → this month; "YYYY-MM" → that month.
+ * Returns { season: null | "YYYY-MM" } or { error }.
+ */
+const seasonParam = (c) => {
+  const s = c.req.query('season');
+  if (s === undefined || s === '') return { season: null };
+  if (s === 'current') return { season: seasonOf() };
+  return SEASON_RE.test(s) ? { season: s } : { error: 'season must be "current" or YYYY-MM' };
+};
+// Rows of the chosen board as a subquery with the same columns as game_scores.
+const boardSql = (season) =>
+  season ? `(select user_id, game_id, score, updated_at from game_season_scores where season = $2)` : 'game_scores';
+
+// Top N for every game that has scores: { season, games: [{ game_id, players, top: [...] }] }
 app.get('/api/leaderboard', async (c) => {
   const limit = clampLimit(c.req.query('limit'), 5);
+  const { season, error } = seasonParam(c);
+  if (error) return c.json({ error }, 400);
+  closePreviousSeasonLater();
   const { rows } = await pool.query(
     `select s.game_id, s.user_id, s.score, s.updated_at, u.name, u.image, s.rn, s.players
      from (
        select *, row_number() over w as rn, count(*) over (partition by game_id) as players
-       from game_scores
+       from ${boardSql(season)} b
        window w as (partition by game_id order by score desc, updated_at asc)
      ) s
      join "user" u on u.id = s.user_id
      where s.rn <= $1
      order by s.players desc, s.game_id, s.rn`,
-    [limit],
+    season ? [limit, season] : [limit],
   );
   const uid = await viewerId(c);
   const games = [];
@@ -181,23 +202,31 @@ app.get('/api/leaderboard', async (c) => {
     if (!g || g.game_id !== r.game_id) games.push((g = { game_id: r.game_id, players: Number(r.players), top: [] }));
     g.top.push(publicEntry(r, g.top.length, uid));
   }
-  return c.json({ games });
+  return c.json({ season, games });
 });
 
 app.get('/api/leaderboard/:gameId', async (c) => {
   const gameId = c.req.param('gameId');
   if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
   const limit = clampLimit(c.req.query('limit'), 10);
+  const { season, error } = seasonParam(c);
+  if (error) return c.json({ error }, 400);
   const { rows } = await pool.query(
-    `select s.user_id, s.score, s.updated_at, u.name, u.image
-     from game_scores s join "user" u on u.id = s.user_id
-     where s.game_id = $1
-     order by s.score desc, s.updated_at asc
-     limit $2`,
-    [gameId, limit],
+    season
+      ? `select s.user_id, s.score, s.updated_at, u.name, u.image
+         from game_season_scores s join "user" u on u.id = s.user_id
+         where s.game_id = $1 and s.season = $3
+         order by s.score desc, s.updated_at asc
+         limit $2`
+      : `select s.user_id, s.score, s.updated_at, u.name, u.image
+         from game_scores s join "user" u on u.id = s.user_id
+         where s.game_id = $1
+         order by s.score desc, s.updated_at asc
+         limit $2`,
+    season ? [gameId, limit, season] : [gameId, limit],
   );
   const uid = await viewerId(c);
-  return c.json({ game_id: gameId, top: rows.map((r, i) => publicEntry(r, i, uid)) });
+  return c.json({ game_id: gameId, season, top: rows.map((r, i) => publicEntry(r, i, uid)) });
 });
 
 // ---- Ronin wallets of the signed-in user ----
@@ -217,6 +246,8 @@ app.route('/api/admin/devlogs', announcements);
 // ---- supporters (credits, ad-free check) + admin revenue log ----
 app.route('/api/supporters', supporters);
 app.route('/api/admin/money', adminMoney);
+app.route('/api/admin/digest', adminDigest);
+app.route('/api/webhooks', webhooks);
 
 // ---- admin (requireAdmin applies to everything under /api/admin) ----
 app.route('/api/admin', admin);

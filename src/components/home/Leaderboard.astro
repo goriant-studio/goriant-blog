@@ -5,6 +5,7 @@ interface Props {
   t: {
     label: string; title: string; subtitle: string; loading: string; empty: string; error: string;
     players: string; play: string; you: string; signInHint: string;
+    month: string; allTime: string; seasonHint: string;
   };
   /** Sidebar variant: no page section wrapper, tighter spacing. */
   compact?: boolean;
@@ -40,12 +41,19 @@ const games: Record<string, { name: string; slug: string }> = {
         compact ? "mt-4 p-4" : "mt-6 p-6",
       ]}
     >
+      <div class="mb-3 flex items-center gap-1 text-xs" role="tablist">
+        <button type="button" data-lb-season="current" class="rounded-md px-2.5 py-1">{t.month}</button>
+        <button type="button" data-lb-season="" class="rounded-md px-2.5 py-1">{t.allTime}</button>
+      </div>
       <div data-lb-tabs class="flex flex-wrap gap-2"></div>
       <div data-lb-body class="mt-4">
         <p class="py-6 text-center text-sm text-white/50">{t.loading}</p>
       </div>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-        <p data-lb-hint class="text-xs text-white/50">{t.signInHint}</p>
+        <div class="text-xs text-white/50">
+          <p data-lb-hint>{t.signInHint}</p>
+          <p data-lb-season-hint class="mt-1 text-amber-200/70">{t.seasonHint}</p>
+        </div>
         <a data-lb-play class="hidden text-sm font-medium text-amber-300 hover:text-amber-200 transition"></a>
       </div>
     </div>
@@ -81,6 +89,22 @@ const games: Record<string, { name: string; slug: string }> = {
 
     let games: Game[] = [];
     let active = "";
+    // Monthly season first; falls back to all-time once if nobody has played this month yet.
+    let season = "current";
+    let autoFallback = true;
+    const seasonBtns = root.querySelectorAll<HTMLButtonElement>("[data-lb-season]");
+    const seasonHint = root.querySelector<HTMLElement>("[data-lb-season-hint]")!;
+    const paintSeason = () => {
+      for (const b of seasonBtns) {
+        const on = b.dataset.lbSeason === season;
+        b.className = "rounded-md px-2.5 py-1 transition " + (on ? "bg-white/15 text-white" : "text-white/50 hover:text-white");
+        b.setAttribute("aria-selected", String(on));
+      }
+      seasonHint.classList.toggle("hidden", !season);
+    };
+    for (const b of seasonBtns) {
+      b.onclick = () => { season = b.dataset.lbSeason ?? ""; autoFallback = false; paintSeason(); load(); };
+    }
 
     const avatar = (e: Entry) => {
       const el = document.createElement("span");
@@ -167,11 +191,21 @@ const games: Record<string, { name: string; slug: string }> = {
       renderGame();
     };
 
-    const load = () =>
+    const load = (): Promise<void> =>
       cloud
-        .leaderboard(null, 10)
-        .then((r: { games: Game[] }) => { games = r?.games ?? []; render(); })
+        .leaderboard(null, 10, season || undefined)
+        .then((r: { games: Game[] }) => {
+          games = r?.games ?? [];
+          if (!games.length && season && autoFallback) {
+            autoFallback = false;
+            season = "";
+            paintSeason();
+            return load();
+          }
+          render();
+        })
         .catch(() => message(t.error));
+    paintSeason();
 
     const onUser = (u: any) => hint.classList.toggle("hidden", !!u);
     cloud.onAuthChange((u: any) => { onUser(u); load(); });

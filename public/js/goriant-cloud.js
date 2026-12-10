@@ -232,15 +232,27 @@
     },
 
     /** Submits a score (non-negative integer). Server keeps the best. Returns { best, improved } or null if signed out. */
-    submitScore: function (gameId, score) {
-      return request('PUT', '/api/scores/' + encodeURIComponent(gameId), { score: Math.floor(score) })
+    /**
+     * Submits a score. Pass { sync: true } when re-sending an old best (e.g. on game load):
+     * it then updates the all-time board but not this month's season board.
+     */
+    submitScore: function (gameId, score, opts) {
+      var body = { score: Math.floor(score) };
+      if (opts && opts.sync) body.sync = true;
+      return request('PUT', '/api/scores/' + encodeURIComponent(gameId), body)
         .catch(function (e) { if (e.status === 401) return null; throw e; });
     },
 
-    /** Public. With gameId: { game_id, top: [...] }. Without: { games: [{ game_id, players, top }] }. */
-    leaderboard: function (gameId, limit) {
+    /**
+     * Public. With gameId: { game_id, season, top: [...] }. Without: { season, games: [{ game_id, players, top }] }.
+     * season: omit for all-time, "current" for this month, or "YYYY-MM".
+     */
+    leaderboard: function (gameId, limit, season) {
       var path = '/api/leaderboard' + (gameId ? '/' + encodeURIComponent(gameId) : '');
-      return request('GET', path + (limit ? '?limit=' + limit : ''));
+      var q = [];
+      if (limit) q.push('limit=' + limit);
+      if (season) q.push('season=' + encodeURIComponent(season));
+      return request('GET', path + (q.length ? '?' + q.join('&') : ''));
     },
 
     // ---- community ----

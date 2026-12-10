@@ -43,14 +43,15 @@ export function targetUrl(lang: Lang, target: string, commentId?: string) {
   return null;
 }
 
-/** Achievement id ("explorer", "top10:snake-3d") → [icon, name, description]. */
+/** Achievement id ("explorer", "top10:snake-3d", "season:snake-3d:2026-12") → [icon, name, description]. */
 export function achievementLabel(id: string, names: AchievementNames, games: Record<string, string>) {
-  const [base, game] = id.split(":");
+  const [base, game, season = ""] = id.split(":");
   const def = names[base];
   if (!def) return ["⭐", id, ""] as const;
   const gameName = game ? games[game] ?? game : "";
   const [icon, name, desc] = def;
-  return [icon, game ? `${name} · ${gameName}` : name, desc.replace("{game}", gameName)] as const;
+  const title = game ? `${name} · ${gameName}${season ? ` · ${season}` : ""}` : name;
+  return [icon, title, desc.replace("{game}", gameName).replace("{season}", season)] as const;
 }
 
 export function relTime(iso: string, lang: Lang) {

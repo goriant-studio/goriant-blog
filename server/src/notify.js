@@ -60,7 +60,7 @@ notifications.post('/read', async (c) => {
 
 // ---------------------------------------------------------------- follows
 const sign = (userId, topic) => createHmac('sha256', SECRET).update(`unsub|${userId}|${topic}`).digest('base64url');
-const unsubscribeUrl = (userId, topic) =>
+export const unsubscribeUrl = (userId, topic) =>
   `${API_URL}/api/follows/unsubscribe?u=${encodeURIComponent(userId)}&t=${encodeURIComponent(topic)}&s=${sign(userId, topic)}`;
 
 export const follows = new Hono();
@@ -116,7 +116,7 @@ follows.delete('/:topic', requireUser, async (c) => {
 });
 
 // ---------------------------------------------------------------- email (Resend)
-const esc = (s) =>
+export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
 /** Adds UTM tags so GA4 shows devlog-email traffic. */
@@ -142,7 +142,7 @@ const devlogEmail = (post, lang, unsub) => {
  * Sends via Resend's batch API (100 per call). Each message may carry a `userId` (not sent);
  * `onSent(userIds)` runs after every accepted batch. Returns the number accepted.
  */
-async function sendEmails(messages, onSent = async () => {}) {
+export async function sendEmails(messages, onSent = async () => {}) {
   if (!emailEnabled() || !messages.length) return 0;
   let sent = 0;
   for (let i = 0; i < messages.length; i += 100) {

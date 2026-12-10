@@ -1,0 +1,141 @@
+---
+// Bản tin tháng (T3.3): xem trước và gửi email tổng hợp cho người theo dõi "Tất cả devlog".
+// Nội dung lấy từ server: devlog trong tháng, nhà vô địch mùa, supporter mới, cộng lời mở đầu bên dưới.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Bản tin tháng">
+  <div class="space-y-8">
+    <div>
+      <h1 class="text-2xl font-bold">Bản tin tháng</h1>
+      <p class="mt-1 text-sm text-neutral-400">
+        Gửi cho người theo dõi "Tất cả devlog" có bật email. Mỗi người nhận bản tin của một tháng tối đa một lần,
+        gửi lại chỉ tới người chưa nhận. Xem trước sẽ chốt mùa giải của tháng đó (trao huy hiệu vô địch).
+      </p>
+    </div>
+
+    <form id="dg-form" class="grid gap-4 rounded border border-white/10 p-4 text-sm">
+      <label class="flex max-w-xs flex-col gap-1">Tháng (đã kết thúc)
+        <input name="month" type="month" required class="rounded bg-white/5 px-2 py-1.5" />
+      </label>
+      <div class="grid gap-4 md:grid-cols-2">
+        <label class="flex flex-col gap-1">Lời mở đầu (Tiếng Việt)
+          <textarea name="vi" rows="5" maxlength="2000" class="rounded bg-white/5 px-2 py-1.5" placeholder="Tháng này tụi mình đã…"></textarea>
+        </label>
+        <label class="flex flex-col gap-1">Intro (English)
+          <textarea name="en" rows="5" maxlength="2000" class="rounded bg-white/5 px-2 py-1.5" placeholder="This month we…"></textarea>
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" class="rounded bg-white/10 px-4 py-1.5 font-semibold hover:bg-white/20">Xem trước</button>
+        <button type="button" id="dg-send" disabled class="rounded bg-pink-500 px-4 py-1.5 font-semibold hover:bg-pink-400 disabled:opacity-40">Gửi email</button>
+        <span id="dg-status" class="text-neutral-300"></span>
+      </div>
+    </form>
+
+    <div id="dg-preview" hidden class="space-y-3">
+      <div class="flex gap-2 text-sm">
+        <button type="button" data-lang="vi" class="dg-tab rounded px-3 py-1">Tiếng Việt</button>
+        <button type="button" data-lang="en" class="dg-tab rounded px-3 py-1">English</button>
+      </div>
+      <iframe id="dg-frame" title="Xem trước bản tin" sandbox="" class="h-[720px] w-full max-w-2xl rounded border border-white/10 bg-white"></iframe>
+    </div>
+
+    <section>
+      <h2 class="mb-3 text-lg font-semibold">Nhà vô địch các mùa</h2>
+      <div id="dg-seasons" class="space-y-2 text-sm text-neutral-300">Đang tải…</div>
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Preview = {
+    month: string; recipients: number; already_sent: number; email_enabled: boolean;
+    posts: unknown[]; champions: unknown[]; supporters: string[]; html: { en: string; vi: string };
+  };
+  type Season = { season: string; champions: { game_id: string; name: string; score: number; players: number }[] };
+
+  const form = document.getElementById("dg-form") as HTMLFormElement;
+  const sendBtn = document.getElementById("dg-send") as HTMLButtonElement;
+  const status = document.getElementById("dg-status")!;
+  const frame = document.getElementById("dg-frame") as HTMLIFrameElement;
+  const box = document.getElementById("dg-preview")!;
+  let last: Preview | null = null;
+
+  const now = new Date();
+  (form.month as HTMLInputElement).value = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  (form.month as HTMLInputElement).max = (form.month as HTMLInputElement).value;
+
+  const body = () =>
+    JSON.stringify({
+      month: (form.month as HTMLInputElement).value,
+      intro: { vi: (form.vi as HTMLTextAreaElement).value, en: (form.en as HTMLTextAreaElement).value },
+    });
+
+  const showLang = (lang: "en" | "vi") => {
+    if (!last) return;
+    frame.srcdoc = last.html[lang];
+    for (const t of document.querySelectorAll<HTMLButtonElement>(".dg-tab")) {
+      t.classList.toggle("bg-white/15", t.dataset.lang === lang);
+    }
+  };
+  for (const t of document.querySelectorAll<HTMLButtonElement>(".dg-tab")) {
+    t.addEventListener("click", () => showLang(t.dataset.lang as "en" | "vi"));
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    status.textContent = "Đang tạo…";
+    sendBtn.disabled = true;
+    try {
+      last = await adminFetch<Preview>("/api/admin/digest/preview", { method: "POST", body: body() });
+      box.hidden = false;
+      showLang("vi");
+      status.textContent =
+        `${last.posts.length} devlog · ${last.champions.length} nhà vô địch · ${last.supporters.length} supporter mới · ` +
+        `sẽ gửi ${last.recipients} người (đã gửi ${last.already_sent})` +
+        (last.email_enabled ? "" : " · ⚠ server chưa cấu hình email");
+      sendBtn.disabled = !last.email_enabled || last.recipients === 0;
+      loadSeasons();
+    } catch (err) {
+      const ae = err as AdminApiError;
+      status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  });
+
+  sendBtn.addEventListener("click", async () => {
+    if (!last || !confirm(`Gửi bản tin tháng ${last.month} tới ${last.recipients} người?`)) return;
+    sendBtn.disabled = true;
+    status.textContent = "Đang gửi…";
+    try {
+      const r = await adminFetch<{ emailed: number; recipients: number }>("/api/admin/digest/send", { method: "POST", body: body() });
+      status.textContent = `Đã gửi ${r.emailed}/${r.recipients} email.`;
+    } catch (err) {
+      const ae = err as AdminApiError;
+      status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+      sendBtn.disabled = false;
+    }
+  });
+
+  async function loadSeasons() {
+    const el = document.getElementById("dg-seasons")!;
+    try {
+      const { seasons } = await adminFetch<{ seasons: Season[] }>("/api/admin/digest/seasons");
+      el.replaceChildren();
+      if (!seasons.length) el.textContent = "Chưa có mùa nào được chốt.";
+      for (const s of seasons) {
+        const p = document.createElement("p");
+        p.textContent = `${s.season}: ` + (s.champions.length
+          ? s.champions.map((c) => `${c.game_id} 👑 ${c.name} (${c.score}, ${c.players} người)`).join(" · ")
+          : "không game nào đủ 3 người chơi");
+        el.append(p);
+      }
+    } catch {
+      el.textContent = "Không tải được.";
+    }
+  }
+
+  document.addEventListener("admin:ready", loadSeasons);
+</script>

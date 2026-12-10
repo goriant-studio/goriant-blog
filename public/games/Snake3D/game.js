@@ -208,7 +208,6 @@ function step() {
       bestEl.textContent = bestScore.toString();
       localStorage.setItem('snake3d_best', bestScore.toString());
       window.GoriantCloud?.save('Snake3D', { best: bestScore }).catch(() => {});
-      window.GoriantCloud?.submitScore('Snake3D', bestScore).catch(() => {});
     }
     placeFood();
   } else {
@@ -220,6 +219,8 @@ function step() {
 function gameOver() {
   gameState = 'over';
   portal?.gameplayStop();
+  // Every finished run counts for this month's season board; the server keeps the all-time best too.
+  if (score > 0) window.GoriantCloud?.submitScore('Snake3D', score).catch(() => {});
   finalScoreEl.textContent = score.toString();
   bestLabelEl.textContent = `Best: ${bestScore}`;
   // One optional rewarded "continue" per run, only when an ad can be shown.
@@ -489,5 +490,5 @@ window.GoriantCloud?.load('Snake3D').then((cloud) => {
   } else if (bestScore > cloudBest) {
     window.GoriantCloud.save('Snake3D', { best: bestScore }).catch(() => {});
   }
-  if (bestScore > 0) window.GoriantCloud.submitScore('Snake3D', bestScore).catch(() => {});
+  if (bestScore > 0) window.GoriantCloud.submitScore('Snake3D', bestScore, { sync: true }).catch(() => {});
 }).catch(() => {});

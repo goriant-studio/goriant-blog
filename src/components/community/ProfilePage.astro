@@ -104,7 +104,7 @@ const t = (lang === "en" ? en : vi).community;
   function achievements(p: any) {
     const unlocked = new Map<string, string>(p.achievements.map((a: any) => [a.id, a.unlocked_at]));
     // Fixed achievements always show (locked ones greyed); per-game ones only once earned.
-    const fixed = Object.keys(t.achievementNames).filter((k) => k !== "top10" && k !== "champion");
+    const fixed = Object.keys(t.achievementNames).filter((k) => k !== "top10" && k !== "champion" && k !== "season");
     const ids = [...fixed, ...p.achievements.map((a: any) => a.id).filter((id: string) => id.includes(":"))];
     const grid = el("div", { class: "mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" });
     for (const id of ids) {

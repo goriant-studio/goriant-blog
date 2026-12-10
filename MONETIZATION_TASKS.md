@@ -89,21 +89,46 @@ The code for Phase 0–2 is done. Every money feature is **off until you fill in
       not load it yet.
 - [x] **T2.4 Steam button.** `stores.steam` → "Wishlist on Steam" button. Page creation is [OWNER].
 
-## Phase 3 — Grow the community that pays (ongoing)
+## Phase 3 — Grow the community that pays (code done 2026-12-10, branch `feat/community-phase3`)
 
-- [ ] **T3.1 Discord server.** Channels per game, devlog feed (post from the same deploy job as Facebook), bug reports,
-      supporter-only channel. Link it in header/footer and every game page.
-- [ ] **T3.2 Posting rhythm.** 1 devlog per week (EN + VI), rotating games. Add a short "what's next" and the Support box
-      to each. The 8-month gap cost search traffic; consistency is what grows ad and tip income.
-- [ ] **T3.3 Monthly email digest** to `all` followers (reuse Resend + unsubscribe flow): new posts, leaderboard
-      champions, new shop items, supporter thanks. Add a follow CTA on blog posts for signed-out readers.
-- [ ] **T3.4 Seasonal leaderboards + events.** Monthly season per game, champion achievement already exists
-      (`champion:<game>`); prize = exclusive Neon cosmetic or supporter month. Later, look for small sponsors
-      (gaming gear shops, VN game communities) to fund prizes.
-- [ ] **T3.5 Membership tier.** Ko-fi / Patreon monthly tier with perks: early builds, vote on the next game, name in
-      credits, monthly cosmetic in Neon, no ads (T2.3). Start with manual role sync by admin; automate via webhook later.
-- [ ] **T3.6 YouTube / Shorts / TikTok.** Turn each devlog into a 30–60 s gameplay clip (Neon GIF pipeline already exists).
-      Link back with UTM. YouTube Partner revenue is a bonus; the main value is traffic.
+### What only you can do [OWNER]
+
+- [ ] **Discord:** create the server (channels: announcements/devlogs, one per game, bug reports, supporters).
+      Put the invite in `community.discordUrl` (footer, Support page, every game page). Create a webhook in the
+      devlog channel and save it as the repo secret `DISCORD_WEBHOOK_URL`.
+- [ ] **Ko-fi:** turn on monthly memberships (tiers + perks text from `/support`). Ko-fi → Settings → API: webhook URL
+      `https://api.goriant.com/api/webhooks/kofi`; copy the verification token into `KOFI_VERIFICATION_TOKEN` in
+      `/etc/goriant-api.env` on star and restart `goriant-api`.
+- [ ] **Email:** the digest needs `RESEND_API_KEY` + `EMAIL_FROM` on the server (same as devlog emails).
+- [ ] **Every week:** one devlog (`node scripts/new-devlog.mjs "Title" --game "Neon Survivor"`, then write, set
+      `draft: false`). The admin dashboard warns when the last post is more than 7 days old.
+- [ ] **First days of each month:** `/admin/digest` → pick last month, write a short intro (VI + EN), preview, send.
+- [ ] **YouTube / Shorts (T3.6):** make the channel and clips; put the URL in `community.youtubeUrl`.
+- [ ] **Sponsors (T3.4, later):** once seasons have regular players, pitch small sponsors for monthly prizes.
+
+### Done in code
+
+- [x] **T3.1 Discord.** `scripts/post-discord.mjs` + `discord` job in `deploys.yml` posts each new devlog (VI + EN link,
+      UTM `utm_source=discord`) to the webhook; Discord button on game pages, footer and Support page when the URL is set.
+- [x] **T3.2 Posting rhythm.** "Nhịp đăng devlog" box on `/admin` (days since last post, posts in 30 days, drafts;
+      amber after 7 days) and `scripts/new-devlog.mjs` (EN + VI draft with a what's-new / learned / next outline).
+- [x] **T3.3 Monthly digest.** `/admin/digest`: preview (VI/EN) and send to "all" followers with email on; content =
+      devlogs announced that month, season champions, new supporters, admin intro. Once per player per month
+      (`digest_emails`), one-click unsubscribe, UTM `utm_campaign=digest`. Follow box ("Get new devlogs") under every
+      blog post.
+- [x] **T3.4 Monthly seasons.** Every run score counts for the month's board (`game_season_scores`); `?season=current`
+      on both leaderboard APIs; home/portal leaderboard has "This month / All time". A finished month closes itself on
+      the first leaderboard request (or digest preview): #1 of each game with 3+ players gets the
+      `season:<game>:<YYYY-MM>` 🏆 achievement + notification. Snake 3D now submits every run (load-time re-sends are
+      `sync`). Prize is the badge for now; an exclusive Neon cosmetic for champions is not built.
+- [x] **T3.5 Membership.** Ko-fi webhook stores each payment once, logs it to revenue (`tips` / `membership`) and, when
+      the Ko-fi email matches a goriant.com account, turns the Supporter badge on for 31 days (each payment extends it;
+      admin-granted badges without an end date stay). Unmatched payments: "Gắn" button on `/admin/money`.
+- [ ] **T3.6 YouTube.** Only the footer link (`community.youtubeUrl`); content is [OWNER].
+
+Notes: Neon Survivor now submits each run's score and re-sends its saved best with `sync` (goriant-tasty-twin, branch
+`feat/neon-season-scores`). Juice Fruit (built files only here) still re-sends its saved best on load without `sync`,
+so that best enters the month's board once; add `{ sync: true }` when its source is next touched.
 
 ## Phase 4 — Sell to developers (the blog's second audience)
 
