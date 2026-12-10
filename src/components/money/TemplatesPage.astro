@@ -32,7 +32,8 @@ const products = liveProducts();
 const tutorials = (await getPosts(lang)).filter((p) => p.data.tags?.includes("tutorial"));
 ---
 
-<BaseLayout lang={lang} title={t.title} description={t.intro}>
+<!-- Thin "coming soon" page until a template is on sale: keep it out of the index until then. -->
+<BaseLayout lang={lang} title={t.title} description={t.intro} noindex={products.length === 0}>
   <main class="mx-auto max-w-3xl px-6 pt-40 pb-28 text-white">
     <h1 class="text-4xl font-extrabold">🧩 {t.title}</h1>
     <p class="mt-4 leading-relaxed text-white/70">{t.intro}</p>

@@ -9,7 +9,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 // Sitemap: only pages worth ranking. Player profiles, play frames and tag lists are thin
 // (they also carry <meta name="robots" content="noindex, follow">), admin is private, /go/ are redirect links.
-const SITEMAP_SKIP = [/\/admin/, /^\/go\//, /\/u\/$/, /\/play\/$/, /\/blog\/tags\//];
+// Also skipped: "/" (language chooser that JS-redirects to /en/ or /vi/; listing it made the i18n
+// sitemap emit hreflang="en" twice), /neon/ (ad landing page, a copy of the Neon Survivor page),
+// and /templates/ until a template is actually on sale (empty "coming soon" page, also noindex).
+const templatesLive = /(gumroad|itch):\s*["']https?:/.test(readFileSync('./src/data/products.ts', 'utf8'));
+const SITEMAP_SKIP = [
+	/\/admin/, /^\/go\//, /\/u\/$/, /\/play\/$/, /\/blog\/tags\//,
+	/^\/$/, /^\/neon\/$/,
+	...(templatesLive ? [] : [/\/templates\/$/]),
+];
 
 // lastmod for blog posts, from frontmatter updatedDate/date (blog-<lang>/<slug>.md → /<lang>/blog/<slug>/).
 // Untranslated copies (`canonicalTo`) are left out: the sitemap lists canonical URLs only.
