@@ -28,6 +28,27 @@ const previewLabel = preview.label ? preview.label[lang] : t.preview;
 const features = page.features[lang];
 const base = `/${lang}/games/${game.slug}`;
 const other: Lang = lang === "en" ? "vi" : "en";
+
+// schema.org VideoGame for this game's page.
+const site = Astro.site!;
+const GENRES: Record<string, string> = { action: "Action", puzzle: "Puzzle", strategy: "Strategy", rpg: "Role-playing" };
+const jsonLd = {
+  "@type": "VideoGame",
+  "@id": new URL(`${base}/#game`, site).href,
+  name: game.name[lang],
+  description: game.desc[lang],
+  url: new URL(`${base}/`, site).href,
+  ...(game.image ? { image: new URL(game.image, site).href } : {}),
+  genre: game.categories.map((c) => GENRES[c] ?? c),
+  gamePlatform: "Web browser",
+  applicationCategory: "Game",
+  operatingSystem: "Any",
+  inLanguage: lang,
+  isAccessibleForFree: true,
+  author: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
+  publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
+  ...(game.stores?.steam || game.stores?.itch ? { sameAs: [game.stores?.steam, game.stores?.itch].filter(Boolean) } : {}),
+};
 ---
 
 <BaseLayout
@@ -37,6 +58,7 @@ const other: Lang = lang === "en" ? "vi" : "en";
   image={game.image}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}` : null }}
   fallbackPath="/games"
+  jsonLd={jsonLd}
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
     <a href={`/${lang}/games`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>

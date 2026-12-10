@@ -1,10 +1,11 @@
 ---
 title: "Devlog #02 – Level 2 Complete, Standardize Enemy & First Tile Was Born 🎉"
-description: "Level 2, Tilemap"
+description: "Maze Escape devlog #2: refactoring enemies into one data-driven type, learning TileSet and TileMap in Godot, and drawing the Level 2 maze."
 date: 2025-12-17
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog02.jpg"
+seoTitle: "Maze Escape Devlog #2: Level 2, Enemies & First Tiles"
 ---
 
 ## **🧱 Devlog – Level 2 Takes Shape, Enemy Standardized & First Tiles Born 🎉**

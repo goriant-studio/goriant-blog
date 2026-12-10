@@ -1,10 +1,11 @@
 ---
 title: "🧩 Devlog #05 – Khi Game Của Mình Cuối Cùng Cũng Hoạt Động Trở Lại"
-description: "devlog 05"
+description: "Devlog #5 của Maze Escape: sau nhiều ngày collision lúc có lúc không giữa các level và enemy, cuối cùng game Godot của mình đã chạy ổn định trở lại."
 date: 2025-12-25
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog05.png"
+seoTitle: "Maze Escape #5: Cuối cùng game cũng chạy lại"
 ---
 
 

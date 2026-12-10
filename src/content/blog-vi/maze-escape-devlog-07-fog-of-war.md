@@ -1,13 +1,14 @@
 ---
 title: "🌫️ Devlog #07 — Fog of War: Hai Lỗi Ngớ Ngẩn, Một Cách Fix Chuẩn 😅"
-description: "Fog of War"
+description: "Devlog #7 của Maze Escape: làm Fog of War cho Level 4 trong Godot, hai lỗi ngớ ngẩn mình mắc phải (như vẽ fog trong CanvasLayer) và cách sửa đúng."
 date: 2025-12-28
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog07.png"
+seoTitle: "Maze Escape #7: Fog of War, hai lỗi ngớ ngẩn"
 ---
 
-### Level 4 ban đầu chỉ được mình xem là một tính năng "tô điểm cho đẹp": **Fog of War**.
+#### Level 4 ban đầu chỉ được mình xem là một tính năng "tô điểm cho đẹp": **Fog of War**.
 
 Nhưng rồi nó biến thành một cuộc marathon debug, nơi mà mình cứ **fix sai chỗ liên tục**… cho tới khi log lên tiếng tố cáo mình 😭
 
@@ -17,7 +18,7 @@ Fog không hề bị bug.
 
 ---
 
-# **🎯 Mục tiêu của Level 4**
+## **🎯 Mục tiêu của Level 4**
 
 Mình muốn một lớp fog:
 
@@ -30,9 +31,9 @@ Làm thì… đau đầu.
 
 ---
 
-# **😭 Sai lầm #1 — Đặt Fog trong**
+## **😭 Sai lầm #1 — Đặt Fog trong**
 
-# **CanvasLayer**
+## **CanvasLayer**
 
 Mình dùng structure này:
 
@@ -66,13 +67,13 @@ World (Node2D)
 
 ---
 
-# **🤦 Sai lầm #2 — Copy code cho**
+## **🤦 Sai lầm #2 — Copy code cho**
 
-# **TileMap**
+## **TileMap**
 
-# **, trong khi node là**
+## **, trong khi node là**
 
-# **TileMapLayer**
+## **TileMapLayer**
 
 Đây mới là **trùm cuối**.
 
@@ -108,7 +109,7 @@ Godot 4.5 cũng đã xác nhận: TileMapLayer là node khuyến nghị, còn Ti
 
 ---
 
-# **🔍 Dòng log cứu rỗi tinh thần**
+## **🔍 Dòng log cứu rỗi tinh thần**
 
 Khi mình in đúng thứ cần in:
 
@@ -129,11 +130,11 @@ Mà là:
 
 ---
 
-# **✅ Cách fix thật sự (không magic number, không đoán mò)**
+## **✅ Cách fix thật sự (không magic number, không đoán mò)**
 
-### **1) Chấp nhận đúng kiểu**
+#### **1) Chấp nhận đúng kiểu**
 
-### **TileMapLayer**
+#### **TileMapLayer**
 
 Đây là _init_from_tilemap() gọn gàng, chạy đúng với Godot 4.5:
 
@@ -172,7 +173,7 @@ func _init_from_tilemap() -> void:
 
 ---
 
-### **2) Loại bỏ fallback "êm ái"**
+#### **2) Loại bỏ fallback "êm ái"**
 
 Fallback âm thầm tạo ra **cảm giác ổn định giả**.
 
@@ -182,23 +183,23 @@ Nếu không tìm được TileMapLayer → hãy báo lỗi to ngay từ đầu,
 
 ---
 
-# **🧠 Những gì mình học được (và sẽ nhớ mãi)**
+## **🧠 Những gì mình học được (và sẽ nhớ mãi)**
 
-### **✅ 1) Hệ thống world không thuộc về CanvasLayer**
+#### **✅ 1) Hệ thống world không thuộc về CanvasLayer**
 
 CanvasLayer dành cho UI. Fog of War là hệ thống world.
 
-### **✅ 2) Debug reference trước, debug toán sau**
+#### **✅ 2) Debug reference trước, debug toán sau**
 
 Nếu reference TileMap sai, mọi "fix toán" đều vô nghĩa.
 
-### **✅ 3) Fallback im lặng là bom hẹn giờ**
+#### **✅ 3) Fallback im lặng là bom hẹn giờ**
 
 Nó giúp game chạy… nhưng che giấu bug thật 😭😭😭
 
 ---
 
-# **🧱 Bước tiếp theo**
+## **🧱 Bước tiếp theo**
 
 - Refactor fog_texture.gd (tách init / debug / reveal)
 - Thêm "hàng rào an toàn": node sai loại là **không cho chạy**

@@ -25,6 +25,16 @@ const baseBlogSchema = ({ image }: { image: any }) =>
     // nháp
     draft: z.boolean().optional().default(false),
 
+    // SEO: <title> for search results when `title` is too long (the H1 keeps `title`). Keep it ≤ 55 chars.
+    seoTitle: z.string().max(70).optional(),
+
+    // SEO: this file is an untranslated copy; the canonical page is the same slug in that language.
+    canonicalTo: z.enum(["en", "vi"]).optional(),
+
+    // Not listed in the blog, tags, RSS or sidebars, but the URL still works (e.g. app privacy policies
+    // linked from app stores).
+    unlisted: z.boolean().optional().default(false),
+
     // hero image nếu cần
     heroImage: image().optional(),
 

@@ -1,14 +1,14 @@
 ---
 title: "Devlog #01 – Snake3D: The Classic Snake Goes 3D"
-description: "Building a 3D snake game from scratch with Three.js"
+description: "Snake 3D devlog #1: rebuilding the classic snake game in 3D from scratch with Three.js, free to play in your browser on goriant.com."
 date: 2025-03-15
 game: "Snake3D"
 tags: ["threejs", "snake", "3d", "web-game"]
 ---
 
-# **🐍 Dev Log #1 – Snake3D: The Classic Snake Goes 3D**
+## **🐍 Dev Log #1 – Snake3D: The Classic Snake Goes 3D**
 
-## **👋 A New Game is Born**
+### **👋 A New Game is Born**
 
 Hi there 👋
 
@@ -18,7 +18,7 @@ The result? **Snake3D** — a modern 3D take on the classic snake game, built en
 
 ---
 
-## **❓ Why Snake3D?**
+### **❓ Why Snake3D?**
 
 The classic snake game is:
 
@@ -36,7 +36,7 @@ I wanted to explore:
 
 ---
 
-## **🛠️ Tech Stack**
+### **🛠️ Tech Stack**
 
 For this project, I'm using:
 
@@ -49,32 +49,32 @@ No build tools needed. Just open it in a browser and play!
 
 ---
 
-## **🧱 What's in the First Version?**
+### **🧱 What's in the First Version?**
 
-### **✅ 3D Snake**
+#### **✅ 3D Snake**
 
 - The snake moves through a 3D grid
 - Grows longer when eating food
 - Smooth movement and camera follow
 
-### **✅ Food System**
+#### **✅ Food System**
 
 - Randomly spawned food items
 - Visual feedback when eating
 
-### **✅ Game Over Detection**
+#### **✅ Game Over Detection**
 
 - Self-collision detection
 - Wall/boundary collision
 
-### **✅ Score Tracking**
+#### **✅ Score Tracking**
 
 - Points per food eaten
 - Score displayed in real-time
 
 ---
 
-## **🤯 Challenges I Faced**
+### **🤯 Challenges I Faced**
 
 Building a game in 3D brings a whole new set of challenges:
 
@@ -87,7 +87,7 @@ Each problem taught me something new about Three.js and game development.
 
 ---
 
-## **🚀 What's Next?**
+### **🚀 What's Next?**
 
 In future updates, I plan to add:
 
@@ -99,7 +99,7 @@ In future updates, I plan to add:
 
 ---
 
-## **❤️ Thanks for Reading!**
+### **❤️ Thanks for Reading!**
 
 If you enjoy indie games and web development, follow along with the Snake3D journey.
 

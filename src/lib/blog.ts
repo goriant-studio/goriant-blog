@@ -16,8 +16,13 @@ export const tagUrl = (lang: Lang, tag: string) => `/${lang}/blog/tags/${encodeU
 export async function getPosts(lang: Lang): Promise<Post[]> {
   const posts = (await getCollection(collectionFor(lang))) as Post[];
   return posts
-    .filter((p) => !p.data.draft && p.data.date)
+    .filter((p) => !p.data.draft && !p.data.unlisted && p.data.date)
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
+/** Posts that get a page (drafts never do), any order. */
+export async function getPublished(lang: Lang): Promise<Post[]> {
+  return ((await getCollection(collectionFor(lang))) as Post[]).filter((p) => !p.data.draft);
 }
 
 /** Tag → number of posts, sorted by count then name. */

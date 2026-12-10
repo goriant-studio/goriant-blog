@@ -1,10 +1,11 @@
 ---
 title: "Devlog #01 — SPRINT HERO Câu chuyện tôi tự tạo ra một game từ số 0"
-description: "Tác giả: Phạm Mỹ Mãn"
+description: "Câu chuyện tự làm game Sprint Hero từ số 0: đi tìm cảm xúc cho luật chơi, từ những pha bứt tốc trên sân bóng đến thiết kế game. Bài của Phạm Mỹ Mãn."
 date: 2026-01-02
 game: "Sprint Hero"
 tags: ["sprint-hero"]
 heroImage: "../../assets/images/sprint-hero-01.webp"
+seoTitle: "Sprint Hero Devlog #1: Tự làm game từ số 0"
 ---
 
 

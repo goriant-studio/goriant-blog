@@ -5,6 +5,7 @@ date: 2026-12-08
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "devlog", "ai", "gemini", "family", "game-dev"]
+seoTitle: "Neon Survivor Devlog #1: Gia đình, AI và 0 file asset"
 ---
 
 ## Một tựa game không có thư mục hình ảnh

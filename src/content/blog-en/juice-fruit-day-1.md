@@ -1,15 +1,16 @@
 ---
 title: "Devlog #01 – Juice Fruit brand new game"
-description: "Thêm mê cung mới nha"
+description: "Dev log #1 về hành trình tự làm game Maze Escape từ con số 0: đi trong mê cung, né kẻ địch, tìm kho báu và tìm đường thoát ra ngoài."
 date: 2025-12-15
 game: "Juice Fruit"
 tags: ["godot", "fruit", "prototype"]
 heroImage: "../../assets/juice-fruit-game.jpg"
+canonicalTo: "vi"
 ---
 
-# 🎮 Dev Log #1 – Hành trình tạo game *Maze Escape*
+## 🎮 Dev Log #1 – Hành trình tạo game *Maze Escape*
 
-## 👋 Xin chào, mình đang làm game nè!
+### 👋 Xin chào, mình đang làm game nè!
 
 Chào bạn 👋  
 Mình đang trong hành trình **tự làm một game nhỏ tên là _Maze Escape_**.
@@ -26,7 +27,7 @@ mà là một game **đơn giản nhưng vui**, nơi bạn phải:
 
 ---
 
-## ❓ Tại sao mình làm Maze Escape?
+### ❓ Tại sao mình làm Maze Escape?
 
 Lý do rất đơn giản:
 
@@ -47,7 +48,7 @@ Nếu bạn từng nghĩ:
 
 ---
 
-## 🛠️ Mình dùng công cụ gì?
+### 🛠️ Mình dùng công cụ gì?
 
 Mình đang dùng:
 
@@ -62,19 +63,19 @@ Không cần biết quá nhiều code ngay từ đầu
 
 ---
 
-## 🧱 Phiên bản đầu tiên có gì?
+### 🧱 Phiên bản đầu tiên có gì?
 
 Ở bản đầu tiên, mình đã làm được:
 
-### ✅ Nhân vật
+#### ✅ Nhân vật
 - Di chuyển trong mê cung
 - Có va chạm (không đi xuyên tường)
 
-### ✅ Kẻ địch
+#### ✅ Kẻ địch
 - Tự di chuyển qua lại
 - Đụng vào là **thua game**
 
-### ✅ Kho báu
+#### ✅ Kho báu
 - Chạm vào là **chiến thắng**
 
 Nghe đơn giản đúng không?  
@@ -82,7 +83,7 @@ Nhưng mỗi thứ này đều dạy mình **rất nhiều thứ mới**.
 
 ---
 
-## 🤯 Khó nhất lúc mới bắt đầu là gì?
+### 🤯 Khó nhất lúc mới bắt đầu là gì?
 
 Thật ra là… **rất nhiều lỗi** 😅
 
@@ -97,7 +98,7 @@ Nhưng mỗi lần sửa được 1 lỗi là cảm giác:
 
 ---
 
-## 🌱 Điều mình học được (quan trọng nhất)
+### 🌱 Điều mình học được (quan trọng nhất)
 
 👉 Làm game không phải là:
 - Viết code thật giỏi ngay từ đầu ❌
@@ -110,7 +111,7 @@ Nhưng mỗi lần sửa được 1 lỗi là cảm giác:
 
 ---
 
-## 🚀 Dev log này sẽ có gì tiếp theo?
+### 🚀 Dev log này sẽ có gì tiếp theo?
 
 Trong các bài sau, mình sẽ chia sẻ:
 
@@ -122,7 +123,7 @@ Trong các bài sau, mình sẽ chia sẻ:
 
 ---
 
-## ❤️ Nếu bạn đang đọc tới đây…
+### ❤️ Nếu bạn đang đọc tới đây…
 
 Cảm ơn bạn rất nhiều 🙌  
 Nếu bạn:

@@ -5,6 +5,7 @@ date: 2026-12-07
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
 tags: ["neon-survivor", "game", "co-op", "roguelite"]
+seoTitle: "Neon Survivor: How Long Can You Last? ⚡"
 ---
 
 ## A black screen. One small neon dot. That's you.
