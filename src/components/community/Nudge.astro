@@ -3,12 +3,15 @@
 // at the right moment:
 //   page="play": a guest's 2nd day of playing → "sign in to keep your score"
 //   page="post": 2+ devlogs of this game read, not following it → "follow <game>" (guests: email form)
+//   page="play", signed in, regular player, not a supporter → soft "support Goriant" (only when the site has a
+//   way to give, see supportConfigured; "Not now" = 60 days, remembered on the server too)
 // "Not now" hides a nudge for 14 days (localStorage). shown/click/dismiss/holdout go to /api/nudges/event once per
 // tab, so /admin/marketing can compare them with the holdout group.
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { gameNames, games, type Lang } from "../../data/games";
 import { getPublished, slugOf } from "../../lib/blog";
+import { supportConfigured } from "../../data/monetization";
 
 interface Props {
   lang: Lang;
@@ -35,6 +38,7 @@ const show = !!game && (page === "play" || posts.length >= 2);
     data-game={game}
     data-lang={lang}
     data-posts={posts.join(",")}
+    data-support={page === "play" && supportConfigured() ? "1" : undefined}
     data-i18n={JSON.stringify({
       signupTitle: t.nudgeSignupTitle,
       signupText: t.nudgeSignupText.replace("{game}", name),
@@ -45,6 +49,9 @@ const show = !!game && (page === "play" || posts.length >= 2);
       followGuestCta: t.nudgeFollowGuestCta,
       followed: t.nudgeFollowed.replace("{game}", name),
       dismiss: t.nudgeDismiss,
+      supportTitle: t.nudgeSupportTitle,
+      supportText: t.nudgeSupportText,
+      supportCta: t.nudgeSupportCta,
     })}
     aria-live="polite"
   >
@@ -62,7 +69,7 @@ const show = !!game && (page === "play" || posts.length >= 2);
 )}
 
 <script>
-  const DISMISS_DAYS = 14;
+  const DISMISS_DAYS: Record<string, number> = { support_ask: 60 };
 
   for (const root of document.querySelectorAll<HTMLElement>(".gnudge")) {
     const cloud = (window as any).GoriantCloud;
@@ -75,7 +82,7 @@ const show = !!game && (page === "play" || posts.length >= 2);
     const dismissedKey = (id: string) => `gnudge:${id}:${game}`;
     const dismissed = (id: string) => {
       const at = Number(localStorage.getItem(dismissedKey(id)) || 0);
-      return Date.now() - at < DISMISS_DAYS * 86_400_000;
+      return Date.now() - at < (DISMISS_DAYS[id] ?? 14) * 86_400_000;
     };
     // One shown/holdout event per nudge per tab.
     const once = (id: string, action: string) => {
@@ -88,7 +95,7 @@ const show = !!game && (page === "play" || posts.length >= 2);
     const start = async () => {
       // play: wait for trackPlay so today's play counts as one of the days.
       if (page === "play") await new Promise((r) => setTimeout(r, 4000));
-      const r = await cloud.nudge(page, game, posts);
+      const r = await cloud.nudge(page, game, posts, root.dataset.support === "1");
       if (!r) return;
       if (r.holdout && r.id && !dismissed(r.id)) return once(r.id, "holdout");
       const n = r.nudge;
@@ -129,6 +136,15 @@ const show = !!game && (page === "play" || posts.length >= 2);
           } catch {
             cta.disabled = false;
           }
+        });
+      } else if (n.id === "support_ask") {
+        title.textContent = t.supportTitle;
+        text.textContent = t.supportText.replace("{days}", String(n.play_days ?? ""));
+        cta.textContent = t.supportCta;
+        cta.addEventListener("click", () => {
+          cloud.nudgeEvent(n.id, "click", game);
+          gtag?.("event", "support_click", { place: "nudge" });
+          location.href = `/${lang}/support/?utm_source=nudge&utm_medium=onsite&utm_campaign=support_ask`;
         });
       } else {
         return;

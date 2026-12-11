@@ -6,10 +6,12 @@ on:
       - master
     paths:
       - "server/**"
+      - "scripts/post-weekly-board.mjs"
       - ".github/workflows/server.yml"
   pull_request:
     paths:
       - "server/**"
+      - "scripts/post-weekly-board.mjs"
       - ".github/workflows/server.yml"
   workflow_dispatch:
 
@@ -128,6 +130,10 @@ jobs:
           # proactive marketing: overtaken/winback campaigns, caps, opt-out, nudges, admin report
           node test/marketing.mjs
           node test/marketing-b.mjs
+          node test/marketing-c.mjs
+          # weekly leaderboard post (site script): formats against this API's boards, posts nothing
+          LEADERBOARD_API=$B node ../scripts/post-weekly-board.mjs --dry-run | tee weekly-board.txt
+          grep -q "utm_campaign=weekly_board" weekly-board.txt
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 

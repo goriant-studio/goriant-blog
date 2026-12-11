@@ -339,12 +339,14 @@
     },
 
     /**
-     * On-site nudge for this visitor (proactive marketing): page "play" | "post", game slug, and for "post" the
-     * slugs of that game's devlogs. Resolves { nudge: null | { id, game, signed_in }, holdout, id? }; null on error.
+     * On-site nudge for this visitor (proactive marketing): page "play" | "post", game slug, for "post" the slugs
+     * of that game's devlogs, and support = true when the site has a way to give (so a support ask may come back).
+     * Resolves { nudge: null | { id, game, signed_in, ... }, holdout, id? }; null on error.
      */
-    nudge: function (page, game, posts) {
+    nudge: function (page, game, posts, support) {
       var q = '?page=' + encodeURIComponent(page) + '&game=' + encodeURIComponent(game);
       if (posts && posts.length) q += '&posts=' + posts.map(encodeURIComponent).join(',');
+      if (support) q += '&support=1';
       return request('GET', '/api/nudges' + q).catch(function () { return null; });
     },
 
