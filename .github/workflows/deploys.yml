@@ -37,6 +37,10 @@ jobs:
       - name: Check translations (warning only)
         run: node scripts/check-i18n.mjs
 
+      # Growth Engine M1.6: broken internal links / missing alt / missing images fail; SEO lengths and big images warn
+      - name: Lint content
+        run: node scripts/lint-content.mjs
+
       - name: Build Astro site
         run: npm run build
 

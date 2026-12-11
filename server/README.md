@@ -84,6 +84,15 @@ blog cadence from the frontmatter and fixed-rule alerts, and posts it to a priva
 - `BRIEF_TOKEN` — long random string in `/etc/goriant-api.env` and the same value as the `BRIEF_TOKEN` repo secret
 - `DISCORD_BRIEF_WEBHOOK` — repo secret, a webhook of a **private** channel (the brief has admin numbers)
 
+Search Console and GA4 in the brief (optional, `scripts/google-data.mjs`; each part is skipped until set):
+
+1. Google Cloud: create a service account (no roles needed), enable the **Google Search Console API** and the
+   **Google Analytics Data API**, create a JSON key → repo secret `GOOGLE_SERVICE_ACCOUNT_JSON`.
+2. Search Console → goriant.com → Settings → Users and permissions → add the service account email (Restricted).
+   Repo variable `GSC_SITE` if the property is not the domain property `sc-domain:goriant.com` (e.g. `https://goriant.com/`).
+3. GA4 → Admin → Property access management → add the same email as Viewer. Repo variable `GA4_PROPERTY_ID` = the
+   numeric property id (Admin → Property details), not `G-NKK2J5VMHS`.
+
 ### Proactive marketing (`src/marketing.js`, `src/push.js`)
 
 A worker (every 5 min, off with `MARKETING_WORKER=0`) runs the campaigns `overtaken`, `season_ending`,

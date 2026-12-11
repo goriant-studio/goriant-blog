@@ -125,7 +125,7 @@ Bài `sprint-hero-devlog-01` chỉ có bản VI.
 
 ## P6 — Công cụ viết bài và chất lượng
 
-- [ ] **B6.1 Kiểm tra khi build** (`scripts/lint-content.mjs`, chạy trong CI): link nội bộ hỏng, ảnh thiếu `alt`,
+- [x] **B6.1 Kiểm tra khi build** (`scripts/lint-content.mjs`, chạy trong CI): link nội bộ hỏng, ảnh thiếu `alt`,
       `description` thiếu hoặc > 160 ký tự, `seoTitle` > 55 ký tự, ảnh > 500 KB chưa nén.
 - [ ] **B6.2 Ảnh trong markdown qua `astro:assets`.** Đảm bảo ảnh bài đều nằm trong `src/assets/` để có WebP/AVIF +
       `srcset` tự động; script chuyển ảnh `public/images` cũ.

@@ -3,7 +3,8 @@ name: Marketing brief
 # Growth Engine M1.2: every day 07:00 Vietnam time (00:00 UTC) send yesterday's numbers (traffic, sources, landing
 # pages, channels → plays, campaigns, blog cadence) to a private Discord channel. When the API fails, a short brief
 # is still sent and the run fails, so it is never silent.
-# Secrets: BRIEF_TOKEN (same value as BRIEF_TOKEN in /etc/goriant-api.env), DISCORD_BRIEF_WEBHOOK (private channel).
+# Secrets: BRIEF_TOKEN (same value as BRIEF_TOKEN in /etc/goriant-api.env), DISCORD_BRIEF_WEBHOOK (private channel),
+# GOOGLE_SERVICE_ACCOUNT_JSON (optional). Variables: GSC_SITE (default sc-domain:goriant.com), GA4_PROPERTY_ID.
 on:
   schedule:
     - cron: "0 0 * * *"
@@ -37,5 +38,9 @@ jobs:
         env:
           BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
           DISCORD_BRIEF_WEBHOOK: ${{ secrets.DISCORD_BRIEF_WEBHOOK }}
+          # M1.3 / M1.4 (optional): Search Console + GA4 Data API through one service account
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
+          GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: node scripts/marketing-brief.mjs $DRY_RUN
