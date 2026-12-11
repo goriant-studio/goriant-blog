@@ -11,7 +11,7 @@ import GameProgress from "./GameProgress.astro";
 import { community } from "../../data/monetization";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
-import { accents, hasLang, type Game, type Lang } from "../../data/games";
+import { accents, gameSandbox, hasLang, type Game, type Lang } from "../../data/games";
 
 interface Props {
   game: Game;
@@ -132,7 +132,7 @@ const jsonLd = {
 
       {preview.kind === "iframe" ? (
         <div class="rounded-xl overflow-hidden border border-white/10 bg-black">
-          <iframe src={preview.src} title={title} class="w-full aspect-video" loading="lazy"></iframe>
+          <iframe src={preview.src} title={title} class="w-full aspect-video" loading="lazy" sandbox={gameSandbox(preview.src)}></iframe>
         </div>
       ) : (
         <div class="rounded-xl bg-white/10 border border-white/10 p-4 text-white/60">

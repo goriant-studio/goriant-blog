@@ -716,6 +716,18 @@ export function isExternal(url: string) {
   return /^https?:\/\//.test(url);
 }
 
+/**
+ * iframe sandbox for a game build. Cross-origin games (subdomains, workers.dev) get a sandbox that still keeps
+ * their own origin (cookies to api.goriant.com, localStorage) but blocks top navigation of goriant.com.
+ * Same-origin /games/... builds get none: they need same-origin storage, and allow-scripts + allow-same-origin
+ * on a same-origin frame can remove its own sandbox, so it would protect nothing.
+ */
+const GAME_SANDBOX =
+  "allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads allow-orientation-lock";
+export function gameSandbox(src: string): string | undefined {
+  return isExternal(src) ? GAME_SANDBOX : undefined;
+}
+
 /** Primary click target: play page if playable, else the detail page. */
 export function primaryUrl(g: Game, lang: Lang) {
   if (g.playUrl) return g.playUrl;
