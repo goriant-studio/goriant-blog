@@ -359,6 +359,73 @@
       } catch (e) {}
     },
 
+    /**
+     * Web Push state in this browser: "unsupported" (no Push API, wrong site, or push off on the server),
+     * "denied" (blocked in browser settings), "on" (subscribed) or "off". Push lives on goriant.com only (/sw.js).
+     */
+    pushState: function () {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        return Promise.resolve('unsupported');
+      }
+      // /sw.js exists on the main site only, not on the games' *.goriant.com subdomains.
+      if (['goriant.com', 'www.goriant.com', 'localhost', '127.0.0.1'].indexOf(location.hostname) < 0) {
+        return Promise.resolve('unsupported');
+      }
+      return GoriantCloud.getConfig()
+        .then(function (cfg) {
+          if (!cfg || !cfg.push) return 'unsupported';
+          if (Notification.permission === 'denied') return 'denied';
+          return navigator.serviceWorker.getRegistration('/').then(function (reg) {
+            return reg ? reg.pushManager.getSubscription() : null;
+          }).then(function (sub) { return sub ? 'on' : 'off'; });
+        })
+        .catch(function () { return 'unsupported'; });
+    },
+
+    /** Asks for notification permission (call from a click), subscribes and registers it with the API. */
+    enablePush: function (lang) {
+      function key(b64) {
+        var pad = '='.repeat((4 - (b64.length % 4)) % 4);
+        var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      }
+      var publicKey;
+      return GoriantCloud.getConfig()
+        .then(function (cfg) {
+          if (!cfg || !cfg.push) throw walletError('push_off', 'Push is off');
+          publicKey = cfg.push.publicKey;
+          return Notification.requestPermission();
+        })
+        .then(function (perm) {
+          if (perm !== 'granted') throw walletError('push_denied', 'Notifications were not allowed');
+          return navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        })
+        .then(function () { return navigator.serviceWorker.ready; })
+        .then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (sub) {
+            return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(publicKey) });
+          });
+        })
+        .then(function (sub) {
+          return request('POST', '/api/push/subscribe', { subscription: sub.toJSON(), lang: lang === 'en' ? 'en' : 'vi' });
+        });
+    },
+
+    /** Unsubscribes this browser (other browsers of the account keep their push). */
+    disablePush: function () {
+      return navigator.serviceWorker.getRegistration('/')
+        .then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+        .then(function (sub) {
+          if (!sub) return null;
+          var endpoint = sub.endpoint;
+          return sub.unsubscribe().then(function () {
+            return request('POST', '/api/push/unsubscribe', { endpoint: endpoint });
+          });
+        });
+    },
+
     /** Reminder emails (rank overtaken, "what's new" after a break): { reminder_emails } (signed in). */
     marketingPrefs: function () {
       return request('GET', '/api/marketing/prefs');

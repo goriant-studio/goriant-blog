@@ -194,7 +194,28 @@ const t = (lang === "en" ? en : vi).community;
       });
       reminders = el("label", { class: "mt-4 flex items-start gap-2 border-t border-white/5 pt-3 text-xs text-white/60" }, box, t.reminderEmails);
     }
-    return card(`🔔 ${t.follows}`, list, reminders);
+    // Web Push for this browser (phase B).
+    let pushRow: HTMLElement | null = null;
+    const pushState = cloud.pushState ? await cloud.pushState() : "unsupported";
+    if (pushState !== "unsupported") {
+      pushRow = el("div", { class: "mt-3 flex flex-wrap items-center gap-3 text-xs text-white/60" });
+      const draw = (state: string) => {
+        if (state === "denied") { pushRow!.replaceChildren(el("span", {}, t.pushDenied)); return; }
+        const btn = el("button", { type: "button", class: "rounded-full border border-white/15 px-3 py-1 text-white/80 hover:bg-white/10 disabled:opacity-50" },
+          state === "on" ? t.pushOff : t.pushEnable) as HTMLButtonElement;
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            if (state === "on") await cloud.disablePush();
+            else await cloud.enablePush(lang);
+          } catch {}
+          draw(await cloud.pushState());
+        });
+        pushRow!.replaceChildren(...(state === "on" ? [el("span", { class: "text-emerald-300" }, t.pushOn)] : []), btn);
+      };
+      draw(pushState);
+    }
+    return card(`🔔 ${t.follows}`, list, reminders, pushRow);
   }
 
   // Neon Survivor badges (profile-task.md P3.3), public: served by the game server, never includes wallets.

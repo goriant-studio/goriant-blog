@@ -17,6 +17,7 @@ import { postsApi } from './posts.js';
 import { subscribe } from './subscribers.js';
 import { adminTraffic, startVisitRetention, track } from './traffic.js';
 import { adminMarketing, emit, marketing, nudges, recordOvertakes, startMarketingWorker } from './marketing.js';
+import { push, pushPublicKey } from './push.js';
 import { limiter, requireUser, viewerId } from './util.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
@@ -42,7 +43,11 @@ app.get('/health', async (c) => {
 
 // Which login buttons the frontend should show. siwe: what a Sign in with Ronin message must contain, or null when off.
 const siweConfig = siweEnabled ? { domain: SIWE_DOMAIN, chainId: roninChain.id } : null;
-app.get('/api/config', (c) => c.json({ providers: enabledProviders, emailPassword: true, siwe: siweConfig }));
+// push: VAPID public key for Web Push subscriptions, or null while push is off (see push.js).
+app.get('/api/config', (c) => {
+  const publicKey = pushPublicKey();
+  return c.json({ providers: enabledProviders, emailPassword: true, siwe: siweConfig, push: publicKey ? { publicKey } : null });
+});
 
 // Wallet sign-in stays dark until SIWE_ENABLED=1 (the plugin is always registered for its schema).
 app.all('/api/auth/siwe/*', async (c, next) => (siweEnabled ? next() : c.json({ error: 'not found' }, 404)));
@@ -286,6 +291,7 @@ app.route('/api/admin/traffic', adminTraffic);
 // ---- proactive marketing: on-site nudges, reminder-email opt-out, campaign report (worker: marketing.js) ----
 app.route('/api/nudges', nudges);
 app.route('/api/marketing', marketing);
+app.route('/api/push', push);
 app.route('/api/admin/marketing', adminMarketing);
 
 // ---- supporters (credits, ad-free check) + admin revenue log ----

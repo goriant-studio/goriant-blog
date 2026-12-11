@@ -1,10 +1,10 @@
-// Proactive marketing, phase A: reach the right player at the right moment instead of only broadcasting.
+// Proactive marketing: reach the right player at the right moment instead of only broadcasting.
 //
-//   events ──► user_traits ──► campaigns (worker, every 5 min) ──► outreach_log ──► in-app / email
+//   events ──► user_traits ──► campaigns (worker, every 5 min) ──► outreach_log ──► in-app / push / email
 //                         └──► nudges (on-site, asked by the page)  ──► events nudge.*
 //
 // Guard rails (see `allowed`): one message per player per MARKETING_DAILY_HOURS across every campaign,
-// at most MARKETING_EMAILS_PER_WEEK reminder emails, no email during quiet hours (22:00–08:00 Vietnam time),
+// at most MARKETING_EMAILS_PER_WEEK reminder emails, no email or push during quiet hours (22:00–08:00 Vietnam time),
 // banned players never, a 10% holdout per campaign (logged, not sent) so the admin report shows real lift.
 // Reminder emails go only to a real address the player verified or already gets devlog emails at, and stop
 // with one click (marketing_prefs.reminder_emails).
@@ -17,6 +17,7 @@ import { WALLET_EMAIL_DOMAIN } from './auth.js';
 import { visitorOf } from './community.js';
 import { pool } from './db.js';
 import { emailEnabled, esc, notify, sendEmails } from './notify.js';
+import { pushEnabled, sendPush } from './push.js';
 import { seasonOf } from './seasons.js';
 import { counterLimited, logAdmin, readJson, requireAdmin, requireUser, SCORE_GAME_SLUGS, SLUG_RE, USER_ID_RE, viewerId } from './util.js';
 
@@ -146,12 +147,17 @@ async function allowed(userId, opts) {
           and created_at > now() - make_interval(hours => $2::int))::int as recent,
        (select count(*) from outreach_log where user_id = $1 and status = 'sent' and channel = 'email'
           and created_at > now() - interval '7 days')::int as emails_week,
-       coalesce((select email_ok from user_traits where user_id = $1), false) as email_ok`,
+       coalesce((select email_ok from user_traits where user_id = $1), false) as email_ok,
+       exists (select 1 from push_subscriptions where user_id = $1) as has_push`,
     [userId, DAILY_HOURS],
   );
   const any = !r.banned && r.recent === 0;
   const quiet = opts.ignoreQuietHours ? false : isQuietHours(opts.now);
-  return { any, email: any && r.email_ok && r.emails_week < EMAILS_PER_WEEK && !quiet && !!opts.mailer };
+  return {
+    any,
+    email: any && r.email_ok && r.emails_week < EMAILS_PER_WEEK && !quiet && !!opts.mailer,
+    push: any && r.has_push && !quiet && !!opts.pusher,
+  };
 }
 
 // ---------------------------------------------------------------- emails
@@ -159,7 +165,8 @@ const signReminder = (userId) => createHmac('sha256', SECRET).update(`reminders|
 export const reminderUnsubscribeUrl = (userId) =>
   `${API_URL}/api/marketing/unsubscribe?u=${encodeURIComponent(userId)}&s=${signReminder(userId)}`;
 
-const utm = (url, campaign) => `${url}${url.includes('?') ? '&' : '?'}utm_source=reminder&utm_medium=email&utm_campaign=${campaign}`;
+const utm = (url, campaign, medium = 'email') =>
+  `${url}${url.includes('?') ? '&' : '?'}utm_source=reminder&utm_medium=${medium}&utm_campaign=${campaign}`;
 
 const layout = ({ lang, kicker, title, body, cta, url, unsub }) => {
   const vi = lang === 'vi';
@@ -188,14 +195,19 @@ const message = (to, userId, { subject, html, text }) => {
 
 // ---------------------------------------------------------------- campaigns
 /**
- * A campaign: find() → candidates [{ userId, key, data }] (key makes each send unique per player), then
- * send(candidate, { inapp, email, mailer }) → channel used ('inapp' | 'email') or null to try again later.
+ * A campaign: find(opts) → candidates [{ userId, key, data }] (key makes each send unique per player), then
+ * send(candidate, ch) → the channels used (['inapp', 'push', 'email'] or a subset) or null to try again later.
+ * ch = { inapp, push, email, pusher, mailer }: push/email say whether that channel is allowed right now.
  * emailOnly: true → skipped (not held out) while email is not allowed for that player.
  * Lower priority number runs first, so it wins the player's one message of the day.
  */
 
-// #4 Overtaken: someone pushed you down from the season's top 10. In-app always; email too when you've been
-// away for 2+ days (that's when it brings you back). Waits OVERTAKEN_DELAY_MIN so a quick rematch cancels it.
+/** Push to every browser of the player when push is allowed; true when at least one got it. */
+const pushTo = async (ch, userId, build) => (ch.push && ch.pusher ? (await ch.pusher(userId, build)) > 0 : false);
+const playPath = (lang, slug) => (slug ? `/${lang}/games/${slug}/play/` : `/${lang}/games/`);
+
+// #4 Overtaken: someone pushed you down from the season's top 10. In-app always, push when allowed; email when
+// you've been away 2+ days and no push reached you. Waits OVERTAKEN_DELAY_MIN so a quick rematch cancels it.
 const overtaken = {
   id: 'overtaken',
   priority: 1,
@@ -237,40 +249,215 @@ const overtaken = {
   },
   async send(c, ch) {
     const { lang, away, ...data } = c.data;
+    const used = ['inapp'];
     await notify(c.userId, 'overtaken', data);
-    if (!(ch.email && away)) return 'inapp';
-    const { rows: [u] } = await pool.query('select email, name from "user" where id = $1', [c.userId]);
-    const vi = lang === 'vi';
     const game = gameName(data.game_id);
-    const url = utm(data.slug ? `${SITE_URL}/${lang}/games/${data.slug}/play/` : `${SITE_URL}/${lang}/games/`, 'overtaken');
-    const subject = vi ? `${data.by.name} vừa vượt bạn ở ${game}` : `${data.by.name} just passed you in ${game}`;
-    const line = vi
-      ? `Bạn đang hạng ${data.rank} BXH tháng này, kém ${data.by.name} ${data.gap} điểm.`
-      : `You're #${data.rank} on this month's board, ${data.gap} points behind ${data.by.name}.`;
-    const cta = vi ? 'Đòi lại hạng →' : 'Take it back →';
-    const sent = await ch.mailer([
-      message(u.email, c.userId, {
-        subject,
-        html: (unsub) => layout({ lang, kicker: `🏆 ${game}`, title: subject, body: `<p style="color:#cbd5e1">${esc(line)}</p>`, cta, url, unsub }),
-        text: `${subject}\n\n${line}\n\n${url}`,
-      }),
-    ]);
-    return sent ? 'email' : 'inapp';
+    const title = (l) => (l === 'vi' ? `${data.by.name} vừa vượt bạn ở ${game}` : `${data.by.name} just passed you in ${game}`);
+    const line = (l) =>
+      l === 'vi'
+        ? `Bạn đang hạng ${data.rank} BXH tháng này, kém ${data.by.name} ${data.gap} điểm.`
+        : `You're #${data.rank} on this month's board, ${data.gap} points behind ${data.by.name}.`;
+    const pushed = await pushTo(ch, c.userId, (l) => ({
+      title: title(l),
+      body: `${line(l)} ${l === 'vi' ? 'Đòi lại hạng?' : 'Take it back?'}`,
+      url: utm(playPath(l, data.slug), 'overtaken', 'push'),
+      tag: `overtaken:${data.game_id}`,
+    }));
+    if (pushed) used.push('push');
+    if (ch.email && away && !pushed) {
+      const { rows: [u] } = await pool.query('select email from "user" where id = $1', [c.userId]);
+      const url = utm(SITE_URL + playPath(lang, data.slug), 'overtaken');
+      const subject = title(lang);
+      const sent = await ch.mailer([
+        message(u.email, c.userId, {
+          subject,
+          html: (unsub) => layout({ lang, kicker: `🏆 ${game}`, title: subject, body: `<p style="color:#cbd5e1">${esc(line(lang))}</p>`, cta: lang === 'vi' ? 'Đòi lại hạng →' : 'Take it back →', url, unsub }),
+          text: `${subject}\n\n${line(lang)}\n\n${url}`,
+        }),
+      ]);
+      if (sent) used.push('email');
+    }
+    return used;
   },
 };
 
-// #7 Win-back: played on 5+ days, then away 14–21 days. One email per absence: what's new since you left.
-const winback = {
-  id: 'winback',
-  priority: 5,
+// #5 Season ending: the last SEASON_ENDING_DAYS days of a month, players in the top 5 of a game with 3+
+// players hear how close they are to the prize. Once per game per season.
+const seasonEnding = {
+  id: 'season_ending',
+  priority: 2,
+  async find(opts) {
+    const season = seasonOf(opts.now);
+    const [y, m] = season.split('-').map(Number);
+    const left = Date.UTC(y, m, 1) - opts.now.getTime();
+    const window = (opts.seasonEndingDays ?? num(env.SEASON_ENDING_DAYS, 3)) * DAY_MS;
+    if (left > window || left < 2 * 3600_000) return [];
+    const { rows } = await pool.query(
+      `select x.*, t.lang from (
+         select s.user_id, s.game_id, s.score,
+                row_number() over w as rank, count(*) over (partition by s.game_id) as players,
+                lag(s.score) over w as above
+         from game_season_scores s where s.season = $1
+         window w as (partition by s.game_id order by s.score desc, s.updated_at asc)
+       ) x left join user_traits t on t.user_id = x.user_id
+       where x.rank <= 5 and x.players >= 3
+       order by x.rank`,
+      [season],
+    );
+    return rows.map((r) => ({
+      userId: r.user_id,
+      key: `${r.game_id}:${season}`,
+      data: {
+        game_id: r.game_id,
+        slug: SCORE_GAME_SLUGS[r.game_id] ?? null,
+        rank: Number(r.rank),
+        gap: r.above === null ? null : Number(r.above) - Number(r.score),
+        days_left: Math.max(1, Math.ceil(left / DAY_MS)),
+        season,
+        lang: r.lang || 'vi',
+      },
+    }));
+  },
+  async send(c, ch) {
+    const { lang, ...data } = c.data;
+    const used = ['inapp'];
+    await notify(c.userId, 'season_ending', data);
+    const game = gameName(data.game_id);
+    const title = (l) =>
+      data.rank === 1
+        ? l === 'vi' ? `Bạn đang dẫn đầu ${game}, còn ${data.days_left} ngày` : `You lead ${game}, ${data.days_left} days left`
+        : l === 'vi' ? `Hạng ${data.rank} ở ${game}, còn ${data.days_left} ngày` : `#${data.rank} in ${game}, ${data.days_left} days left`;
+    const line = (l) =>
+      data.rank === 1
+        ? l === 'vi' ? 'Giữ ngôi vương đến hết tháng để nhận huy hiệu nhà vô địch 🏆.' : 'Hold the top spot to the end of the month for the champion badge 🏆.'
+        : l === 'vi' ? `Kém hạng trên ${data.gap} điểm. Nhà vô địch tháng nhận huy hiệu 🏆.` : `${data.gap} points from the next spot. The month's champion gets a badge 🏆.`;
+    const pushed = await pushTo(ch, c.userId, (l) => ({
+      title: title(l),
+      body: line(l),
+      url: utm(playPath(l, data.slug), 'season_ending', 'push'),
+      tag: `season:${data.game_id}`,
+    }));
+    if (pushed) used.push('push');
+    if (ch.email && !pushed) {
+      const { rows: [u] } = await pool.query('select email from "user" where id = $1', [c.userId]);
+      const url = utm(SITE_URL + playPath(lang, data.slug), 'season_ending');
+      const subject = title(lang);
+      const sent = await ch.mailer([
+        message(u.email, c.userId, {
+          subject,
+          html: (unsub) => layout({ lang, kicker: `🏆 ${game}`, title: subject, body: `<p style="color:#cbd5e1">${esc(line(lang))}</p>`, cta: lang === 'vi' ? 'Chơi thêm ván →' : 'Play a round →', url, unsub }),
+          text: `${subject}\n\n${line(lang)}\n\n${url}`,
+        }),
+      ]);
+      if (sent) used.push('email');
+    }
+    return used;
+  },
+};
+
+// #6 Devlog of a game you played: a devlog announced in the last 3 days, for a game the player has played but
+// does not follow (followers already got it). In-app (same "devlog" kind as followers) + push.
+const devlogPlayed = {
+  id: 'devlog_played',
+  priority: 3,
+  async find() {
+    const { rows } = await pool.query(
+      `select distinct on (p.user_id) p.user_id, a.slug, a.game, a.posts, t.lang
+       from devlog_announcements a
+       join game_plays p on p.game_id = a.game and p.user_id is not null
+       left join user_traits t on t.user_id = p.user_id
+       where a.game is not null and a.created_at > now() - interval '3 days'
+         and not exists (select 1 from follows f where f.user_id = p.user_id and f.topic in ('all', 'game:' || a.game))
+         and not exists (select 1 from notifications n
+                         where n.user_id = p.user_id and n.kind = 'devlog' and n.data->>'slug' = a.slug)
+       order by p.user_id, a.created_at desc`,
+    );
+    return rows.map((r) => ({ userId: r.user_id, key: r.slug, data: { slug: r.slug, game: r.game, posts: r.posts, lang: r.lang || 'vi' } }));
+  },
+  async send(c, ch) {
+    const { slug, game, posts } = c.data;
+    const used = ['inapp'];
+    await notify(c.userId, 'devlog', { slug, game, posts });
+    const pushed = await pushTo(ch, c.userId, (l) => {
+      const p = posts[l] ?? posts.en ?? posts.vi;
+      return {
+        title: `${l === 'vi' ? 'Devlog mới' : 'New devlog'}: ${p.title}`,
+        body: p.description || (l === 'vi' ? 'Game bạn từng chơi vừa có cập nhật.' : 'A game you played has news.'),
+        url: utm(new URL(p.url).pathname, 'devlog_played', 'push'),
+        tag: `devlog:${slug}`,
+      };
+    });
+    if (pushed) used.push('push');
+    return used;
+  },
+};
+
+// #10 Supporter ending: an admin- or Ko-fi-granted badge ends within 5 days and no monthly Ko-fi payment will
+// renew it. In-app, then email (it's about their account), push if no email.
+const supporterExpiring = {
+  id: 'supporter_expiring',
+  priority: 4,
+  async find() {
+    const { rows } = await pool.query(
+      `select s.user_id, s.until, t.lang from supporters s left join user_traits t on t.user_id = s.user_id
+       where s.until > now() and s.until < now() + interval '5 days'
+         and not exists (select 1 from support_payments p
+                         where p.user_id = s.user_id and p.is_subscription and p.created_at > now() - interval '35 days')`,
+    );
+    return rows.map((r) => ({
+      userId: r.user_id,
+      key: new Date(r.until).toISOString().slice(0, 10),
+      data: { until: r.until, lang: r.lang || 'vi' },
+    }));
+  },
+  async send(c, ch) {
+    const { lang, until } = c.data;
+    const used = ['inapp'];
+    await notify(c.userId, 'supporter_expiring', { until });
+    const day = (l) => new Date(until).toLocaleDateString(l === 'vi' ? 'vi-VN' : 'en-GB', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const title = (l) => (l === 'vi' ? `Huy hiệu Supporter hết hạn ngày ${day(l)}` : `Your Supporter badge ends on ${day(l)}`);
+    const line = (l) =>
+      l === 'vi'
+        ? 'Cảm ơn bạn đã ủng hộ Goriant ⭐. Nếu muốn giữ huy hiệu và chơi không quảng cáo, bạn có thể gia hạn ở trang Ủng hộ.'
+        : 'Thank you for supporting Goriant ⭐. To keep the badge and the ad-free site, you can renew on the Support page.';
+    if (ch.email) {
+      const { rows: [u] } = await pool.query('select email from "user" where id = $1', [c.userId]);
+      const url = utm(`${SITE_URL}/${lang}/support/`, 'supporter_expiring');
+      const sent = await ch.mailer([
+        message(u.email, c.userId, {
+          subject: title(lang),
+          html: (unsub) => layout({ lang, kicker: '⭐ Goriant Supporter', title: title(lang), body: `<p style="color:#cbd5e1">${esc(line(lang))}</p>`, cta: lang === 'vi' ? 'Gia hạn →' : 'Renew →', url, unsub }),
+          text: `${title(lang)}\n\n${line(lang)}\n\n${url}`,
+        }),
+      ]);
+      if (sent) used.push('email');
+    }
+    if (!used.includes('email')) {
+      const pushed = await pushTo(ch, c.userId, (l) => ({
+        title: title(l),
+        body: line(l),
+        url: utm(`/${l}/support/`, 'supporter_expiring', 'push'),
+        tag: 'supporter',
+      }));
+      if (pushed) used.push('push');
+    }
+    return used;
+  },
+};
+
+// #7 / #8 Win-back: played on 5+ days, then away. One email per absence at 14–21 days ("what's new"), and a
+// last one at 30–37 days that says we stop reminding until they come back.
+const makeWinback = ({ id, from, to, priority, final }) => ({
+  id,
+  priority,
   emailOnly: true,
   async find(opts) {
     const { rows } = await pool.query(
       `select t.user_id, t.last_seen, t.favorite_game, t.lang
        from user_traits t
        where t.email_ok and t.play_days >= $1
-         and t.last_seen < now() - interval '14 days' and t.last_seen > now() - interval '21 days'`,
-      [opts.winbackMinDays ?? num(env.WINBACK_MIN_PLAY_DAYS, 5)],
+         and t.last_seen < now() - make_interval(days => $2::int) and t.last_seen > now() - make_interval(days => $3::int)`,
+      [opts.winbackMinDays ?? num(env.WINBACK_MIN_PLAY_DAYS, 5), from, to],
     );
     return rows.map((r) => ({
       userId: r.user_id,
@@ -293,13 +480,18 @@ const winback = {
     const items = devlogs
       .map((d) => d.posts[lang] ?? d.posts.en ?? d.posts.vi)
       .filter(Boolean)
-      .map((p) => ({ title: p.title, url: utm(p.url, 'winback') }));
-    const url = utm(fav ? `${SITE_URL}/${lang}/games/${fav}/play/` : `${SITE_URL}/${lang}/games/`, 'winback');
+      .map((p) => ({ title: p.title, url: utm(p.url, id) }));
+    const url = utm(SITE_URL + playPath(lang, fav), id);
     const hi = u.name ? `${u.name}, ` : '';
-    const subject = vi ? `${hi}có gì mới ở Goriant từ lần cuối bạn ghé` : `${hi}here's what's new at Goriant since your last visit`;
+    const subject = final
+      ? vi ? `${hi}lần cuối tụi mình nhắc nhé` : `${hi}one last note from Goriant`
+      : vi ? `${hi}có gì mới ở Goriant từ lần cuối bạn ghé` : `${hi}here's what's new at Goriant since your last visit`;
     const intro = items.length
       ? vi ? 'Trong lúc bạn vắng mặt:' : 'While you were away:'
       : vi ? 'BXH tháng này vẫn đang mở, chỗ của bạn vẫn còn đó.' : "This month's leaderboard is still open, and your spot is waiting.";
+    const outro = final
+      ? vi ? 'Sau email này tụi mình sẽ không gửi email nhắc nữa, cho tới khi bạn quay lại chơi.' : "After this one we won't send reminder emails again until you're back."
+      : '';
     const list = items.length
       ? `<ul style="padding-left:18px;color:#cbd5e1">${items.map((i) => `<li style="margin:6px 0"><a style="color:#ff80ab" href="${esc(i.url)}">${esc(i.title)}</a></li>`).join('')}</ul>`
       : '';
@@ -307,22 +499,30 @@ const winback = {
     const sent = await ch.mailer([
       message(u.email, c.userId, {
         subject,
-        html: (unsub) => layout({ lang, kicker: '🎮 Goriant', title: subject, body: `<p style="color:#cbd5e1">${esc(intro)}</p>${list}`, cta, url, unsub }),
-        text: `${subject}\n\n${intro}\n${items.map((i) => `- ${i.title}: ${i.url}`).join('\n')}\n\n${url}`,
+        html: (unsub) =>
+          layout({
+            lang, kicker: '🎮 Goriant', title: subject, cta, url, unsub,
+            body: `<p style="color:#cbd5e1">${esc(intro)}</p>${list}${outro ? `<p style="color:#94a3b8">${esc(outro)}</p>` : ''}`,
+          }),
+        text: `${subject}\n\n${intro}\n${items.map((i) => `- ${i.title}: ${i.url}`).join('\n')}\n\n${url}${outro ? `\n\n${outro}` : ''}`,
       }),
     ]);
-    return sent ? 'email' : null;
+    return sent ? ['email'] : null;
   },
-};
+});
+const winback = makeWinback({ id: 'winback', from: 14, to: 21, priority: 5 });
+const winbackFinal = makeWinback({ id: 'winback_final', from: 30, to: 37, priority: 6, final: true });
 
-export const CAMPAIGNS = [overtaken, winback].sort((a, b) => a.priority - b.priority);
+export const CAMPAIGNS = [overtaken, seasonEnding, devlogPlayed, supporterExpiring, winback, winbackFinal].sort(
+  (a, b) => a.priority - b.priority,
+);
 
 /**
- * One pass over every campaign. opts: { mailer, now, ignoreQuietHours, overtakenDelayMin, winbackMinDays, only }
- * (the extras are for tests). Returns { [campaign]: { sent, holdout, deferred, failed } }.
+ * One pass over every campaign. opts: { mailer, pusher, now, ignoreQuietHours, overtakenDelayMin, winbackMinDays,
+ * seasonEndingDays, only } (the extras are for tests). Returns { [campaign]: { sent, holdout, deferred, failed } }.
  */
 export async function runCampaigns(opts = {}) {
-  opts = { mailer: emailEnabled() ? sendEmails : null, now: new Date(), ...opts };
+  opts = { mailer: emailEnabled() ? sendEmails : null, pusher: pushEnabled() ? sendPush : null, now: new Date(), ...opts };
   const result = {};
   const touched = new Set();
   for (const camp of CAMPAIGNS) {
@@ -359,13 +559,15 @@ export async function runCampaigns(opts = {}) {
       );
       if (!row) continue;
       try {
-        const channel = await camp.send(cand, { inapp: true, email: ok.email, mailer: opts.mailer });
-        if (!channel) {
+        let used = await camp.send(cand, { inapp: true, push: ok.push, email: ok.email, pusher: opts.pusher, mailer: opts.mailer });
+        if (typeof used === 'string') used = [used];
+        if (!used?.length) {
           await pool.query('delete from outreach_log where id = $1', [row.id]);
           r.deferred++;
           continue;
         }
-        await pool.query('update outreach_log set channel = $2 where id = $1', [row.id, channel]);
+        const main = used.includes('email') ? 'email' : used.includes('push') ? 'push' : 'inapp';
+        await pool.query('update outreach_log set channel = $2, channels = $3 where id = $1', [row.id, main, used]);
         touched.add(cand.userId);
         r.sent++;
       } catch (e) {
@@ -533,11 +735,12 @@ adminMarketing.get('/', async (c) => {
   const raw = c.req.query('days');
   const days = raw === undefined || raw === '' ? 30 : /^\d{1,2}$/.test(raw) ? Number(raw) : 0;
   if (days < 1 || days > 90) return c.json({ error: 'days must be 1-90' }, 400);
-  const [campaigns, nudgeRows, lifecycle, recent] = await Promise.all([
+  const [campaigns, nudgeRows, lifecycle, recent, pushSubs] = await Promise.all([
     pool.query(
       `select campaign,
               count(*) filter (where status = 'sent')::int as sent,
               count(*) filter (where status = 'sent' and channel = 'email')::int as emailed,
+              count(*) filter (where status = 'sent' and 'push' = any(channels))::int as pushed,
               count(*) filter (where status = 'holdout')::int as holdout,
               count(*) filter (where status = 'failed')::int as failed,
               count(*) filter (where status = 'sent' and created_at < now() - interval '7 days')::int as sent_matured,
@@ -564,9 +767,10 @@ adminMarketing.get('/', async (c) => {
     ),
     pool.query('select lifecycle, count(*)::int as n from user_traits group by lifecycle order by n desc'),
     pool.query(
-      `select o.created_at, o.campaign, o.channel, o.status, o.data, u.name
+      `select o.created_at, o.campaign, o.channel, o.channels, o.status, o.data, u.name
        from outreach_log o join "user" u on u.id = o.user_id order by o.created_at desc limit 30`,
     ),
+    pool.query('select count(distinct user_id)::int as players, count(*)::int as browsers from push_subscriptions'),
   ]);
   const rate = (n, d) => (d ? n / d : null);
   const nudgesOut = {};
@@ -574,6 +778,7 @@ adminMarketing.get('/', async (c) => {
   return c.json({
     days,
     holdout_share: HOLDOUT,
+    push: { enabled: pushEnabled(), ...pushSubs.rows[0] },
     campaigns: campaigns.rows.map((r) => {
       const sentRate = rate(r.sent_returned, r.sent_matured);
       const holdRate = rate(r.holdout_returned, r.holdout_matured);
