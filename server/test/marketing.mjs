@@ -91,8 +91,11 @@ ok(await bob('PUT', `/api/scores/${game}`, { score: 900, sync: true }), 'bob syn
 await sleep(300);
 assert.equal((await pool.query(`select 1 from events where name = 'score.beaten' and props->>'game_id' = $1`, [game])).rowCount, 1);
 
+// Earlier suites leave real score.beaten events for other players, so totals include them: count Alice's own.
+const sentTo = async (userId, campaign) =>
+  (await pool.query(`select 1 from outreach_log where user_id = $1 and campaign = $2 and status = 'sent'`, [userId, campaign])).rowCount;
 let r = await run(['overtaken']);
-assert.equal(r.overtaken.sent, 1, `overtaken sent: ${JSON.stringify(r)}`);
+assert.equal(await sentTo(A.id, 'overtaken'), 1, `overtaken sent: ${JSON.stringify(r)}`);
 let notes = ok(await alice('GET', '/api/notifications'), 'alice notifications');
 const note = notes.notifications.find((n) => n.kind === 'overtaken');
 assert.ok(note, 'alice has an overtaken notification');
@@ -102,7 +105,7 @@ assert.equal(note.data.rank, 2);
 assert.equal(outbox.length, 0, 'no email: alice has no verified address');
 
 r = await run(['overtaken']);
-assert.equal(r.overtaken.sent, 0, 'same day + game: never twice');
+assert.equal(await sentTo(A.id, 'overtaken'), 1, 'same day + game: never twice');
 
 // Second game, same day: the one-message-a-day cap defers it.
 const game2 = `${game}-b`;
@@ -110,7 +113,7 @@ ok(await alice('PUT', `/api/scores/${game2}`, { score: 10 }), 'alice score 2');
 ok(await bob('PUT', `/api/scores/${game2}`, { score: 20 }), 'bob score 2');
 await sleep(500);
 r = await run(['overtaken']);
-assert.equal(r.overtaken.sent, 0);
+assert.equal(await sentTo(A.id, 'overtaken'), 1, 'daily cap: still one message');
 assert.ok(r.overtaken.deferred >= 1, 'daily cap defers the 2nd message');
 
 // A rematch cancels a pending one.
@@ -144,7 +147,7 @@ await refreshTraits();
 r = await run(['winback'], { ignoreQuietHours: false, now: new Date('2026-12-11T16:00:00Z') });
 assert.equal(outbox.length, 0, 'no email during quiet hours');
 r = await run(['winback']);
-assert.equal(r.winback.sent, 1, `winback sent: ${JSON.stringify(r)}`);
+assert.equal(await sentTo(Bo.id, 'winback'), 1, `winback sent: ${JSON.stringify(r)}`);
 assert.equal(outbox.length, 1);
 const mail = outbox[0];
 assert.deepEqual(mail.to, [Bo.email]);
@@ -152,7 +155,8 @@ assert.ok(mail.html.includes('utm_campaign=winback'));
 assert.ok(!('userId' in mail) || mail.userId === Bo.id);
 const unsubUrl = mail.headers['List-Unsubscribe'].slice(1, -1);
 r = await run(['winback']);
-assert.equal(r.winback.sent, 0, 'one winback per absence');
+assert.equal(await sentTo(Bo.id, 'winback'), 1, 'one winback per absence');
+assert.equal(outbox.length, 1);
 const { rows: [logRow] } = await pool.query(`select channel, status from outreach_log where user_id = $1 and campaign = 'winback'`, [Bo.id]);
 assert.deepEqual(logRow, { channel: 'email', status: 'sent' });
 
