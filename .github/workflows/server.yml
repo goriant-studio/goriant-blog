@@ -50,6 +50,7 @@ jobs:
       COMMENT_ADMIN_EMAILS: ci-admin@example.com
       KOFI_VERIFICATION_TOKEN: ci-only-kofi-token
       SIWE_ENABLED: "1"
+      MARKETING_WORKER: "0" # test/marketing.mjs runs the campaigns itself
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -121,6 +122,8 @@ jobs:
           # traffic sources beacon + admin report
           node test/traffic.mjs
           node test/traffic-retention.mjs
+          # proactive marketing: overtaken/winback campaigns, caps, opt-out, nudges, admin report
+          node test/marketing.mjs
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 
