@@ -266,6 +266,11 @@ export default {
     walletErrLast: "Đây là cách đăng nhập duy nhất của bạn. Thêm ví hoặc cách đăng nhập khác trước.",
     walletErrRejected: "Bạn đã huỷ yêu cầu trong ví.",
     walletErr: "Có lỗi xảy ra. Thử lại nhé.",
+    neonBadges: "Huy hiệu Neon Survivor",
+    neonBadgesExplain: "Huy hiệu đạt được trong Neon Survivor, đã được server game xác thực.",
+    badgeVerified: "Đã xác thực",
+    badgeMinting: "Đang mint",
+    badgeOnchain: "Đã có trên Ronin",
     lastPlayed: "chơi gần nhất",
     achievementNames: {
       first_play: ["🎮", "Lần chơi đầu", "Đã chơi một game của Goriant"],
