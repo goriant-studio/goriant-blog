@@ -74,6 +74,19 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
 - `ANNOUNCE_TOKEN` — long random string; also set it as the `ANNOUNCE_TOKEN` repo secret so the site's
   deploy workflow (`scripts/announce-devlogs.mjs`) announces devlogs added in each push.
 
+### Proactive marketing (`src/marketing.js`, `src/push.js`)
+
+A worker (every 5 min, off with `MARKETING_WORKER=0`) runs the campaigns `overtaken`, `season_ending`,
+`devlog_played`, `supporter_expiring`, `winback`, `winback_final`, with a 10% holdout; report at `/admin/marketing`.
+Browser notifications (Web Push) stay off until these are in `/etc/goriant-api.env` (then restart):
+
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` — once: `npx web-push generate-vapid-keys`. Keep the pair: a new pair
+  breaks every existing subscription.
+- `VAPID_SUBJECT` (optional) — `mailto:` address or `https://` URL push services can reach you at (default `https://goriant.com`).
+
+Tuning (optional): `MARKETING_HOLDOUT` (0.1), `MARKETING_DAILY_HOURS` (20), `MARKETING_EMAILS_PER_WEEK` (2),
+`OVERTAKEN_DELAY_MIN` (15), `SEASON_ENDING_DAYS` (3), `WINBACK_MIN_PLAY_DAYS` (5).
+
 Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-3` (`[A-Za-z0-9_:./-]`, max 200).
 Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git) **and verified** (GitHub/Google sign-in marks it verified; email/password sign-up does not), or whose user ids are in `ADMIN_USER_IDS`.
 

@@ -38,6 +38,10 @@ const t = (lang === "en" ? en : vi).community;
       <button type="button" data-read-all class="text-xs text-white/50 hover:text-white">{t.markAllRead}</button>
     </div>
     <ul data-list class="max-h-[60vh] overflow-y-auto"></ul>
+    <div data-push class="hidden border-t border-white/10 px-4 py-3 text-xs text-white/60">
+      <button type="button" data-push-btn class="font-semibold text-pink-300 hover:text-pink-200 disabled:opacity-50"></button>
+      <p data-push-hint class="mt-1 text-white/40">{t.pushHint}</p>
+    </div>
   </div>
 </details>
 
@@ -86,6 +90,20 @@ const t = (lang === "en" ? en : vi).community;
           href: d.slug ? `/${lang}/games/${d.slug}/play/?utm_source=reminder&utm_medium=inapp&utm_campaign=overtaken` : `/${lang}/games/`,
         };
       }
+      if (n.kind === "season_ending") {
+        const game = games[d.slug] ?? d.game_id ?? "";
+        const text = (d.rank === 1 ? t.seasonLeading : t.seasonEnding)
+          .replace("{rank}", String(d.rank ?? "?")).replace("{game}", game).replace("{days}", String(d.days_left ?? "?"));
+        return {
+          icon: "⏳",
+          text: [el("b", { class: "text-white" }, text)],
+          href: d.slug ? `/${lang}/games/${d.slug}/play/?utm_source=reminder&utm_medium=inapp&utm_campaign=season_ending` : `/${lang}/games/`,
+        };
+      }
+      if (n.kind === "supporter_expiring") {
+        const date = d.until ? new Date(d.until).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB") : "?";
+        return { icon: "⭐", text: [t.supporterExpiring.replace("{date}", date)], href: `/${lang}/support/` };
+      }
       return { icon: "•", text: [n.kind], href: null };
     };
 
@@ -128,8 +146,38 @@ const t = (lang === "en" ? en : vi).community;
       render(0);
     });
 
+    // Web Push opt-in (proactive marketing phase B): shown only where push works and isn't on yet.
+    const pushBox = root.querySelector<HTMLElement>("[data-push]")!;
+    const pushBtn = root.querySelector<HTMLButtonElement>("[data-push-btn]")!;
+    const pushHint = root.querySelector<HTMLElement>("[data-push-hint]")!;
+    const showPush = async () => {
+      if (!cloud.pushState) return;
+      const state = await cloud.pushState();
+      pushBox.classList.toggle("hidden", state === "unsupported" || state === "on");
+      pushBtn.hidden = state === "denied";
+      pushHint.textContent = state === "denied" ? t.pushDenied : t.pushHint;
+      pushBtn.textContent = t.pushEnable;
+    };
+    pushBtn.addEventListener("click", async () => {
+      pushBtn.disabled = true;
+      try {
+        await cloud.enablePush(lang);
+        (window as any).gtag?.("event", "push_enable", { place: "bell" });
+        pushBtn.textContent = t.pushOn;
+        setTimeout(() => pushBox.classList.add("hidden"), 2000);
+      } catch {
+        await showPush();
+      } finally {
+        pushBtn.disabled = false;
+      }
+    });
+
     // Refresh when opened, and every 2 minutes while the tab is visible.
-    root.addEventListener("toggle", () => root.open && load());
+    root.addEventListener("toggle", () => {
+      if (!root.open) return;
+      load();
+      showPush();
+    });
     setInterval(() => document.visibilityState === "visible" && load(), 120_000);
 
     const onUser = (u: any) => {

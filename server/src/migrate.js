@@ -361,4 +361,26 @@ await pool.query(`
 `);
 console.log('marketing: ok');
 
+// Proactive marketing (phase B): Web Push subscriptions, and the push channel in outreach_log.
+await pool.query(`
+  create table if not exists push_subscriptions (
+    id          uuid        primary key default gen_random_uuid(),
+    user_id     text        not null references "user"(id) on delete cascade,
+    endpoint    text        not null unique check (char_length(endpoint) <= 1000),
+    p256dh      text        not null check (char_length(p256dh) <= 200),
+    auth        text        not null check (char_length(auth) <= 100),
+    lang        text        not null default 'vi' check (lang in ('en', 'vi')),
+    failures    integer     not null default 0,
+    created_at  timestamptz not null default now(),
+    last_ok_at  timestamptz
+  );
+  create index if not exists push_subscriptions_user_idx on push_subscriptions (user_id);
+
+  alter table outreach_log drop constraint if exists outreach_log_channel_check;
+  alter table outreach_log add constraint outreach_log_channel_check check (channel in ('inapp', 'email', 'push', 'none'));
+  -- Every channel one message used; channel stays the main one (email > push > inapp) for the email cap.
+  alter table outreach_log add column if not exists channels text[] not null default '{}';
+`);
+console.log('push: ok');
+
 await pool.end();

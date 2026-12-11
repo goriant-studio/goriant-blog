@@ -51,6 +51,9 @@ jobs:
       KOFI_VERIFICATION_TOKEN: ci-only-kofi-token
       SIWE_ENABLED: "1"
       MARKETING_WORKER: "0" # test/marketing.mjs runs the campaigns itself
+      # CI-only VAPID pair (test/marketing-b.mjs never sends a real push); production has its own in /etc/goriant-api.env
+      VAPID_PUBLIC_KEY: BMHFeEl2WOw8jAykBvf_YGdjduzZkNDnE3PgHaclPogtCf_6ayvtOpcWGbhLkceEnAqQuNgVR8Y3vmMIO6eFFwU
+      VAPID_PRIVATE_KEY: ZcqjlZw-WwrFGLGrow-bf1tBMUaoGwgq0qezLz1WSVc
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -124,6 +127,7 @@ jobs:
           node test/traffic-retention.mjs
           # proactive marketing: overtaken/winback campaigns, caps, opt-out, nudges, admin report
           node test/marketing.mjs
+          node test/marketing-b.mjs
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 
