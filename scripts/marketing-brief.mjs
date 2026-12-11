@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M3.5 channels): numbers from
+// GET /api/admin/brief + the blog frontmatter, as Markdown, sent to a private Discord channel.
+//
+//   BRIEF_TOKEN=... DISCORD_BRIEF_WEBHOOK=... node scripts/marketing-brief.mjs
+//   node scripts/marketing-brief.mjs --dry-run          # print only
+//
+// Env: BRIEF_API (default https://api.goriant.com), BRIEF_TOKEN (same as the server's), DISCORD_BRIEF_WEBHOOK.
+// The API failing is never silent: a short brief (blog cadence + the error) is still sent, then the run fails.
+// Alerts are fixed rules (no AI): see `alerts()`.
+import { readdir, readFile, appendFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
+const TOKEN = process.env.BRIEF_TOKEN || '';
+const WEBHOOK = process.env.DISCORD_BRIEF_WEBHOOK || '';
+const DRY = process.argv.includes('--dry-run');
+const LANGS = ['vi', 'en'];
+const DISCORD_MAX = 1900;
+
+// Cadence rules (M2.2)
+const NUDGE_DAYS = 14;
+const ALARM_DAYS = 30;
+// Traffic rules
+const DROP_SHARE = 0.3; // 7-day visits down ≥ 30% …
+const DROP_MIN_PREV = 20; // … when the previous 7 days had at least this many
+const DEAD_CHANNEL_MIN = 20; // a source with this many visitors in 28 days and no player
+
+// ---------------------------------------------------------------- blog frontmatter
+const todayVN = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
+
+function frontmatter(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!m) return {};
+  const out = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([A-Za-z]+):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    out[kv[1]] = kv[2].trim().replace(/^["']|["']$/g, '');
+  }
+  return out;
+}
+
+async function readPosts() {
+  const posts = [];
+  for (const lang of LANGS) {
+    const dir = join(ROOT, 'src', 'content', `blog-${lang}`);
+    for (const file of await readdir(dir)) {
+      if (!/\.mdx?$/.test(file)) continue;
+      const fm = frontmatter(await readFile(join(dir, file), 'utf8'));
+      const date = /^\d{4}-\d{2}-\d{2}/.exec(fm.date || '')?.[0];
+      if (!date || fm.draft === 'true' || fm.unlisted === 'true') continue;
+      posts.push({ lang, slug: file.replace(/\.mdx?$/, ''), title: fm.title || file, date, canonicalTo: fm.canonicalTo });
+    }
+  }
+  return posts.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function cadence(posts, today) {
+  const published = posts.filter((p) => p.date <= today);
+  const per = {};
+  for (const lang of LANGS) {
+    const last = published.find((p) => p.lang === lang);
+    per[lang] = {
+      last,
+      days: last ? dayDiff(today, last.date) : null,
+      last30: published.filter((p) => p.lang === lang && dayDiff(today, p.date) < 30).length,
+    };
+  }
+  const scheduled = posts.filter((p) => p.date > today);
+  // A recent post in one language with no file of the same slug in the other one.
+  const slugs = Object.fromEntries(LANGS.map((l) => [l, new Set(posts.filter((p) => p.lang === l).map((p) => p.slug))]));
+  const unpaired = published.filter(
+    (p) => dayDiff(today, p.date) < 30 && !p.canonicalTo && LANGS.some((l) => l !== p.lang && !slugs[l].has(p.slug)),
+  );
+  return { per, scheduled, unpaired };
+}
+
+// ---------------------------------------------------------------- formatting
+const n = (x) => (x ?? 0).toLocaleString('en-US');
+function delta(cur, prev) {
+  if (!prev) return cur ? ' (mới)' : '';
+  const pct = Math.round(((cur - prev) / prev) * 100);
+  return ` (${pct >= 0 ? '+' : ''}${pct}%)`;
+}
+const clip = (s, max = 60) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+// Values come from visitors' URLs/referrers: keep them from pinging or formatting in Discord.
+const safe = (s, max) =>
+  clip(String(s ?? '—').replace(/[<>@#\[\]()]/g, '').replace(/\s+/g, ' '), max).replace(/[\\`*_~|]/g, '\\$&');
+const WIN_LABEL = { 1: 'Hôm qua', 7: '7 ngày', 28: '28 ngày' };
+
+function alerts(data, cad) {
+  const out = [];
+  const worst = Math.max(...LANGS.map((l) => cad.per[l].days ?? Infinity));
+  if (worst > ALARM_DAYS)
+    out.push(`🔴 Đã ${worst === Infinity ? 'rất lâu' : `${worst} ngày`} chưa có bài mới ở ít nhất một ngôn ngữ. Cần lên bài tuần này.`);
+  else if (worst > NUDGE_DAYS) out.push(`🟠 ${worst} ngày chưa có bài mới ở ít nhất một ngôn ngữ (ngưỡng ${NUDGE_DAYS}).`);
+  if (!cad.scheduled.length && worst > NUDGE_DAYS / 2) out.push('🟡 Chưa có bài nào lên lịch sẵn.');
+  for (const p of cad.unpaired) out.push(`🟡 Bài "${safe(p.title)}" (${p.lang}) chưa có bản ${p.lang === 'vi' ? 'EN' : 'VI'}.`);
+  if (!data) return out;
+
+  const w1 = data.windows.find((w) => w.days === 1);
+  const w7 = data.windows.find((w) => w.days === 7);
+  if (w1 && w1.visits === 0) out.push('🔴 Hôm qua không ghi nhận lượt vào nào: kiểm tra TrafficBeacon / `/api/track`.');
+  if (w7 && w7.prev_visits >= DROP_MIN_PREV && w7.visits <= w7.prev_visits * (1 - DROP_SHARE))
+    out.push(`🟠 Lượt vào 7 ngày giảm ${Math.round((1 - w7.visits / w7.prev_visits) * 100)}% so với 7 ngày trước.`);
+  const failed = data.outreach.filter((r) => r.failed > 0);
+  if (failed.length) out.push(`🟠 Campaign gửi lỗi: ${failed.map((r) => `${r.campaign} (${r.failed})`).join(', ')}.`);
+  for (const ch of data.channels)
+    if (ch.visitors >= DEAD_CHANNEL_MIN && ch.players === 0)
+      out.push(`🟡 Nguồn ${safe(ch.source)}: ${ch.visitors} người vào trong 28 ngày nhưng không ai chơi game.`);
+  return out;
+}
+
+function render(data, cad, today, error) {
+  const L = [];
+  L.push(`# Goriant brief ${today}`);
+
+  const al = alerts(data, cad);
+  if (error) al.unshift(`🔴 Không đọc được API (${safe(error, 120)}): brief rút gọn, chỉ có phần blog.`);
+  L.push('', '## Cần chú ý');
+  L.push(...(al.length ? al.map((a) => `- ${a}`) : ['- Không có gì bất thường.']));
+
+  if (data) {
+    L.push('', '## Tổng quan');
+    for (const w of data.windows)
+      L.push(
+        `- **${WIN_LABEL[w.days]}:** ${n(w.visits)} lượt vào${delta(w.visits, w.prev_visits)} · ` +
+          `${n(w.visitors)} người${delta(w.visitors, w.prev_visitors)} · ` +
+          `${n(w.plays)} lượt chơi${delta(w.plays, w.prev_plays)} · ` +
+          `${n(w.signups)} tài khoản mới${delta(w.signups, w.prev_signups)} · ` +
+          `${n(w.subscribers)} email đăng ký${delta(w.subscribers, w.prev_subscribers)}`,
+      );
+    L.push(`- Tổng: ${n(data.totals.users)} tài khoản, ${n(data.totals.subscribers)} người nhận email.`);
+
+    L.push('', '## Nguồn traffic (7 ngày, so với 7 ngày trước)');
+    L.push(...(data.sources.length ? data.sources.map((r) => `- ${safe(r.source)} / ${safe(r.medium)}: ${n(r.visits)}${delta(r.visits, r.prev_visits)}`) : ['- Chưa có.']));
+
+    L.push('', '## Trang được vào đầu tiên (7 ngày)');
+    L.push(...(data.landings.length ? data.landings.map((r) => `- ${safe(r.landing)}: ${n(r.visits)}${delta(r.visits, r.prev_visits)}`) : ['- Chưa có.']));
+
+    if (data.campaigns.length) {
+      L.push('', '## Link có UTM campaign (7 ngày)');
+      L.push(...data.campaigns.map((r) => `- ${safe(r.campaign)} (${safe(r.source)}): ${n(r.visits)}${delta(r.visits, r.prev_visits)}`));
+    }
+
+    L.push('', '## Kênh → lượt chơi (28 ngày)');
+    L.push(
+      ...(data.channels.length
+        ? data.channels.map((r) => `- ${safe(r.source)}: ${n(r.visitors)} người vào, ${n(r.players)} chơi game (${r.visitors ? Math.round((r.players / r.visitors) * 100) : 0}%)`)
+        : ['- Chưa có.']),
+    );
+
+    L.push('', '## Game (7 ngày)');
+    L.push(...(data.games.length ? data.games.map((r) => `- ${safe(r.game_id)}: ${n(r.plays)} lượt chơi${delta(r.plays, r.prev_plays)}`) : ['- Chưa có lượt chơi.']));
+
+    L.push('', '## Marketing chủ động (7 ngày)');
+    L.push(
+      ...(data.outreach.length
+        ? data.outreach.map((r) => `- ${r.campaign}: gửi ${r.sent}, holdout ${r.holdout}${r.failed ? `, lỗi ${r.failed}` : ''}`)
+        : ['- Không gửi gì.']),
+    );
+    const nudgeLines = Object.entries(data.nudges).map(
+      ([id, a]) => `- nudge ${safe(id)}: hiện ${a.shown ?? 0}, bấm ${a.click ?? 0}, tắt ${a.dismiss ?? 0}`,
+    );
+    L.push(...nudgeLines);
+    L.push(`- Push: ${n(data.push.players)} người / ${n(data.push.browsers)} trình duyệt đã bật.`);
+    if (data.lifecycle.length) L.push(`- Vòng đời: ${data.lifecycle.map((r) => `${r.lifecycle} ${r.n}`).join(', ')}.`);
+  }
+
+  L.push('', '## Blog');
+  for (const lang of LANGS) {
+    const c = cad.per[lang];
+    L.push(
+      `- ${lang.toUpperCase()}: ${c.last ? `bài cuối "${safe(c.last.title)}" (${c.last.date}, ${c.days} ngày trước)` : 'chưa có bài'}, ${c.last30} bài trong 30 ngày.`,
+    );
+  }
+  L.push(
+    cad.scheduled.length
+      ? `- Đã lên lịch: ${cad.scheduled.map((p) => `${p.date} ${p.lang} "${safe(p.title, 40)}"`).join('; ')}.`
+      : '- Chưa có bài lên lịch.',
+  );
+  return L.join('\n');
+}
+
+// ---------------------------------------------------------------- send
+function chunks(text) {
+  const out = [];
+  let cur = '';
+  for (const line of text.split('\n')) {
+    const piece = line.length > DISCORD_MAX ? `${line.slice(0, DISCORD_MAX - 1)}…` : line;
+    if (cur && cur.length + piece.length + 1 > DISCORD_MAX) {
+      out.push(cur);
+      cur = '';
+    }
+    cur = cur ? `${cur}\n${piece}` : piece;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function sendDiscord(text) {
+  for (const content of chunks(text)) {
+    const res = await fetch(`${WEBHOOK}?wait=true`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+    });
+    if (!res.ok) throw new Error(`Discord ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  }
+}
+
+async function fetchBrief() {
+  if (!TOKEN) throw new Error('BRIEF_TOKEN chưa đặt');
+  const res = await fetch(`${API}/api/admin/brief`, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function main() {
+  const today = todayVN();
+  const cad = cadence(await readPosts(), today);
+  let data = null;
+  let error = null;
+  try {
+    data = await fetchBrief();
+  } catch (err) {
+    error = err.message || String(err);
+  }
+  const text = render(data, cad, today, error);
+  console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+
+  if (DRY) {
+    console.log('\n(dry run: not sent)');
+  } else if (!WEBHOOK) {
+    console.error('DISCORD_BRIEF_WEBHOOK is not set: the brief was not sent.');
+    process.exitCode = 1;
+  } else {
+    await sendDiscord(text);
+    console.log('\nsent to Discord');
+  }
+  if (error) {
+    console.error(`brief API failed: ${error}`);
+    process.exitCode = 1;
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

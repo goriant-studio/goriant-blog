@@ -1,0 +1,41 @@
+name: Marketing brief
+
+# Growth Engine M1.2: every day 07:00 Vietnam time (00:00 UTC) send yesterday's numbers (traffic, sources, landing
+# pages, channels → plays, campaigns, blog cadence) to a private Discord channel. When the API fails, a short brief
+# is still sent and the run fails, so it is never silent.
+# Secrets: BRIEF_TOKEN (same value as BRIEF_TOKEN in /etc/goriant-api.env), DISCORD_BRIEF_WEBHOOK (private channel).
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print the brief only, send nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketing-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Send brief
+        env:
+          BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
+          DISCORD_BRIEF_WEBHOOK: ${{ secrets.DISCORD_BRIEF_WEBHOOK }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node scripts/marketing-brief.mjs $DRY_RUN

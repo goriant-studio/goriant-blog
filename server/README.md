@@ -59,6 +59,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET/POST | `/api/subscribe/unsubscribe?i=&s=` | HMAC-signed one-click unsubscribe for email-only subscribers |
 | POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; visits older than 1 year are deleted (1 min after start, then daily); `X-Counted: 1\|0` |
 | GET | `/api/admin/traffic?days=&source=&medium=` | admin; traffic sources report: totals (+ previous period), daily series, top sources, mediums, campaigns, referrers, landing pages, countries, devices, langs, 50 latest visits (days 1–365, default 30) |
+| GET | `/api/admin/brief` | `Authorization: Bearer $BRIEF_TOKEN` (or admin session); daily marketing brief numbers, aggregates only: visits/visitors/plays/signups/email subscribers for yesterday, 7 and 28 days (each vs the period before), top sources, landing pages and UTM campaigns (7 days), source → visitors who played (28 days), plays per game, outreach per campaign, nudges, push, lifecycle |
 | GET | `/health` | |
 
 Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,
@@ -73,6 +74,14 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
 - `EMAIL_FROM` — e.g. `Goriant <devlog@goriant.com>`
 - `ANNOUNCE_TOKEN` — long random string; also set it as the `ANNOUNCE_TOKEN` repo secret so the site's
   deploy workflow (`scripts/announce-devlogs.mjs`) announces devlogs added in each push.
+
+### Daily marketing brief (`src/brief.js`)
+
+`scripts/marketing-brief.mjs` (workflow `marketing-brief.yml`, 07:00 Vietnam time) reads `/api/admin/brief`, adds the
+blog cadence from the frontmatter and fixed-rule alerts, and posts it to a private Discord channel. Set:
+
+- `BRIEF_TOKEN` — long random string in `/etc/goriant-api.env` and the same value as the `BRIEF_TOKEN` repo secret
+- `DISCORD_BRIEF_WEBHOOK` — repo secret, a webhook of a **private** channel (the brief has admin numbers)
 
 ### Proactive marketing (`src/marketing.js`, `src/push.js`)
 

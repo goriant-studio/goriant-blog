@@ -7,11 +7,13 @@ on:
     paths:
       - "server/**"
       - "scripts/post-weekly-board.mjs"
+      - "scripts/marketing-brief.mjs"
       - ".github/workflows/server.yml"
   pull_request:
     paths:
       - "server/**"
       - "scripts/post-weekly-board.mjs"
+      - "scripts/marketing-brief.mjs"
       - ".github/workflows/server.yml"
   workflow_dispatch:
 
@@ -49,6 +51,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:8795
       NODE_ENV: test
       ANNOUNCE_TOKEN: ci-only-announce-token
+      BRIEF_TOKEN: ci-only-brief-token
       COMMENT_ADMIN_EMAILS: ci-admin@example.com
       KOFI_VERIFICATION_TOKEN: ci-only-kofi-token
       SIWE_ENABLED: "1"
@@ -134,6 +137,13 @@ jobs:
           # weekly leaderboard post (site script): formats against this API's boards, posts nothing
           LEADERBOARD_API=$B node ../scripts/post-weekly-board.mjs --dry-run | tee weekly-board.txt
           grep -q "utm_campaign=weekly_board" weekly-board.txt
+          # daily marketing brief: token required, then the full brief renders from this API (sends nothing)
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$B/api/admin/brief")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer wrong" "$B/api/admin/brief")" = 401
+          curl -fsS -H "Authorization: Bearer $BRIEF_TOKEN" "$B/api/admin/brief" | jq -e '.windows | length == 3' > /dev/null
+          BRIEF_API=$B node ../scripts/marketing-brief.mjs --dry-run | tee brief.txt
+          grep -q "## Tổng quan" brief.txt
+          grep -q "## Kênh → lượt chơi" brief.txt
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 
