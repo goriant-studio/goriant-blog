@@ -26,27 +26,26 @@ const switchTo = (target: "vi" | "en") =>
          supports-[backdrop-filter]:backdrop-blur-md
          border-b border-white/10"
 >
-  <nav class="mx-auto max-w-7xl px-6 py-4">
-    <div class="relative flex items-center">
+  <nav class="mx-auto max-w-7xl px-4 sm:px-6 py-3 sm:py-4">
+    <div class="flex items-center gap-3 xl:gap-6">
       {/* LEFT: Logo */}
-      <div class="flex">
+      <div class="flex flex-1 min-w-0">
         <a
           href={`/${lang}/`}
-          class="flex items-center gap-3 font-bold text-4xl
+          class="flex items-center gap-2 sm:gap-3 font-bold text-2xl sm:text-4xl
                  bg-gradient-to-r from-yellow-300 to-amber-500
                  bg-clip-text text-transparent
                  drop-shadow-[0_1px_6px_rgba(255,255,255,0.5)]"
         >
-          <span class="text-3xl text-white animate-soft-bounce">🎮</span>
+          <span class="text-2xl sm:text-3xl text-white animate-soft-bounce">🎮</span>
           <span>{t.site.title}</span>
         </a>
       </div>
 
       {/* CENTER: Navigation */}
       <ul
-        class="absolute left-1/2 -translate-x-1/2
-               hidden md:flex gap-10 items-center
-               text-lg font-medium z-20"
+        class="hidden xl:flex shrink-0 gap-10 items-center
+               text-lg font-medium whitespace-nowrap"
       >
         <li>
           <a
@@ -75,13 +74,13 @@ const switchTo = (target: "vi" | "en") =>
       </ul>
 
       {/* RIGHT: Account + language switch */}
-      <div class="flex-1 flex justify-end items-center gap-3 relative">
+      <div class="flex-1 flex justify-end items-center gap-2 sm:gap-3 relative shrink-0">
         <SearchDialog lang={lang} />
         <NotificationBell lang={lang} />
         <AuthMenu t={t.auth} lang={lang} profileLabel={t.community.profile} />
-        <details class="group relative">
+        <details class="group relative hidden xl:block">
           <summary
-            class="flex items-center gap-2 cursor-pointer
+            class="flex items-center gap-2 cursor-pointer whitespace-nowrap
                    rounded-full border border-white/15
                    bg-white/5 px-4 py-2 text-sm text-white/80
                    hover:text-white hover:bg-white/10
@@ -114,7 +113,86 @@ const switchTo = (target: "vi" | "en") =>
             </a>
           </div>
         </details>
+
+        {/* Mobile: hamburger */}
+        <button
+          type="button"
+          data-mobile-menu-toggle
+          aria-label={lang === "en" ? "Open menu" : "Mở menu"}
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          class="xl:hidden grid h-10 w-10 place-items-center rounded-full
+                 border border-white/15 bg-white/5 text-white/80
+                 hover:text-white hover:bg-white/10"
+        >
+          <svg data-icon-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg data-icon-close class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    {/* Mobile: menu panel */}
+    <div id="mobile-menu" data-mobile-menu class="xl:hidden hidden mt-3 border-t border-white/10 pt-3 pb-1">
+      <ul class="flex flex-col gap-1 text-base font-medium">
+        <li>
+          <a href={`/${lang}/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
+            🏠 {t.nav.home}
+          </a>
+        </li>
+        <li>
+          <a href={`/${lang}/games/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
+            🎮 {t.nav.games}
+          </a>
+        </li>
+        <li>
+          <a href={`/${lang}/blog/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
+            📝 {t.nav.blog}
+          </a>
+        </li>
+      </ul>
+      <div class="mt-2 flex gap-2 border-t border-white/10 px-3 pt-3 text-sm">
+        <span class="py-2 text-white/50">🌐</span>
+        <a
+          href={switchTo("vi")}
+          class={`rounded-full px-4 py-2 hover:bg-white/10 ${lang === "vi" ? "bg-white/10 text-primary-pink" : "text-white/80"}`}
+        >
+          Tiếng Việt
+        </a>
+        <a
+          href={switchTo("en")}
+          class={`rounded-full px-4 py-2 hover:bg-white/10 ${lang === "en" ? "bg-white/10 text-primary-pink" : "text-white/80"}`}
+        >
+          English
+        </a>
       </div>
     </div>
   </nav>
 </header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+  const panel = document.querySelector<HTMLElement>("[data-mobile-menu]");
+  if (toggle && panel) {
+    const setOpen = (open: boolean) => {
+      panel.classList.toggle("hidden", !open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.querySelector("[data-icon-open]")?.classList.toggle("hidden", open);
+      toggle.querySelector("[data-icon-close]")?.classList.toggle("hidden", !open);
+    };
+    toggle.addEventListener("click", () => setOpen(panel.classList.contains("hidden")));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setOpen(false);
+    });
+    document.addEventListener("click", (e) => {
+      const target = e.target as Node;
+      if (!panel.contains(target) && !toggle.contains(target)) setOpen(false);
+    });
+    window.matchMedia("(min-width: 1280px)").addEventListener("change", (e) => {
+      if (e.matches) setOpen(false);
+    });
+  }
+</script>
