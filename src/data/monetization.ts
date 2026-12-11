@@ -6,7 +6,7 @@
 /** Tips (T1.1). The Support box only shows the methods that are filled in, and hides itself when none are. */
 export const support = {
   /** e.g. "https://ko-fi.com/goriant" */
-  kofiUrl: "",
+  kofiUrl: "https://ko-fi.com/goriant",
   /** VietQR / bank transfer for Vietnamese fans. `qrImage` is a file in /public, e.g. "/images/support/vietqr.png". */
   vietqr: { qrImage: "", bank: "", account: "", holder: "" },
   /** MoMo phone number or payment link. */
