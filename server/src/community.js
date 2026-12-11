@@ -5,6 +5,7 @@ import { pool } from './db.js';
 import { notify } from './notify.js';
 import { isSupporter } from './monetization.js';
 import { isKnownGame } from './known-slugs.js';
+import { playSource, recordPlayFromPost } from './funnel.js';
 import {
   clientIp,
   counterLimited,
@@ -134,16 +135,22 @@ gamesApi.get('/stats', async (c) => {
 });
 
 // Counts one play per visitor per game per day. Anonymous visitors are counted by a salted hash.
+// Optional JSON body { source_post, lang, place }: the blog post read just before (M1.5 funnel, src/funnel.js).
 gamesApi.post('/:slug/play', async (c) => {
   const slug = c.req.param('slug');
   if (!SLUG_RE.test(slug) || !isKnownGame(slug)) return c.json({ error: 'invalid game' }, 400);
   if (counterLimited(c, 'play')) return c.json({ error: 'too many requests' }, 429);
   const uid = await viewerId(c);
+  const visitor = visitorOf(c, uid);
   const { rowCount } = await pool.query(
     `insert into game_plays (game_id, visitor, user_id) values ($1, $2, $3) on conflict do nothing`,
-    [slug, visitorOf(c, uid), uid],
+    [slug, visitor, uid],
   );
   if (uid && rowCount) checkAchievementsLater(uid);
+  const len = Number(c.req.header('content-length') || 0);
+  const json = (c.req.header('content-type') || '').includes('application/json');
+  const src = json && len <= 1024 ? playSource(await readJson(c)) : null;
+  if (src) await recordPlayFromPost(src, { gameId: slug, userId: uid, visitor, counted: rowCount > 0 });
   return c.json({ ok: true, counted: rowCount > 0 });
 });
 

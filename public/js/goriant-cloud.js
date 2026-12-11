@@ -122,7 +122,33 @@
       });
   }
 
+  // Growth Engine M1.5: the blog post read in this tab in the last 30 min (set by PostSource.astro), so a play or
+  // a new account that follows it is credited to the post.
+  var SOURCE_KEY = 'goriant.sourcePost';
+  var SOURCE_TTL = 30 * 60 * 1000;
+  var POST_RE = /^[A-Za-z0-9_-]{1,200}$/;
+
+  function sourcePost() {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(SOURCE_KEY) || 'null');
+      if (s && POST_RE.test(s.post) && Date.now() - s.t < SOURCE_TTL) return { post: s.post, lang: s.lang === 'en' ? 'en' : 'vi' };
+    } catch (e) { /* storage off */ }
+    return null;
+  }
+
+  /** A brand-new account (created < 30 min ago) after reading a post: credit the post once per tab. */
+  function attributeSignup(user) {
+    var src = user && sourcePost();
+    if (!src || !user.createdAt || Date.now() - Date.parse(user.createdAt) > SOURCE_TTL) return;
+    try {
+      if (sessionStorage.getItem(SOURCE_KEY + '.signup') === user.id) return;
+      sessionStorage.setItem(SOURCE_KEY + '.signup', user.id);
+    } catch (e) { return; }
+    request('POST', '/api/funnel/signup', { source_post: src.post, lang: src.lang }).catch(function () { return null; });
+  }
+
   function setUser(user) {
+    attributeSignup(user);
     userPromise = Promise.resolve(user);
     listeners.forEach(function (fn) { try { fn(user); } catch (e) { console.error(e); } });
     return user;
@@ -135,7 +161,7 @@
     getUser: function (refresh) {
       if (!userPromise || refresh) {
         userPromise = request('GET', '/api/auth/get-session')
-          .then(function (s) { return (s && s.user) || null; })
+          .then(function (s) { var u = (s && s.user) || null; attributeSignup(u); return u; })
           .catch(function () { return null; });
       }
       return userPromise;
@@ -257,10 +283,19 @@
 
     // ---- community ----
 
-    /** Counts a play of a site game slug (e.g. "juice-fruit"); once per visitor per day. Never throws. */
-    trackPlay: function (slug) {
-      return request('POST', '/api/games/' + encodeURIComponent(slug) + '/play').catch(function () { return null; });
+    /**
+     * Counts a play of a site game slug (e.g. "juice-fruit"); once per visitor per day. Never throws.
+     * `place` (post_embed | play_page | portal): where it started; with a post read in this tab in the last
+     * 30 min, the play is also credited to that post.
+     */
+    trackPlay: function (slug, place) {
+      var src = sourcePost();
+      var body = src ? { source_post: src.post, lang: src.lang, place: place || null } : undefined;
+      return request('POST', '/api/games/' + encodeURIComponent(slug) + '/play', body).catch(function () { return null; });
     },
+
+    /** Slug + lang of the blog post read in this tab in the last 30 min, or null. */
+    sourcePost: sourcePost,
 
     /** { slug: { plays, plays_7d, likes, liked, hot } } for up to 50 slugs. */
     gameStats: function (slugs) {

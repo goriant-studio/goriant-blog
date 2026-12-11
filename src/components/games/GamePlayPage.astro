@@ -113,8 +113,8 @@ const other: Lang = lang === "en" ? "vi" : "en";
     const gtag = (window as any).gtag as undefined | ((...args: unknown[]) => void);
 
     // Analytics: one event per play-page visit; the API counts it for the "Hot" list and achievements.
-    gtag?.("event", "game_play", { game: wrapper?.dataset.game });
-    if (wrapper?.dataset.game) (window as any).GoriantCloud?.trackPlay(wrapper.dataset.game);
+    gtag?.("event", "game_play", { game: wrapper?.dataset.game, source_post: (window as any).GoriantCloud?.sourcePost?.()?.post });
+    if (wrapper?.dataset.game) (window as any).GoriantCloud?.trackPlay(wrapper.dataset.game, "play_page");
 
     function togglePseudoFullscreen(force?: boolean) {
       const isPseudo = wrapper?.classList.toggle("ios-fullscreen", force);

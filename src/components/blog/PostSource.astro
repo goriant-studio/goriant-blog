@@ -1,0 +1,26 @@
+---
+// Growth Engine M1.5: remembers the post being read (this tab, 30 min) so a game played from it — the embed below
+// the post, or a link to the game's page — is credited to the post (`play.from_post`, `signup.from_post`).
+// Read by GoriantCloud.trackPlay / the sign-in listener in public/js/goriant-cloud.js.
+interface Props {
+  slug: string;
+  lang: "en" | "vi";
+}
+const { slug, lang } = Astro.props;
+---
+
+<span hidden data-post-source={slug} data-post-lang={lang}></span>
+
+<script>
+  const el = document.querySelector<HTMLElement>("[data-post-source]");
+  if (el?.dataset.postSource) {
+    try {
+      sessionStorage.setItem(
+        "goriant.sourcePost",
+        JSON.stringify({ post: el.dataset.postSource, lang: el.dataset.postLang, t: Date.now() }),
+      );
+    } catch {
+      /* storage off */
+    }
+  }
+</script>

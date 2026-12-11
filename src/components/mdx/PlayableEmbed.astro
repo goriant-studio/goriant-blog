@@ -59,8 +59,9 @@ const pageUrl = game && hasLang(game, lang) ? primaryUrl(game, lang) : src;
       frame.replaceChildren(iframe);
       iframe.focus();
       full.classList.remove("hidden");
-      (window as any).gtag?.("event", "game_play", { game: box.dataset.game, place: "post_embed" });
-      (window as any).GoriantCloud?.trackPlay?.(box.dataset.game);
+      const post = document.querySelector<HTMLElement>("[data-post-source]")?.dataset.postSource;
+      (window as any).gtag?.("event", "game_play", { game: box.dataset.game, place: "post_embed", source_post: post });
+      (window as any).GoriantCloud?.trackPlay?.(box.dataset.game, "post_embed");
     });
     full.addEventListener("click", () => frame.requestFullscreen?.().catch(() => {}));
   }

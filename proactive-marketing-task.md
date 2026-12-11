@@ -17,7 +17,7 @@ Kiếm tiền đã có kế hoạch riêng trong `MONETIZATION_TASKS.md`, trải
 | 2. SEO Engine | Sitemap có lastmod, JSON-LD `BlogPosting`, RSS, hreflang, ảnh OG riêng, Pagefind | Lint nội dung khi build (B6.1 trong `task.md`), theo dõi thứ hạng |
 | 3. Content Engine | Frontmatter `series`/`game`/`version`, `scripts/new-devlog.mjs`, `scripts/check-i18n.mjs` | Lịch đăng (B6.3), hàng đợi ý tưởng. **Không có bài từ 2026-03-16 đến 2026-11-07** |
 | 4. Distribution | Facebook auto-post (`scripts/post-facebook.mjs`), Discord (`scripts/post-discord.mjs`), email devlog (`scripts/announce-devlogs.mjs`), BXH tuần tự đăng (`scripts/post-weekly-board.mjs`), UTM trên mọi link tự sinh | YouTube, Reddit, gói nháp cho từng kênh, quy ước UTM trong README |
-| 5. Conversion | **Xong** — xem "Đã làm" | Funnel blog → chơi game (M1.5) |
+| 5. Conversion | **Xong** — xem "Đã làm"; funnel bài → game → tài khoản (M1.5) | — |
 | 6. Analytics | `server/src/traffic.js`, GA4 `G-NKK2J5VMHS`, `/admin/marketing` (lift so với holdout), bảng `events`, brief hằng ngày (`/api/admin/brief`) | Search Console, GA4 Data API trong brief |
 | 7. Proactive AI Agent | — | **Gác lại**, không làm |
 
@@ -68,7 +68,7 @@ Mục tiêu: mỗi sáng có một bản brief nói rõ traffic đến từ đâ
 - [ ] **M1.3 Search Console API** trong brief: top truy vấn, impression, CTR, vị trí trung bình theo trang.
       Đánh dấu **"CTR thấp"**: impression ≥ 100, vị trí ≤ 15, CTR < 2% → ứng viên sửa title/description.
 - [ ] **M1.4 GA4 Data API** trong brief: `game_play`, `sign_up`, `support_click`, `outbound_portal` theo landing page.
-- [ ] **M1.5 Funnel blog → game** (đã có bảng `events` + `emit()`, chỉ thiếu event có `source_post`): ghi `source_post` (slug bài) khi người dùng bấm "Chơi" từ bài/`PlayableEmbed`,
+- [x] **M1.5 Funnel blog → game** (event `play.from_post` / `signup.from_post`, mục "Bài → lượt chơi / đăng ký" trong brief): ghi `source_post` (slug bài) khi người dùng bấm "Chơi" từ bài/`PlayableEmbed`,
       để brief tính được "bài nào sinh ra lượt chơi / đăng ký".
 - [ ] **M1.6 Lint nội dung trong CI** (B6.1 của `task.md`): link nội bộ hỏng, ảnh thiếu `alt`, `description` thiếu
       hoặc > 160 ký tự, `seoTitle` > 55 ký tự, ảnh > 500 KB.
@@ -132,7 +132,7 @@ Không làm trong giai đoạn này. Phần thay thế bằng code:
 ## Thứ tự đề xuất
 
 1. ~~M1.1, M1.2, M2.2, M3.5 — brief hằng ngày~~ (xong). OWNER: webhook + `BRIEF_TOKEN`.
-2. M1.5 funnel `source_post`.
+2. ~~M1.5 funnel `source_post`~~ (xong).
 3. M1.6 lint nội dung trong CI, M1.7 quy ước UTM.
 4. M2.1 lên lịch đăng bài.
 5. M3.1 gói phân phối bằng template.
