@@ -338,6 +338,36 @@
       return request('POST', '/api/subscribe', { email: email, lang: lang, website: website || '' });
     },
 
+    /**
+     * On-site nudge for this visitor (proactive marketing): page "play" | "post", game slug, and for "post" the
+     * slugs of that game's devlogs. Resolves { nudge: null | { id, game, signed_in }, holdout, id? }; null on error.
+     */
+    nudge: function (page, game, posts) {
+      var q = '?page=' + encodeURIComponent(page) + '&game=' + encodeURIComponent(game);
+      if (posts && posts.length) q += '&posts=' + posts.map(encodeURIComponent).join(',');
+      return request('GET', '/api/nudges' + q).catch(function () { return null; });
+    },
+
+    /** Reports a nudge action: "shown" | "click" | "dismiss" | "holdout". Fire-and-forget (sendBeacon). */
+    nudgeEvent: function (id, action, game) {
+      try {
+        var body = JSON.stringify({ id: id, action: action, game: game });
+        var url = API + '/api/nudges/event';
+        if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })))) {
+          fetch(url, { method: 'POST', body: body, credentials: 'include', keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
+        }
+      } catch (e) {}
+    },
+
+    /** Reminder emails (rank overtaken, "what's new" after a break): { reminder_emails } (signed in). */
+    marketingPrefs: function () {
+      return request('GET', '/api/marketing/prefs');
+    },
+
+    setReminderEmails: function (on) {
+      return request('PUT', '/api/marketing/prefs', { reminder_emails: !!on });
+    },
+
     /** Resolves true when the signed-in player is an active supporter (false for guests or on error). */
     isSupporter: function () {
       return request('GET', '/api/supporters/me')

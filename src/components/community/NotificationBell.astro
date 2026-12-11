@@ -76,6 +76,16 @@ const t = (lang === "en" ? en : vi).community;
           href: post?.url ? new URL(post.url).pathname : null,
         };
       }
+      if (n.kind === "overtaken") {
+        const game = games[d.slug] ?? d.game_id ?? "";
+        const line = t.overtaken.replace("{name}", d.by?.name ?? "?").replace("{game}", game);
+        const detail = t.overtakenDetail.replace("{rank}", String(d.rank ?? "?")).replace("{gap}", String(d.gap ?? "?"));
+        return {
+          icon: "🏆",
+          text: [el("b", { class: "text-white" }, line), ` · ${detail}`],
+          href: d.slug ? `/${lang}/games/${d.slug}/play/?utm_source=reminder&utm_medium=inapp&utm_campaign=overtaken` : `/${lang}/games/`,
+        };
+      }
       return { icon: "•", text: [n.kind], href: null };
     };
 

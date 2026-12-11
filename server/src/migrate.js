@@ -312,4 +312,53 @@ await pool.query(`
 `);
 console.log('site_visits: ok');
 
+// Proactive marketing (phase A): behaviour events, per-user traits, outreach log + holdout, reminder opt-out.
+await pool.query(`
+  create table if not exists events (
+    id         bigserial   primary key,
+    name       text        not null check (name ~ '^[a-z_]+(\\.[a-z_]+)*$'),
+    user_id    text        references "user"(id) on delete cascade,
+    visitor    text,
+    props      jsonb       not null default '{}',
+    created_at timestamptz not null default now()
+  );
+  create index if not exists events_name_idx on events (name, created_at desc);
+  create index if not exists events_user_idx on events (user_id, created_at desc) where user_id is not null;
+  create index if not exists events_visitor_idx on events (visitor, created_at desc) where visitor is not null;
+
+  create table if not exists user_traits (
+    user_id       text        primary key references "user"(id) on delete cascade,
+    last_seen     timestamptz,
+    play_days     integer     not null default 0,
+    play_days_30d integer     not null default 0,
+    favorite_game text,
+    lang          text        not null default 'vi' check (lang in ('en', 'vi')),
+    email_ok      boolean     not null default false,
+    lifecycle     text        not null default 'member',
+    updated_at    timestamptz not null default now()
+  );
+  create index if not exists user_traits_last_seen_idx on user_traits (last_seen);
+
+  create table if not exists outreach_log (
+    id          bigserial   primary key,
+    user_id     text        not null references "user"(id) on delete cascade,
+    campaign    text        not null,
+    dedupe_key  text        not null,
+    channel     text        not null check (channel in ('inapp', 'email', 'none')),
+    status      text        not null check (status in ('sent', 'holdout', 'failed')),
+    data        jsonb       not null default '{}',
+    created_at  timestamptz not null default now(),
+    unique (user_id, campaign, dedupe_key)
+  );
+  create index if not exists outreach_log_user_idx on outreach_log (user_id, created_at desc);
+  create index if not exists outreach_log_campaign_idx on outreach_log (campaign, created_at desc);
+
+  create table if not exists marketing_prefs (
+    user_id         text        primary key references "user"(id) on delete cascade,
+    reminder_emails boolean     not null default true,
+    updated_at      timestamptz not null default now()
+  );
+`);
+console.log('marketing: ok');
+
 await pool.end();

@@ -1,0 +1,222 @@
+---
+// Marketing chủ động (phase A): kết quả từng chiến dịch so với nhóm đối chứng, nudge trên site, giai đoạn người chơi.
+// Dữ liệu: GET /api/admin/marketing, chạy ngay: POST /api/admin/marketing/run (server/src/marketing.js).
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Marketing chủ động">
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold">Marketing chủ động</h1>
+        <p class="mt-1 max-w-3xl text-sm text-neutral-400">
+          Server tự nhắn đúng người, đúng lúc (worker chạy mỗi 5 phút). Mỗi chiến dịch giữ lại khoảng 10% người chơi làm
+          <b>nhóm đối chứng</b>: họ đủ điều kiện nhưng không nhận gì. "Quay lại trong 7 ngày" là có chơi hoặc nộp điểm trong 7 ngày
+          sau tin nhắn. <b>Hiệu quả</b> = tỉ lệ nhóm nhận − tỉ lệ nhóm đối chứng (chỉ tính tin đã gửi quá 7 ngày).
+          Cộng đồng còn nhỏ nên con số dao động nhiều: đợi vài tuần rồi hẵng kết luận.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <select id="mk-days" class="rounded bg-white/5 px-2 py-1.5">
+          <option value="7">7 ngày</option>
+          <option value="30" selected>30 ngày</option>
+          <option value="90">90 ngày</option>
+        </select>
+        <button type="button" id="mk-run" class="rounded bg-pink-500 px-3 py-1.5 font-semibold hover:bg-pink-400 disabled:opacity-50">Chạy ngay</button>
+      </div>
+    </div>
+
+    <p id="mk-status" class="text-sm text-neutral-400">Đang tải…</p>
+
+    <div id="mk-body" hidden class="space-y-8">
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">Chiến dịch</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-neutral-400">
+              <tr>
+                <th class="py-1 pr-3">Chiến dịch</th><th class="pr-3">Đã gửi</th><th class="pr-3">Qua email</th>
+                <th class="pr-3">Đối chứng</th><th class="pr-3">Lỗi</th><th class="pr-3">Quay lại (nhận)</th>
+                <th class="pr-3">Quay lại (đối chứng)</th><th>Hiệu quả</th>
+              </tr>
+            </thead>
+            <tbody id="mk-campaigns"></tbody>
+          </table>
+        </div>
+        <ul class="mt-3 space-y-1 text-xs text-neutral-500">
+          <li><b>overtaken</b>: bị vượt khỏi vị trí top 10 BXH tháng (chờ 15 phút, tối đa 1 lần/game/ngày). Luôn có thông báo trong app; email nếu đã vắng từ 2 ngày.</li>
+          <li><b>winback</b>: đã chơi ít nhất 5 ngày, rồi vắng 14–21 ngày. Một email mỗi lần vắng: các devlog mới từ lúc vắng (ưu tiên game hay chơi nhất).</li>
+          <li>Chung: mỗi người tối đa 1 tin mỗi 20 giờ, 2 email nhắc mỗi tuần, không gửi email từ 22h đến 8h, không gửi cho người bị ban.</li>
+        </ul>
+      </section>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Nudge trên site</h2>
+          <table class="w-full text-left text-sm">
+            <thead class="text-neutral-400">
+              <tr><th class="py-1 pr-3">Nudge</th><th class="pr-3">Hiện</th><th class="pr-3">Bấm</th><th class="pr-3">Tỉ lệ bấm</th><th class="pr-3">Để sau</th><th>Đối chứng</th></tr>
+            </thead>
+            <tbody id="mk-nudges"></tbody>
+          </table>
+          <ul class="mt-3 space-y-1 text-xs text-neutral-500">
+            <li><b>signup_save</b>: khách chưa đăng nhập, chơi game ngày thứ 2 trở lên → "Đăng nhập để lưu điểm".</li>
+            <li><b>follow_game</b>: đã đọc từ 2 devlog của một game (60 ngày), chưa theo dõi game đó → "Theo dõi game".</li>
+          </ul>
+        </section>
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Giai đoạn người chơi</h2>
+          <div id="mk-lifecycle"></div>
+          <p class="mt-3 text-xs text-neutral-500">
+            member → player (đã chơi) → engaged (chơi ≥ 3 ngày trong 30 ngày) → at_risk (vắng 14 ngày) → dormant (vắng 30 ngày);
+            supporter tính riêng. Cập nhật mỗi giờ.
+          </p>
+        </section>
+      </div>
+
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">30 tin gần nhất</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-neutral-400">
+              <tr><th class="py-1 pr-3">Lúc</th><th class="pr-3">Người chơi</th><th class="pr-3">Chiến dịch</th><th class="pr-3">Kênh</th><th class="pr-3">Trạng thái</th><th>Chi tiết</th></tr>
+            </thead>
+            <tbody id="mk-recent"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Campaign = {
+    campaign: string; sent: number; emailed: number; holdout: number; failed: number;
+    sent_matured: number; holdout_matured: number; sent_returned: number; holdout_returned: number;
+    sent_rate: number | null; holdout_rate: number | null; lift: number | null;
+  };
+  type Report = {
+    days: number;
+    holdout_share: number;
+    campaigns: Campaign[];
+    nudges: Record<string, { shown: number; click: number; dismiss: number; holdout: number }>;
+    lifecycle: { lifecycle: string; n: number }[];
+    recent: { created_at: string; campaign: string; channel: string; status: string; data: any; name: string | null }[];
+  };
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const status = $("mk-status");
+  const body = $("mk-body");
+  const daysSel = $("mk-days") as HTMLSelectElement;
+  const runBtn = $("mk-run") as HTMLButtonElement;
+  const pct = (x: number | null) => (x === null ? "–" : `${Math.round(x * 100)}%`);
+
+  const row = (cells: string[], cls = "") => {
+    const tr = document.createElement("tr");
+    tr.className = "border-t border-white/5";
+    for (const [i, text] of cells.entries()) {
+      const td = document.createElement("td");
+      td.className = `max-w-xs truncate py-1 pr-3 ${i === 0 ? "font-medium" : "tabular-nums"} ${i === cells.length - 1 ? cls : ""}`;
+      td.textContent = text;
+      td.title = text;
+      tr.append(td);
+    }
+    return tr;
+  };
+  const empty = (tbody: HTMLElement, cols: number, text: string) => {
+    tbody.innerHTML = `<tr><td colspan="${cols}" class="py-2 text-neutral-500"></td></tr>`;
+    tbody.querySelector("td")!.textContent = text;
+  };
+
+  const detail = (r: Report["recent"][number]) => {
+    const d = r.data || {};
+    if (r.campaign === "overtaken") return `${d.by?.name ?? "?"} vượt ở ${d.game_id} · hạng ${d.rank} · kém ${d.gap}`;
+    if (r.campaign === "winback") return `vắng từ ${d.last_seen ? new Date(d.last_seen).toLocaleDateString("vi-VN") : "?"} · ${d.favorite_game ?? "–"}`;
+    return JSON.stringify(d);
+  };
+
+  async function load() {
+    status.textContent = "Đang tải…";
+    status.hidden = false;
+    try {
+      const r = await adminFetch<Report>(`/api/admin/marketing?days=${daysSel.value}`);
+      status.hidden = true;
+      body.hidden = false;
+
+      const camps = $("mk-campaigns");
+      camps.replaceChildren(...r.campaigns.map((c) => row(
+        [c.campaign, String(c.sent), String(c.emailed), String(c.holdout), String(c.failed),
+          `${pct(c.sent_rate)} (${c.sent_returned}/${c.sent_matured})`,
+          `${pct(c.holdout_rate)} (${c.holdout_returned}/${c.holdout_matured})`,
+          c.lift === null ? "–" : `${c.lift >= 0 ? "+" : ""}${Math.round(c.lift * 100)} điểm %`],
+        c.lift === null ? "text-neutral-500" : c.lift >= 0 ? "text-emerald-400" : "text-red-400",
+      )));
+      if (!r.campaigns.length) empty(camps, 8, "Chưa gửi tin nào trong khoảng này.");
+
+      const nud = $("mk-nudges");
+      const ids = Object.keys(r.nudges);
+      nud.replaceChildren(...ids.map((id) => {
+        const n = r.nudges[id];
+        return row([id, String(n.shown), String(n.click), n.shown ? pct(n.click / n.shown) : "–", String(n.dismiss), String(n.holdout)]);
+      }));
+      if (!ids.length) empty(nud, 6, "Chưa có nudge nào được hiện.");
+
+      const life = $("mk-lifecycle");
+      life.replaceChildren();
+      const max = Math.max(1, ...r.lifecycle.map((l) => l.n));
+      for (const l of r.lifecycle) {
+        const line = document.createElement("div");
+        line.className = "relative mb-1 flex justify-between overflow-hidden rounded px-2 py-1 text-sm";
+        const bar = document.createElement("span");
+        bar.className = "absolute inset-y-0 left-0 bg-pink-500/15";
+        bar.style.width = `${(l.n / max) * 100}%`;
+        const a = document.createElement("span");
+        a.className = "relative";
+        a.textContent = l.lifecycle;
+        const b = document.createElement("span");
+        b.className = "relative tabular-nums text-neutral-300";
+        b.textContent = String(l.n);
+        line.append(bar, a, b);
+        life.append(line);
+      }
+      if (!r.lifecycle.length) life.innerHTML = '<p class="text-sm text-neutral-500">Chưa tính (bấm "Chạy ngay").</p>';
+
+      const recent = $("mk-recent");
+      recent.replaceChildren(...r.recent.map((x) => row([
+        new Date(x.created_at).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
+        x.name ?? "Player", x.campaign, x.channel, x.status, detail(x),
+      ])));
+      if (!r.recent.length) empty(recent, 6, "Chưa có tin nào.");
+    } catch (err) {
+      const ae = err as AdminApiError;
+      status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  }
+
+  runBtn.addEventListener("click", async () => {
+    runBtn.disabled = true;
+    try {
+      const r = await adminFetch<{ busy?: boolean; campaigns?: Record<string, { sent: number; holdout: number; deferred: number; failed: number }> }>(
+        "/api/admin/marketing/run", { method: "POST", body: "{}" },
+      );
+      if (r.busy) status.textContent = "Worker đang chạy, thử lại sau ít phút.";
+      await load();
+      if (r.campaigns) {
+        status.hidden = false;
+        status.textContent = "Đã chạy: " + Object.entries(r.campaigns)
+          .map(([k, v]) => `${k} gửi ${v.sent}, đối chứng ${v.holdout}, hoãn ${v.deferred}, lỗi ${v.failed}`).join(" · ");
+      }
+    } catch (err) {
+      const ae = err as AdminApiError;
+      status.hidden = false;
+      status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+
+  daysSel.addEventListener("change", load);
+  document.addEventListener("admin:ready", load);
+</script>

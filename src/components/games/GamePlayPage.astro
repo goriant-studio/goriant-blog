@@ -5,6 +5,7 @@ import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { gameSandbox, hasLang, type Game, type Lang } from "../../data/games";
 import SupportBox from "../money/SupportBox.astro";
+import Nudge from "../community/Nudge.astro";
 
 interface Props {
   game: Game;
@@ -85,6 +86,8 @@ const other: Lang = lang === "en" ? "vi" : "en";
     <p class="mt-4 text-xs text-white/50">
       {t.troubleshoot}{play.note && ` ${play.note[lang]}`}
     </p>
+
+    <Nudge lang={lang} page="play" game={game.slug} />
 
     <SupportBox lang={lang} place="play" />
   </main>

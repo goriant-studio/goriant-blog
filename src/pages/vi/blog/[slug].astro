@@ -9,6 +9,7 @@ import ProductBox from "../../../components/money/ProductBox.astro";
 import AffiliateNote from "../../../components/money/AffiliateNote.astro";
 import { hasAffiliateLinks } from "../../../data/affiliates";
 import FollowButton from "../../../components/community/FollowButton.astro";
+import Nudge from "../../../components/community/Nudge.astro";
 import t from "../../../i18n/vi";
 import TableOfContents from "../../../components/blog/TableOfContents.astro";
 import SeriesBox from "../../../components/blog/SeriesBox.astro";
@@ -161,6 +162,7 @@ const jsonLd = [
   )}
 
   <PostReactions lang="vi" slug={currentSlug} />
+  <Nudge lang="vi" page="post" game={post.data.game} />
   <ShareButtons lang="vi" url={pageUrl} title={post.data.title} />
 
   <PostNav lang="vi" prev={prev} next={next} />

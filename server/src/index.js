@@ -16,6 +16,7 @@ import { adminDigest } from './digest.js';
 import { postsApi } from './posts.js';
 import { subscribe } from './subscribers.js';
 import { adminTraffic, startVisitRetention, track } from './traffic.js';
+import { adminMarketing, emit, marketing, nudges, recordOvertakes, startMarketingWorker } from './marketing.js';
 import { limiter, requireUser, viewerId } from './util.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
@@ -170,7 +171,17 @@ app.put('/api/scores/:gameId', requireUser, async (c) => {
       );
   if (rows[0]) checkAchievementsLater(uid);
   // Monthly season board. `sync: true` = re-sending an old best (e.g. on game load), not a new run.
-  if (body.sync !== true) await recordSeasonScore(uid, gameId, score);
+  if (body.sync !== true) {
+    const season = seasonOf();
+    const { rows: [prev] } = await pool.query(
+      'select score from game_season_scores where season = $1 and game_id = $2 and user_id = $3',
+      [season, gameId, uid],
+    );
+    const { rowCount: seasonBest } = await recordSeasonScore(uid, gameId, score);
+    // Proactive marketing: players this run pushed out of their top-10 spot get a `score.beaten` event.
+    if (seasonBest) recordOvertakes(uid, gameId, prev ? Number(prev.score) : null, score, season);
+  }
+  emit('score.submit', { userId: uid, props: { game_id: gameId, score, improved: !!rows[0], sync: body.sync === true } });
   return c.json({ best, improved: !!rows[0], season: seasonOf() });
 });
 
@@ -272,6 +283,11 @@ app.route('/api/subscribe', subscribe);
 app.route('/api/track', track);
 app.route('/api/admin/traffic', adminTraffic);
 
+// ---- proactive marketing: on-site nudges, reminder-email opt-out, campaign report (worker: marketing.js) ----
+app.route('/api/nudges', nudges);
+app.route('/api/marketing', marketing);
+app.route('/api/admin/marketing', adminMarketing);
+
 // ---- supporters (credits, ad-free check) + admin revenue log ----
 app.route('/api/supporters', supporters);
 app.route('/api/admin/money', adminMoney);
@@ -290,3 +306,4 @@ const port = Number(process.env.PORT || 8795);
 const hostname = process.env.HOST || '127.0.0.1';
 serve({ fetch: app.fetch, port, hostname }, () => console.log(`goriant-api listening on ${hostname}:${port}`));
 startVisitRetention();
+startMarketingWorker();

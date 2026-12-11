@@ -181,7 +181,20 @@ const t = (lang === "en" ? en : vi).community;
       }));
     };
     render(r.follows);
-    return card(`🔔 ${t.follows}`, list);
+    // Reminder emails (proactive marketing): only for accounts that can receive email.
+    let reminders: HTMLElement | null = null;
+    const prefs = r.email_available ? await cloud.marketingPrefs?.().catch(() => null) : null;
+    if (prefs) {
+      const box = el("input", { type: "checkbox", class: "mt-0.5 accent-pink-400" }) as HTMLInputElement;
+      box.checked = prefs.reminder_emails;
+      box.addEventListener("change", async () => {
+        box.disabled = true;
+        await cloud.setReminderEmails(box.checked).catch(() => { box.checked = !box.checked; });
+        box.disabled = false;
+      });
+      reminders = el("label", { class: "mt-4 flex items-start gap-2 border-t border-white/5 pt-3 text-xs text-white/60" }, box, t.reminderEmails);
+    }
+    return card(`🔔 ${t.follows}`, list, reminders);
   }
 
   // Neon Survivor badges (profile-task.md P3.3), public: served by the game server, never includes wallets.
