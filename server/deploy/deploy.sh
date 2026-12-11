@@ -11,8 +11,10 @@ tar czf - package.json package-lock.json src deploy | ssh "$HOST" 'set -e
   tar xzf -
   chown -R goriantapi:goriantapi /opt/goriant-api
   sudo -u goriantapi npm ci --omit=dev --no-audit --no-fund --silent
-  set -a; . /etc/goriant-api.env; set +a
-  sudo -E -u goriantapi node src/migrate.js
+  # Read the env file the way the service does (systemd EnvironmentFile), not with bash: values such as
+  # EMAIL_FROM=Goriant <devlog@goriant.com> are fine for systemd but a syntax error when sourced.
+  systemd-run --quiet --wait --pipe --collect -p User=goriantapi -p WorkingDirectory=/opt/goriant-api \
+    -p EnvironmentFile=/etc/goriant-api.env /usr/bin/env node src/migrate.js
   install -m 644 deploy/goriant-api.service /etc/systemd/system/goriant-api.service
   install -m 644 deploy/api.goriant.com.conf /etc/nginx/sites-available/api.goriant.com.conf
   ln -sf /etc/nginx/sites-available/api.goriant.com.conf /etc/nginx/sites-enabled/api.goriant.com.conf
