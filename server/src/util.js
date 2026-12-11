@@ -17,7 +17,55 @@ export const ADMIN_EMAILS = new Set(
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
 );
-export const isAdmin = (user) => !!user?.email && ADMIN_EMAILS.has(user.email.toLowerCase());
+// Optional: admins by user id (comma list). Ids cannot be claimed by signing up with someone else's address.
+export const ADMIN_USER_IDS = new Set(
+  (process.env.ADMIN_USER_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+// The email must be verified: email/password sign-up does not verify addresses, so anyone could register
+// an admin's address. OAuth providers (GitHub, Google) mark it verified when the provider reports it verified.
+export const isAdmin = (user) =>
+  !!user?.id &&
+  (ADMIN_USER_IDS.has(user.id) ||
+    (user.emailVerified === true && !!user.email && ADMIN_EMAILS.has(user.email.toLowerCase())));
+
+/**
+ * Client IP. Only X-Real-IP is trusted: nginx sets it from the real_ip module (CF-Connecting-IP, accepted only
+ * from Cloudflare ranges) and overwrites whatever the client sent. Without nginx (dev, CI) it falls back to
+ * the socket address. Never read CF-Connecting-IP / X-Forwarded-For directly: anyone can send them.
+ */
+export const clientIp = (c) =>
+  (c.req.header('x-real-ip') || '').trim() || c.env?.incoming?.socket?.remoteAddress || '';
+
+/**
+ * In-memory fixed-window limiter: limiter(max, windowMs)(key) → true when over the limit.
+ * Per process; old windows are dropped on a timer so the map cannot grow without bound.
+ */
+export const limiter = (max, windowMs) => {
+  const hits = new Map();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of hits) if (now - v.start >= windowMs) hits.delete(k);
+  }, windowMs).unref();
+  return (key) => {
+    const now = Date.now();
+    let v = hits.get(key);
+    if (!v || now - v.start >= windowMs) {
+      if (!v && hits.size >= 100_000) return true; // under a flood, refuse new keys rather than grow
+      hits.set(key, (v = { start: now, n: 0 }));
+    }
+    return ++v.n > max;
+  };
+};
+
+/**
+ * Per-IP limit for the anonymous counters (views, reactions, plays, traffic beacons): the visitor hash includes
+ * the User-Agent, which the client chooses, so it cannot be the only key. One budget per group and IP.
+ */
+const counterHits = limiter(Number(process.env.COUNTER_LIMIT_PER_MIN) || 60, 60_000);
+export const counterLimited = (c, group) => counterHits(`${group}|${clientIp(c)}`);
 
 /** Middleware: 401 unless signed in; sets c.get('user'). */
 export const requireUser = async (c, next) => {

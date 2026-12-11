@@ -16,6 +16,7 @@ import { adminDigest } from './digest.js';
 import { postsApi } from './posts.js';
 import { subscribe } from './subscribers.js';
 import { adminTraffic, startVisitRetention, track } from './traffic.js';
+import { limiter, requireUser, viewerId } from './util.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -46,13 +47,11 @@ app.get('/api/config', (c) => c.json({ providers: enabledProviders, emailPasswor
 app.all('/api/auth/siwe/*', async (c, next) => (siweEnabled ? next() : c.json({ error: 'not found' }, 404)));
 app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
-// ---- game saves (require a session) ----
+// ---- game saves (require a session; banned players act as signed out) ----
 const saves = new Hono();
 
-saves.use('*', async (c, next) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!session) return c.json({ error: 'unauthorized' }, 401);
-  c.set('userId', session.user.id);
+saves.use('*', requireUser, async (c, next) => {
+  c.set('userId', c.get('user').id);
   await next();
 });
 
@@ -114,15 +113,35 @@ saves.delete('/:gameId', async (c) => {
 app.route('/api/saves', saves);
 
 // ---- leaderboard ----
-const MAX_SCORE = 1e12;
+// Scores come from the browser, so they can only be bounded, not proven: a cap per game (well above a real
+// best), and a per-player submit rate. SCORE_CAPS="Game:cap,..." overrides/extends the defaults below.
+// In production only these game ids are accepted (SCORE_GAME_IDS="Id1,Id2" adds more, with DEFAULT_SCORE_CAP).
+const SCORE_CAPS = {
+  Snake3D: 10_000, // 20×20 grid, 10 points a food → ~4,000 at most
+  JuiceFruite: 10_000, // best level reached
+  Maze: 100_000,
+  NeonSurvivor: 10_000_000,
+};
+const DEFAULT_SCORE_CAP = 1_000_000;
+for (const pair of (process.env.SCORE_CAPS || '').split(',')) {
+  const [id, cap] = pair.split(':').map((s) => s?.trim());
+  if (id && GAME_ID_RE.test(id) && Number.isSafeInteger(Number(cap)) && Number(cap) > 0) SCORE_CAPS[id] = Number(cap);
+}
+const SCORE_GAME_IDS = new Set([
+  ...Object.keys(SCORE_CAPS),
+  ...(process.env.SCORE_GAME_IDS || '').split(',').map((s) => s.trim()).filter(Boolean),
+]);
+const strictScoreGames = process.env.NODE_ENV === 'production';
+const scoreLimited = limiter(Number(process.env.SCORE_SUBMITS_PER_MIN) || 20, 60_000);
 const clampLimit = (v, def) => Math.min(Math.max(parseInt(v, 10) || def, 1), 50);
 
 // Submit a score; only the player's best per game is kept.
-app.put('/api/scores/:gameId', async (c) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!session) return c.json({ error: 'unauthorized' }, 401);
+app.put('/api/scores/:gameId', requireUser, async (c) => {
+  const uid = c.get('user').id;
   const gameId = c.req.param('gameId');
   if (!GAME_ID_RE.test(gameId)) return c.json({ error: 'invalid gameId' }, 400);
+  if (strictScoreGames && !SCORE_GAME_IDS.has(gameId)) return c.json({ error: 'unknown game' }, 400);
+  if (scoreLimited(uid)) return c.json({ error: 'too many score submits' }, 429);
   let body;
   try {
     body = await c.req.json();
@@ -130,8 +149,9 @@ app.put('/api/scores/:gameId', async (c) => {
     return c.json({ error: 'invalid json' }, 400);
   }
   const score = body?.score;
-  if (!Number.isSafeInteger(score) || score < 0 || score > MAX_SCORE) {
-    return c.json({ error: 'score must be a non-negative integer' }, 400);
+  const cap = SCORE_CAPS[gameId] ?? DEFAULT_SCORE_CAP;
+  if (!Number.isSafeInteger(score) || score < 0 || score > cap) {
+    return c.json({ error: `score must be an integer from 0 to ${cap}` }, 400);
   }
   const { rows } = await pool.query(
     `insert into game_scores (user_id, game_id, score)
@@ -140,21 +160,19 @@ app.put('/api/scores/:gameId', async (c) => {
        set score = excluded.score, updated_at = now()
        where excluded.score > game_scores.score
      returning score`,
-    [session.user.id, gameId, score],
+    [uid, gameId, score],
   );
   const best = rows[0]
     ? Number(rows[0].score)
     : Number(
-        (await pool.query('select score from game_scores where user_id = $1 and game_id = $2', [session.user.id, gameId]))
+        (await pool.query('select score from game_scores where user_id = $1 and game_id = $2', [uid, gameId]))
           .rows[0].score,
       );
-  if (rows[0]) checkAchievementsLater(session.user.id);
+  if (rows[0]) checkAchievementsLater(uid);
   // Monthly season board. `sync: true` = re-sending an old best (e.g. on game load), not a new run.
-  if (body.sync !== true) await recordSeasonScore(session.user.id, gameId, score);
+  if (body.sync !== true) await recordSeasonScore(uid, gameId, score);
   return c.json({ best, improved: !!rows[0], season: seasonOf() });
 });
-
-const viewerId = async (c) => (await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user.id;
 
 const publicEntry = (r, i, uid) => ({
   rank: i + 1,

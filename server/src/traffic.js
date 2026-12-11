@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { pool } from './db.js';
 import { visitorOf } from './community.js';
-import { requireAdmin } from './util.js';
+import { counterLimited, requireAdmin } from './util.js';
 
 const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|curl|wget|python|node-fetch|axios|go-http|java\//i;
 /** Same visitor + same source + same campaign within this window is one visit. */
@@ -86,6 +86,7 @@ export const track = new Hono();
 track.post('/', bodyLimit({ maxSize: 4096, onError: (c) => c.body(null, 413) }), async (c) => {
   const ua = c.req.header('user-agent') || '';
   if (!ua || BOT_RE.test(ua)) return c.body(null, 204);
+  if (counterLimited(c, 'track')) return c.body(null, 429);
   let body;
   try {
     body = JSON.parse(await c.req.text());

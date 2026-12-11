@@ -75,7 +75,7 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
   deploy workflow (`scripts/announce-devlogs.mjs`) announces devlogs added in each push.
 
 Comment `target` is any slug such as `blog/my-post` or `game:juice-fruit:devlog-3` (`[A-Za-z0-9_:./-]`, max 200).
-Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git).
+Replies are one level deep. Admins are the accounts whose emails are in `COMMENT_ADMIN_EMAILS` (comma-separated, set in `/etc/goriant-api.env` on star; not in git) **and verified** (GitHub/Google sign-in marks it verified; email/password sign-up does not), or whose user ids are in `ADMIN_USER_IDS`.
 
 Frontend helper: `public/js/goriant-cloud.js` (`window.GoriantCloud`).
 

@@ -4,7 +4,18 @@ import { Hono } from 'hono';
 import { pool } from './db.js';
 import { notify } from './notify.js';
 import { isSupporter } from './monetization.js';
-import { readJson, requireUser, SCORE_GAME_SLUGS, sessionOf, SLUG_RE, USER_ID_RE, viewerId } from './util.js';
+import { isKnownGame } from './known-slugs.js';
+import {
+  clientIp,
+  counterLimited,
+  readJson,
+  requireUser,
+  SCORE_GAME_SLUGS,
+  sessionOf,
+  SLUG_RE,
+  USER_ID_RE,
+  viewerId,
+} from './util.js';
 
 const SECRET = process.env.BETTER_AUTH_SECRET || '';
 const HOT_LIKE_WEIGHT = 3;
@@ -97,9 +108,8 @@ export const gamesApi = new Hono();
 
 export const visitorOf = (c, userId) => {
   if (userId) return `u:${userId}`;
-  const h = c.req.raw.headers;
-  const ip = h.get('cf-connecting-ip') || h.get('x-real-ip') || (h.get('x-forwarded-for') || '').split(',')[0].trim();
-  return 'a:' + createHash('sha256').update(`${SECRET}|${ip}|${h.get('user-agent') || ''}`).digest('base64url').slice(0, 22);
+  const ua = c.req.header('user-agent') || '';
+  return 'a:' + createHash('sha256').update(`${SECRET}|${clientIp(c)}|${ua}`).digest('base64url').slice(0, 22);
 };
 
 const statsFor = async (slugs, uid) => {
@@ -126,7 +136,8 @@ gamesApi.get('/stats', async (c) => {
 // Counts one play per visitor per game per day. Anonymous visitors are counted by a salted hash.
 gamesApi.post('/:slug/play', async (c) => {
   const slug = c.req.param('slug');
-  if (!SLUG_RE.test(slug)) return c.json({ error: 'invalid game' }, 400);
+  if (!SLUG_RE.test(slug) || !isKnownGame(slug)) return c.json({ error: 'invalid game' }, 400);
+  if (counterLimited(c, 'play')) return c.json({ error: 'too many requests' }, 429);
   const uid = await viewerId(c);
   const { rowCount } = await pool.query(
     `insert into game_plays (game_id, visitor, user_id) values ($1, $2, $3) on conflict do nothing`,

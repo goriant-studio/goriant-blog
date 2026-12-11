@@ -1,7 +1,8 @@
 // Smoke test for Phase 3: monthly leaderboard seasons, Ko-fi webhook + payments, monthly digest.
-// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com:
-//   API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com KOFI_VERIFICATION_TOKEN=... node test/phase3.mjs (same token as the API)
+// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com, and its DATABASE_URL:
+//   DATABASE_URL=... API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com KOFI_VERIFICATION_TOKEN=... node test/phase3.mjs (same token as the API)
 import assert from 'node:assert/strict';
+import { markEmailVerified } from './verify-email.mjs';
 
 const B = (process.env.API_URL || 'http://127.0.0.1:8795').replace(/\/$/, '');
 const ORIGIN = 'http://localhost:4321';
@@ -89,6 +90,10 @@ const payment = {
 assert.equal((await kofi(payment, 'wrong-token')).status, 401, 'bad token');
 assert.equal((await kofi({ ...payment, amount: 'abc' })).status, 400, 'bad amount');
 assert.equal(ok(await user('GET', '/api/supporters/me'), 'me before').supporter, false);
+// Only a verified address is matched: anyone could sign up with a payer's email.
+const unverified = await kofi({ ...payment, kofi_transaction_id: `${tx}-u`, is_subscription_payment: false, type: 'Donation' });
+assert.equal(unverified.json.matched, false, 'unverified email is not matched');
+await markEmailVerified(email);
 const paid = await kofi(payment);
 assert.equal(paid.status, 200);
 assert.equal(paid.json.matched, true, 'email matched case-insensitively');
@@ -101,6 +106,7 @@ assert.equal(stranger.json.matched, false);
 await sleep(SIGNUP_GAP_MS);
 const signUp = await admin('POST', '/api/auth/sign-up/email', { email: ADMIN_EMAIL, password: PASSWORD, name: 'CI Admin' });
 if (signUp.status !== 200) ok(await admin('POST', '/api/auth/sign-in/email', { email: ADMIN_EMAIL, password: PASSWORD }), 'sign in admin');
+await markEmailVerified(ADMIN_EMAIL);
 
 const { payments } = ok(await admin('GET', '/api/admin/money/payments'), 'payments');
 const p1 = payments.find((p) => p.id === tx);

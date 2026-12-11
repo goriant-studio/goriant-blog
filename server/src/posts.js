@@ -3,7 +3,8 @@
 import { Hono } from 'hono';
 import { pool } from './db.js';
 import { visitorOf } from './community.js';
-import { viewerId } from './util.js';
+import { isKnownPost } from './known-slugs.js';
+import { counterLimited, viewerId } from './util.js';
 
 export const POST_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,199}$/;
 export const REACTIONS = ['fire', 'game', 'idea', 'heart'];
@@ -31,7 +32,7 @@ const statsFor = async (slugs, visitor) => {
 
 const slugParam = (c) => {
   const slug = c.req.param('slug');
-  return POST_SLUG_RE.test(slug) ? slug : null;
+  return POST_SLUG_RE.test(slug) && isKnownPost(slug) ? slug : null;
 };
 
 // ?ids=a,b,c (max 50) → { stats: { slug: { views, reactions: { fire, game, idea, heart }, mine: [kind] } } }
@@ -59,6 +60,7 @@ postsApi.get('/popular', async (c) => {
 postsApi.post('/:slug/view', async (c) => {
   const slug = slugParam(c);
   if (!slug) return c.json({ error: 'invalid slug' }, 400);
+  if (counterLimited(c, 'view')) return c.json({ error: 'too many requests' }, 429);
   const { rowCount } = await pool.query(
     'insert into post_views (slug, visitor) values ($1, $2) on conflict do nothing',
     [slug, visitorOf(c, await viewerId(c))],
@@ -72,6 +74,7 @@ const react = (on) => async (c) => {
   const kind = c.req.param('kind');
   if (!slug) return c.json({ error: 'invalid slug' }, 400);
   if (!REACTIONS.includes(kind)) return c.json({ error: `kind must be one of ${REACTIONS.join(', ')}` }, 400);
+  if (counterLimited(c, 'react')) return c.json({ error: 'too many requests' }, 429);
   const uid = await viewerId(c);
   const visitor = visitorOf(c, uid);
   if (on) {
