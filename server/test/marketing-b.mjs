@@ -167,7 +167,11 @@ const slug2 = `${slug}-2`;
 ok(await p('PUT', `/api/follows/game:${dgame}`, { email: false }), 'follow');
 await pool.query('insert into devlog_announcements (slug, game, posts) values ($1, $2, $3)', [slug2, dgame, JSON.stringify(posts)]);
 r = await run(['devlog_played']);
-assert.equal((await sentTo(me.id, 'devlog_played')).length, 0, 'followers are skipped');
+const { rowCount: second } = await pool.query(
+  `select 1 from outreach_log where user_id = $1 and campaign = 'devlog_played' and dedupe_key = $2`,
+  [me.id, slug2],
+);
+assert.equal(second, 0, 'followers are skipped');
 
 // ---- supporter_expiring: badge ends within 5 days, no monthly Ko-fi renewal
 await reset(me.id);
