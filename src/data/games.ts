@@ -265,6 +265,7 @@ export const games: Game[] = [
       },
     },
     // Flip `live` to true once NeonShop is on Ronin mainnet with SHOP_ENABLED=1 (neon-survivor shop-task.md S6.4).
+    // At the same time set NEON_SHOP_LIVE=1 in /etc/goriant-api.env: it tells Neon players with a wallet, once.
     shop: {
       live: false,
       terms: "legal/neon-shop-terms",

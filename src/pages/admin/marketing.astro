@@ -46,6 +46,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <ul class="mt-3 space-y-1 text-xs text-neutral-500">
           <li><b>overtaken</b>: bị vượt khỏi vị trí top 10 BXH tháng (chờ 15 phút, tối đa 1 lần/game/ngày). Trong app + push; email nếu đã vắng từ 2 ngày và push không tới.</li>
           <li><b>season_ending</b>: 3 ngày cuối tháng, top 5 của game có ≥ 3 người chơi. Một lần mỗi game mỗi mùa. Trong app + push, email nếu không có push.</li>
+          <li><b>neon_shop_launch</b>: một lần khi bật <code>NEON_SHOP_LIVE=1</code> trên API, cho người chơi Neon Survivor ≥ 3 ngày và có ví Ronin. Trong app + push, email nếu không có push.</li>
           <li><b>devlog_played</b>: devlog mới (3 ngày) của game người đó đã chơi nhưng chưa theo dõi. Trong app + push, không email.</li>
           <li><b>supporter_expiring</b>: huy hiệu Supporter hết hạn trong 5 ngày và không có gói Ko-fi hàng tháng tự gia hạn. Trong app + email (push nếu không có email).</li>
           <li><b>winback</b>: đã chơi ít nhất 5 ngày, rồi vắng 14–21 ngày. Một email mỗi lần vắng: các devlog mới từ lúc vắng (ưu tiên game hay chơi nhất).</li>
@@ -66,6 +67,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           <ul class="mt-3 space-y-1 text-xs text-neutral-500">
             <li><b>signup_save</b>: khách chưa đăng nhập, chơi game ngày thứ 2 trở lên → "Đăng nhập để lưu điểm".</li>
             <li><b>follow_game</b>: đã đọc từ 2 devlog của một game (60 ngày), chưa theo dõi game đó → "Theo dõi game".</li>
+            <li><b>support_ask</b>: đã đăng nhập, từ 5 thành tựu hoặc 10 ngày chơi, chưa là supporter → "Ủng hộ Goriant" trên trang chơi. Chỉ hiện khi trang Ủng hộ có cách ủng hộ; "Để sau" ẩn 60 ngày trên mọi thiết bị.</li>
           </ul>
         </section>
         <section>
@@ -142,6 +144,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     if (r.campaign === "overtaken") return `${d.by?.name ?? "?"} vượt ở ${d.game_id} · hạng ${d.rank} · kém ${d.gap}`;
     if (r.campaign === "winback" || r.campaign === "winback_final") return `vắng từ ${d.last_seen ? new Date(d.last_seen).toLocaleDateString("vi-VN") : "?"} · ${d.favorite_game ?? "–"}`;
     if (r.campaign === "season_ending") return `${d.game_id} · hạng ${d.rank} · còn ${d.days_left} ngày`;
+    if (r.campaign === "neon_shop_launch") return "Neon shop mở bán";
     if (r.campaign === "devlog_played") return `${d.slug} (${d.game})`;
     if (r.campaign === "supporter_expiring") return `hết hạn ${d.until ? new Date(d.until).toLocaleDateString("vi-VN") : "?"}`;
     return JSON.stringify(d);

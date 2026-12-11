@@ -445,6 +445,57 @@ const supporterExpiring = {
   },
 };
 
+// #11 Neon shop launch: once, when NEON_SHOP_LIVE=1, to players who played Neon Survivor on 3+ days and have a
+// Ronin wallet (the shop sells in RON). In-app + push; email when no push reached them.
+const NEON_SLUG = 'neon-survivor';
+const neonShopLaunch = {
+  id: 'neon_shop_launch',
+  priority: 2.5,
+  async find(opts) {
+    if (!(opts.neonShopLive ?? env.NEON_SHOP_LIVE === '1')) return [];
+    const { rows } = await pool.query(
+      `select p.user_id, t.lang
+       from (select user_id from game_plays where game_id = $1 and user_id is not null
+             group by user_id having count(*) >= 3) p
+       left join user_traits t on t.user_id = p.user_id
+       where exists (select 1 from "walletAddress" w where w."userId" = p.user_id)`,
+      [NEON_SLUG],
+    );
+    return rows.map((r) => ({ userId: r.user_id, key: 'launch', data: { game: NEON_SLUG, lang: r.lang || 'vi' } }));
+  },
+  async send(c, ch) {
+    const { lang } = c.data;
+    const used = ['inapp'];
+    await notify(c.userId, 'shop_launch', { game: NEON_SLUG });
+    const path = (l) => `/${l}/games/${NEON_SLUG}/`;
+    const title = (l) => (l === 'vi' ? 'Neon Survivor shop đã mở 🛒' : 'The Neon Survivor shop is open 🛒');
+    const line = (l) =>
+      l === 'vi'
+        ? 'Skin drone, vệt đuôi, hiệu ứng diệt quái… chỉ để trang trí, không tăng chỉ số. Mua bằng RON qua ví Ronin của bạn.'
+        : 'Drone skins, trails, kill effects… cosmetic only, never stats. Paid in RON with your Ronin wallet.';
+    const pushed = await pushTo(ch, c.userId, (l) => ({
+      title: title(l),
+      body: line(l),
+      url: utm(path(l), 'neon_shop_launch', 'push'),
+      tag: 'neon-shop',
+    }));
+    if (pushed) used.push('push');
+    if (ch.email && !pushed) {
+      const { rows: [u] } = await pool.query('select email from "user" where id = $1', [c.userId]);
+      const url = utm(SITE_URL + path(lang), 'neon_shop_launch');
+      const sent = await ch.mailer([
+        message(u.email, c.userId, {
+          subject: title(lang),
+          html: (unsub) => layout({ lang, kicker: '🎮 Neon Survivor', title: title(lang), body: `<p style="color:#cbd5e1">${esc(line(lang))}</p>`, cta: lang === 'vi' ? 'Xem shop →' : 'See the shop →', url, unsub }),
+          text: `${title(lang)}\n\n${line(lang)}\n\n${url}`,
+        }),
+      ]);
+      if (sent) used.push('email');
+    }
+    return used;
+  },
+};
+
 // #7 / #8 Win-back: played on 5+ days, then away. One email per absence at 14–21 days ("what's new"), and a
 // last one at 30–37 days that says we stop reminding until they come back.
 const makeWinback = ({ id, from, to, priority, final }) => ({
@@ -513,13 +564,13 @@ const makeWinback = ({ id, from, to, priority, final }) => ({
 const winback = makeWinback({ id: 'winback', from: 14, to: 21, priority: 5 });
 const winbackFinal = makeWinback({ id: 'winback_final', from: 30, to: 37, priority: 6, final: true });
 
-export const CAMPAIGNS = [overtaken, seasonEnding, devlogPlayed, supporterExpiring, winback, winbackFinal].sort(
+export const CAMPAIGNS = [overtaken, seasonEnding, neonShopLaunch, devlogPlayed, supporterExpiring, winback, winbackFinal].sort(
   (a, b) => a.priority - b.priority,
 );
 
 /**
  * One pass over every campaign. opts: { mailer, pusher, now, ignoreQuietHours, overtakenDelayMin, winbackMinDays,
- * seasonEndingDays, only } (the extras are for tests). Returns { [campaign]: { sent, holdout, deferred, failed } }.
+ * seasonEndingDays, neonShopLive, only } (the extras are for tests). Returns { [campaign]: { sent, holdout, deferred, failed } }.
  */
 export async function runCampaigns(opts = {}) {
   opts = { mailer: emailEnabled() ? sendEmails : null, pusher: pushEnabled() ? sendPush : null, now: new Date(), ...opts };
@@ -621,9 +672,15 @@ export function startMarketingWorker() {
 // GET /api/nudges?page=play&game=<slug>                  → signup_save: a guest's 2nd day of playing
 // GET /api/nudges?page=post&game=<slug>&posts=a,b,c      → follow_game: 2+ devlogs of this game read (60 days),
 //                                                          not following it yet
-// → { nudge: null | { id, game, signed_in }, holdout: boolean }. The page decides how to show it and remembers
+// GET /api/nudges?page=play&game=<slug>&support=1        → support_ask: a signed-in regular (5+ achievements or
+//                                                          10+ play days), not a supporter, not dismissed in 60 days.
+//                                                          support=1 = the site has a way to give (supportConfigured).
+// → { nudge: null | { id, game, signed_in, ...data }, holdout: boolean }. The page decides how to show it and remembers
 // dismissals; it reports nudge.shown / click / dismiss / holdout to POST /api/nudges/event.
-export const NUDGES = ['signup_save', 'follow_game'];
+export const NUDGES = ['signup_save', 'follow_game', 'support_ask'];
+const SUPPORT_MIN_ACHIEVEMENTS = 5;
+const SUPPORT_MIN_PLAY_DAYS = 10;
+const SUPPORT_DISMISS_DAYS = 60;
 export const nudges = new Hono();
 
 nudges.get('/', async (c) => {
@@ -636,7 +693,22 @@ nudges.get('/', async (c) => {
   c.header('Cache-Control', 'private, no-store');
 
   let id = null;
-  if (page === 'play' && !uid) {
+  let extra = {};
+  if (page === 'play' && uid && c.req.query('support') === '1') {
+    // #9 Soft support ask: only for players who clearly enjoy the games, never pushy (dismiss = 60 days, any device).
+    const { rows: [r] } = await pool.query(
+      `select (select count(*) from user_achievements where user_id = $1)::int as achievements,
+              (select count(*) from game_plays where user_id = $1)::int as play_days,
+              exists (select 1 from supporters s where s.user_id = $1 and (s.until is null or s.until > now())) as supporter,
+              exists (select 1 from events where user_id = $1 and name = 'nudge.dismiss' and props->>'id' = 'support_ask'
+                        and created_at > now() - make_interval(days => $2::int)) as dismissed`,
+      [uid, SUPPORT_DISMISS_DAYS],
+    );
+    if (!r.supporter && !r.dismissed && (r.achievements >= SUPPORT_MIN_ACHIEVEMENTS || r.play_days >= SUPPORT_MIN_PLAY_DAYS)) {
+      id = 'support_ask';
+      extra = { play_days: r.play_days, achievements: r.achievements };
+    }
+  } else if (page === 'play' && !uid) {
     const { rows: [r] } = await pool.query(
       'select count(distinct day)::int as days from game_plays where visitor = $1 and day > current_date - 60',
       [visitor],
@@ -658,7 +730,7 @@ nudges.get('/', async (c) => {
   }
   if (!id) return c.json({ nudge: null, holdout: false });
   if (inHoldout(`nudge:${id}`, visitor)) return c.json({ nudge: null, holdout: true, id });
-  return c.json({ nudge: { id, game, signed_in: !!uid }, holdout: false });
+  return c.json({ nudge: { id, game, signed_in: !!uid, ...extra }, holdout: false });
 });
 
 // POST /api/nudges/event  { id, action: shown|click|dismiss|holdout, game }  (may be text/plain for sendBeacon)
