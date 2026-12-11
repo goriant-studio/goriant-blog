@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog07.png"
 seoTitle: "Maze Escape #7: Fog of War in Godot, Two Mistakes"
+series: "Maze Escape Devlog"
+seriesOrder: 7
 ---
 
 Level 4 was supposed to be a “nice polish feature”: **Fog of War**.

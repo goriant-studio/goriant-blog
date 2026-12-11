@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog02.jpg"
 seoTitle: "Maze Escape Devlog #2: Level 2, Enemies & First Tiles"
+series: "Maze Escape Devlog"
+seriesOrder: 2
 ---
 
 ## **🧱 Devlog – Level 2 Takes Shape, Enemy Standardized & First Tiles Born 🎉**

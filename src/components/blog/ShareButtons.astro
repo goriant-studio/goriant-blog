@@ -1,0 +1,61 @@
+---
+// B3.2 Share a post: native share sheet (phones), Facebook, X, Reddit, copy link.
+// Shared links carry utm_source=share&utm_medium=<network>; each click sends a GA4 `share` event.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+  url: string;
+  title: string;
+}
+
+const { lang, url, title } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const tagged = (medium: string) => `${url}?utm_source=share&utm_medium=${medium}&utm_campaign=post`;
+const e = encodeURIComponent;
+const links = [
+  { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${e(tagged("facebook"))}` },
+  { id: "x", label: "X", href: `https://x.com/intent/post?url=${e(tagged("x"))}&text=${e(title)}` },
+  { id: "reddit", label: "Reddit", href: `https://www.reddit.com/submit?url=${e(tagged("reddit"))}&title=${e(title)}` },
+];
+const btn =
+  "inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 transition hover:bg-white/10 hover:text-white";
+---
+
+<div class="not-prose share-buttons mt-10 flex flex-wrap items-center gap-2" data-share data-title={title} data-url={tagged("native")} data-copy-url={tagged("copy")}>
+  <span class="mr-1 text-sm text-white/60">{t.share}</span>
+  <button type="button" class={`${btn} hidden`} data-share-native data-network="native">📤 {t.shareNative}</button>
+  {links.map((l) => (
+    <a class={btn} href={l.href} target="_blank" rel="noopener noreferrer" data-network={l.id}>{l.label}</a>
+  ))}
+  <button type="button" class={btn} data-share-copy data-network="copy" data-done={t.copied}>🔗 {t.copyLink}</button>
+</div>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>("[data-share]")) {
+    const track = (network: string) => (window as any).gtag?.("event", "share", { method: network, content_type: "post", item_id: location.pathname });
+    const native = box.querySelector<HTMLButtonElement>("[data-share-native]")!;
+    if (navigator.share) native.classList.remove("hidden");
+    native.addEventListener("click", () => {
+      track("native");
+      navigator.share({ title: box.dataset.title, url: box.dataset.url }).catch(() => {});
+    });
+    for (const a of box.querySelectorAll<HTMLAnchorElement>("a[data-network]")) {
+      a.addEventListener("click", () => track(a.dataset.network!));
+    }
+    const copy = box.querySelector<HTMLButtonElement>("[data-share-copy]")!;
+    copy.addEventListener("click", async () => {
+      track("copy");
+      try {
+        await navigator.clipboard.writeText(box.dataset.copyUrl!);
+        const old = copy.textContent;
+        copy.textContent = `✓ ${copy.dataset.done}`;
+        setTimeout(() => (copy.textContent = old), 2000);
+      } catch {
+        prompt("", box.dataset.copyUrl);
+      }
+    });
+  }
+</script>

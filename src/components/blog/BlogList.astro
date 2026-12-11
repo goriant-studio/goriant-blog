@@ -2,10 +2,11 @@
 // Devlog list with a tag cloud. Used by the blog index and tag pages.
 import PostCard from "./PostCard.astro";
 import FollowButton from "../community/FollowButton.astro";
+import SubscribeForm from "./SubscribeForm.astro";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
-import type { Lang } from "../../data/games";
-import { tagCounts, tagUrl, type Post } from "../../lib/blog";
+import { pageGames, type Lang } from "../../data/games";
+import { blogPageUrl, tagCounts, tagUrl, type Post } from "../../lib/blog";
 
 interface Props {
   lang: Lang;
@@ -17,11 +18,24 @@ interface Props {
   activeTag?: string;
   backHref?: string;
   backLabel?: string;
+  /** B2.5 Current page and page count of the blog index (no pager when absent or 1 page). */
+  page?: { current: number; total: number };
 }
 
-const { lang, posts, allPosts, heading, intro, activeTag, backHref, backLabel } = Astro.props;
+const { lang, posts, allPosts, heading, intro, activeTag, backHref, backLabel, page } = Astro.props;
 const t = (lang === "en" ? en : vi).blog;
 const tags = tagCounts(allPosts);
+
+// B2.4 "By game" chips → each game's devlog page (only games with posts in this language).
+const games = pageGames(lang)
+  .filter((g) => g.devlog)
+  .map((g) => ({
+    href: `/${lang}/games/${g.slug}/devlog/`,
+    name: g.devlog!.title?.[lang] ?? g.name[lang],
+    count: allPosts.filter((p) => p.data.game === g.devlog!.key).length,
+  }))
+  .filter((g) => g.count > 0)
+  .sort((a, b) => b.count - a.count);
 ---
 
 <main class="mx-auto max-w-6xl px-6 pt-40 pb-24">
@@ -32,11 +46,44 @@ const tags = tagCounts(allPosts);
     <h1 class="text-3xl sm:text-4xl font-extrabold text-primary-pink">{heading}</h1>
     {intro && <p class="mt-3 text-white/70 max-w-2xl">{intro}</p>}
     {!activeTag && (
-      <div class="mt-5">
+      <div class="mt-5 flex flex-wrap items-start gap-3">
         <FollowButton lang={lang} topic="all" label={(lang === "en" ? en : vi).community.followAll} showHint />
+        <a
+          href={`/${lang}/blog/archive/`}
+          class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white"
+        >
+          {t.archive}
+        </a>
+        <a
+          href={`/${lang}/now/`}
+          class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white"
+        >
+          🚧 {t.nowTitle}
+        </a>
       </div>
     )}
   </header>
+
+  {!activeTag && (
+    <a href="#" hidden data-continue data-lang={lang} class="mb-6 flex items-center gap-2 rounded-xl border border-pink-300/30 bg-pink-500/10 px-4 py-3 text-sm text-white/85 hover:bg-pink-500/20">
+      <span>{t.continueReading}</span> <strong class="text-white" data-continue-title></strong>
+      <span class="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-white/10"><span class="block h-full bg-pink-400" data-continue-bar></span></span>
+    </a>
+  )}
+
+  {!activeTag && games.length > 0 && (
+    <nav aria-label={t.byGame} class="mb-4 flex flex-wrap items-center gap-2">
+      <span class="mr-1 text-xs uppercase tracking-wide text-white/40">🎮 {t.byGame}</span>
+      {games.map((g) => (
+        <a
+          href={g.href}
+          class="text-xs rounded-full border border-purple-300/25 bg-purple-500/10 px-3 py-1 text-white/80 transition hover:bg-purple-500/25 hover:text-white"
+        >
+          {g.name} <span class="text-white/40">{g.count}</span>
+        </a>
+      ))}
+    </nav>
+  )}
 
   {tags.length > 0 && (
     <nav aria-label={t.tagsTitle} class="mb-10 flex flex-wrap gap-2">
@@ -61,4 +108,49 @@ const tags = tagCounts(allPosts);
   </div>
 
   {posts.length === 0 && <p class="text-white/60">{t.empty}</p>}
+
+  {!activeTag && (
+    <div class="mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
+      <SubscribeForm lang={lang} place="blog-list" />
+    </div>
+  )}
+
+  {page && page.total > 1 && (
+    <nav class="mt-12 flex flex-wrap items-center justify-center gap-2" aria-label={t.page(page.current)}>
+      {page.current > 1 && (
+        <a href={blogPageUrl(lang, page.current - 1)} rel="prev" class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white">{t.newer}</a>
+      )}
+      {Array.from({ length: page.total }, (_, i) => i + 1).map((n) => (
+        n === page.current ? (
+          <span aria-current="page" class="min-w-9 rounded-full bg-pink-400/20 border border-pink-300/50 px-3 py-2 text-center text-sm text-white">{n}</span>
+        ) : (
+          <a href={blogPageUrl(lang, n)} class="min-w-9 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-center text-sm text-white/70 hover:bg-white/10 hover:text-white">{n}</a>
+        )
+      ))}
+      {page.current < page.total && (
+        <a href={blogPageUrl(lang, page.current + 1)} rel="next" class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white">{t.older}</a>
+      )}
+    </nav>
+  )}
 </main>
+
+<script>
+  // B4.4 "Continue reading": the most recently opened post of this language that is 5–90% read (last 30 days).
+  const link = document.querySelector<HTMLAnchorElement>("[data-continue]");
+  if (link) {
+    let all: Record<string, { url: string; title: string; pos: number; done?: boolean; t: number }> = {};
+    try {
+      all = JSON.parse(localStorage.getItem("goriant:reading") || "{}");
+    } catch {}
+    const lang = link.dataset.lang;
+    const best = Object.entries(all)
+      .filter(([k, r]) => k.startsWith(`${lang}/`) && !r.done && r.pos > 0.05 && r.pos < 0.9 && Date.now() - r.t < 30 * 864e5)
+      .sort((a, b) => b[1].t - a[1].t)[0]?.[1];
+    if (best?.url?.startsWith("/")) {
+      link.href = `${best.url}#resume`;
+      link.querySelector("[data-continue-title]")!.textContent = best.title;
+      link.querySelector<HTMLElement>("[data-continue-bar]")!.style.width = `${Math.round(best.pos * 100)}%`;
+      link.hidden = false;
+    }
+  }
+</script>

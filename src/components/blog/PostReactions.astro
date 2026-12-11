@@ -1,0 +1,84 @@
+---
+// B4.1 + B4.2 Under a post: view count and reactions (🔥 🎮 💡 ❤️). Guests can react (counted per visitor on the
+// server). Counts one view per page load; the server keeps one per visitor per day. Talks to api.goriant.com.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+
+const { lang, slug } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const KINDS = [
+  ["fire", "🔥"],
+  ["game", "🎮"],
+  ["idea", "💡"],
+  ["heart", "❤️"],
+] as const;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<section class="not-prose post-reactions mt-10 flex flex-wrap items-center gap-3" data-post-reactions data-slug={slug} data-lang={lang}>
+  <span class="text-sm text-white/70">{t.reactTitle}</span>
+  <div class="flex flex-wrap gap-2">
+    {KINDS.map(([kind, emoji]) => (
+      <button
+        type="button"
+        data-kind={kind}
+        aria-pressed="false"
+        title={t.reactions[kind]}
+        aria-label={t.reactions[kind]}
+        class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-white/80 transition hover:bg-white/10 aria-pressed:border-pink-300/60 aria-pressed:bg-pink-500/15 disabled:opacity-50"
+      >
+        <span aria-hidden="true">{emoji}</span><span data-count class="tabular-nums">0</span>
+      </button>
+    ))}
+  </div>
+  <span class="ml-auto text-xs text-white/50 hidden" data-views-wrap>👁 <span data-views>0</span> {t.views}</span>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-post-reactions]")) {
+    const cloud = (window as any).GoriantCloud;
+    if (!cloud) continue;
+    const slug = root.dataset.slug!;
+    const fmt = new Intl.NumberFormat(root.dataset.lang === "vi" ? "vi-VN" : "en-US", { notation: "compact" });
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-kind]")];
+
+    const render = (s: { views: number; reactions: Record<string, number>; mine: string[] }) => {
+      for (const b of buttons) {
+        const k = b.dataset.kind!;
+        b.querySelector("[data-count]")!.textContent = fmt.format(s.reactions[k] ?? 0);
+        b.setAttribute("aria-pressed", String(s.mine.includes(k)));
+      }
+      root.querySelector("[data-views]")!.textContent = fmt.format(s.views);
+      root.querySelector("[data-views-wrap]")!.classList.remove("hidden");
+    };
+
+    for (const b of buttons) {
+      b.addEventListener("click", async () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.disabled = true;
+        try {
+          render(await cloud.react(slug, b.dataset.kind, on));
+          if (on) (window as any).gtag?.("event", "post_reaction", { reaction: b.dataset.kind, item_id: slug });
+        } catch {
+          /* keep the old state */
+        } finally {
+          b.disabled = false;
+        }
+      });
+    }
+
+    cloud
+      .postView(slug)
+      .catch(() => {})
+      .then(() => cloud.postStats([slug]))
+      .then((s: any) => s?.[slug] && render(s[slug]))
+      .catch(() => {});
+  }
+</script>

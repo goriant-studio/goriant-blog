@@ -1,0 +1,39 @@
+---
+// B2.2 "Part n of N in the series …" box with every part; the current one is not a link.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+import { postUrl, type Post } from "../../lib/blog";
+
+interface Props {
+  lang: Lang;
+  /** Every part, in order (seriesPosts in lib/blog.ts). */
+  parts: Post[];
+  currentId: string;
+}
+
+const { lang, parts, currentId } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const index = parts.findIndex((p) => p.id === currentId);
+const name = parts[index]?.data.series;
+---
+
+{parts.length > 1 && index >= 0 && (
+  <details class="not-prose series-box mt-8 rounded-xl border border-purple-400/30 bg-purple-500/10 px-4 py-3" open={parts.length <= 6}>
+    <summary class="cursor-pointer text-sm text-white/80">
+      📚 {t.seriesPart(index + 1, parts.length)} <strong class="text-white">{name}</strong>
+    </summary>
+    <ol class="mt-3 space-y-1 text-sm">
+      {parts.map((p, i) => (
+        <li class="flex gap-2">
+          <span class="w-6 shrink-0 text-right text-white/40">{i + 1}.</span>
+          {p.id === currentId ? (
+            <span class="font-semibold text-primary-pink" aria-current="page">{p.data.title}</span>
+          ) : (
+            <a href={postUrl(lang, p)} class="text-white/75 hover:text-white">{p.data.title}</a>
+          )}
+        </li>
+      ))}
+    </ol>
+  </details>
+)}

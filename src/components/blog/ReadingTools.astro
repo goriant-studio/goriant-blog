@@ -1,0 +1,175 @@
+---
+// Reading helpers for a post page (DevlogLayout):
+// B1.6 thin reading-progress bar (pure CSS scroll timeline; hidden where unsupported),
+// B1.7 click an image in the post → full-size view in a <dialog>,
+// B1.2 highlight the TOC link of the section being read,
+// B4.4 remember how far the post was read (localStorage "goriant:reading"): lists show "Read" and "Continue reading",
+//      and /<post>/#resume scrolls back to that point.
+import { readingKey } from "../../lib/reading";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+  /** Post slug + title, for the reading-position store. */
+  slug?: string;
+  title?: string;
+}
+
+const { lang, slug, title } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+---
+
+<div class="read-progress" aria-hidden="true"></div>
+
+{slug && <div hidden data-reading-key={readingKey(lang, slug)} data-reading-title={title} />}
+
+<dialog class="img-zoom" aria-label={t.zoomClose}>
+  <form method="dialog"><button class="img-zoom-close" aria-label={t.zoomClose}>✕</button></form>
+  <img alt="" />
+</dialog>
+
+<script>
+  // Images in the post body (not inside a link, not tiny icons/emoji) open in the zoom dialog.
+  const dialog = document.querySelector<HTMLDialogElement>("dialog.img-zoom");
+  const big = dialog?.querySelector("img");
+  const body = document.querySelector("[data-post-body]");
+  if (dialog && big && body) {
+    for (const img of body.querySelectorAll<HTMLImageElement>("img")) {
+      if (img.closest("a") || (img.naturalWidth && img.naturalWidth < 200)) continue;
+      img.classList.add("zoomable");
+      img.addEventListener("click", () => {
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt;
+        dialog.showModal();
+      });
+    }
+    // Click on the backdrop or the image closes it.
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog || e.target === big) dialog.close();
+    });
+  }
+
+  // Reading position (B4.4). Stored as a fraction of the post body that has scrolled past the bottom of the screen.
+  const keyEl = document.querySelector<HTMLElement>("[data-reading-key]");
+  if (keyEl && body) {
+    const KEY = "goriant:reading";
+    const id = keyEl.dataset.readingKey!;
+    const load = () => {
+      try {
+        return JSON.parse(localStorage.getItem(KEY) || "{}");
+      } catch {
+        return {};
+      }
+    };
+    const progress = () => {
+      const r = body.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (innerHeight - r.top) / Math.max(1, r.height)));
+    };
+    let last = 0;
+    const save = () => {
+      const all = load();
+      const prev = all[id] || {};
+      const pos = progress();
+      all[id] = { url: location.pathname, title: keyEl.dataset.readingTitle, pos, done: prev.done || pos >= 0.9, t: Date.now() };
+      // Keep the 100 most recent.
+      const keep = Object.entries(all).sort((a: any, b: any) => b[1].t - a[1].t).slice(0, 100);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keep)));
+      } catch {}
+    };
+    addEventListener("scroll", () => {
+      const now = Date.now();
+      if (now - last > 1000) (last = now), save();
+    }, { passive: true });
+    addEventListener("pagehide", save);
+    if (location.hash === "#resume") {
+      const pos = load()[id]?.pos;
+      if (pos > 0.05) {
+        const r = body.getBoundingClientRect();
+        scrollTo({ top: scrollY + r.top + r.height * pos - innerHeight, behavior: "instant" as ScrollBehavior });
+      }
+    }
+  }
+
+  // TOC: mark the last heading that has scrolled past the top of the screen.
+  const links = document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
+  if (links.length) {
+    const ids = [...new Set([...links].map((a) => a.dataset.tocLink!))];
+    const heads = ids.map((id) => document.getElementById(id)).filter((h): h is HTMLElement => !!h);
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      let current = heads[0]?.id;
+      for (const h of heads) if (h.getBoundingClientRect().top < 140) current = h.id;
+      for (const a of links) a.setAttribute("aria-current", String(a.dataset.tocLink === current));
+    };
+    addEventListener("scroll", () => {
+      if (!ticking) (ticking = true), requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  }
+</script>
+
+<style is:global>
+  .read-progress {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    .read-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 3px;
+      z-index: 60;
+      background: linear-gradient(90deg, #facc15, #ec4899, #a855f7);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      animation: read-progress-grow linear both;
+      animation-timeline: scroll(root block);
+      pointer-events: none;
+    }
+  }
+  @keyframes read-progress-grow {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  [data-post-body] img.zoomable {
+    cursor: zoom-in;
+  }
+  dialog.img-zoom {
+    max-width: 96vw;
+    max-height: 96vh;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+  dialog.img-zoom::backdrop {
+    background: rgba(2, 6, 23, 0.88);
+  }
+  dialog.img-zoom img {
+    display: block;
+    max-width: 96vw;
+    max-height: 92vh;
+    width: auto;
+    height: auto;
+    border-radius: 12px;
+    cursor: zoom-out;
+  }
+  .img-zoom-close {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.5rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    cursor: pointer;
+  }
+</style>

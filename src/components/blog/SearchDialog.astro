@@ -1,0 +1,147 @@
+---
+// B2.1 Site search (Pagefind). The index is built after `astro build` (npm run build → pagefind --site dist),
+// one per <html lang>, so a page in /vi/ searches Vietnamese pages and /en/ English ones.
+// Opened by the header button, "/" or Ctrl/⌘+K. Pagefind's UI script/CSS load only when the dialog first opens.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+---
+
+<button
+  type="button"
+  data-search-open
+  class="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white"
+  aria-label={t.search}
+  title={`${t.search} (/)`}
+>
+  <span aria-hidden="true">🔍</span>
+  <span class="hidden lg:inline">{t.search}</span>
+  <kbd class="hidden lg:inline rounded border border-white/20 px-1.5 text-[0.7rem] text-white/50">/</kbd>
+</button>
+
+<dialog
+  class="site-search"
+  aria-label={t.search}
+  data-search-dialog
+  data-placeholder={t.searchHint}
+  data-dev-hint={t.searchDev}
+>
+  <div class="site-search-head">
+    <strong class="text-white">🔍 {t.search}</strong>
+    <form method="dialog"><button class="site-search-close" aria-label={t.searchClose}>✕</button></form>
+  </div>
+  <div id="site-search-ui"></div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("[data-search-dialog]");
+  let loaded: Promise<void> | null = null;
+
+  function loadUi(): Promise<void> {
+    if (loaded) return loaded;
+    loaded = new Promise((resolve, reject) => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "/pagefind/pagefind-ui.css";
+      document.head.append(css);
+      const js = document.createElement("script");
+      js.src = "/pagefind/pagefind-ui.js";
+      js.onload = () => resolve();
+      js.onerror = () => reject();
+      document.head.append(js);
+    }).then(() => {
+      // @ts-ignore global from pagefind-ui.js
+      new window.PagefindUI({
+        element: "#site-search-ui",
+        showSubResults: true,
+        showImages: false,
+        resetStyles: false,
+        autofocus: true,
+        translations: { placeholder: dialog!.dataset.placeholder },
+      });
+    });
+    loaded.catch(() => {
+      // No index in `astro dev` (it is built after `astro build`).
+      const box = document.getElementById("site-search-ui")!;
+      box.textContent = dialog!.dataset.devHint ?? "";
+      box.className = "text-sm text-white/60";
+      loaded = null;
+    });
+    return loaded;
+  }
+
+  function open() {
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    loadUi()
+      .then(() => dialog.querySelector<HTMLInputElement>("input")?.focus())
+      .catch(() => {});
+  }
+
+  for (const b of document.querySelectorAll("[data-search-open]")) b.addEventListener("click", open);
+  dialog?.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  addEventListener("keydown", (e) => {
+    const el = e.target as HTMLElement;
+    const typing = el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    if ((e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) || (e.key === "k" && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault();
+      open();
+    }
+  });
+</script>
+
+<style is:global>
+  dialog.site-search {
+    width: min(42rem, 94vw);
+    max-height: 80vh;
+    margin: 10vh auto auto;
+    padding: 1rem 1.25rem 1.25rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0f172a;
+    color: #e5e7eb;
+    overflow-y: auto;
+  }
+  dialog.site-search::backdrop {
+    background: rgba(2, 6, 23, 0.75);
+    backdrop-filter: blur(3px);
+  }
+  .site-search-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .site-search-close {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+  }
+  /* Pagefind UI in the site's dark theme */
+  #site-search-ui {
+    --pagefind-ui-scale: 0.85;
+    --pagefind-ui-primary: #f472b6;
+    --pagefind-ui-text: #e5e7eb;
+    --pagefind-ui-background: #0f172a;
+    --pagefind-ui-border: rgba(255, 255, 255, 0.15);
+    --pagefind-ui-tag: rgba(255, 255, 255, 0.08);
+    --pagefind-ui-border-radius: 10px;
+    --pagefind-ui-font: inherit;
+  }
+  #site-search-ui mark {
+    background: rgba(236, 72, 153, 0.35);
+    color: #fff;
+  }
+</style>

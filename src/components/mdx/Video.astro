@@ -1,0 +1,51 @@
+---
+// B5.2 Short gameplay clip instead of a heavy GIF: muted, looping, plays inline, only while on screen.
+// <Video src="/videos/dash.webm" poster="/images/dash.jpg" caption="Dash v2" />  (src may also be a list: webm first)
+interface Props {
+  src: string | string[];
+  poster?: string;
+  caption?: string;
+  /** Show the player controls instead of autoplaying. */
+  controls?: boolean;
+}
+
+const { poster, caption, controls = false } = Astro.props;
+const sources = Array.isArray(Astro.props.src) ? Astro.props.src : [Astro.props.src];
+const type = (s: string) => (s.endsWith(".webm") ? "video/webm" : s.endsWith(".mp4") ? "video/mp4" : undefined);
+---
+
+<figure class="not-prose my-8">
+  <video
+    class="w-full rounded-xl"
+    poster={poster}
+    muted
+    loop
+    playsinline
+    preload="none"
+    controls={controls}
+    data-autoplay={controls ? undefined : ""}
+  >
+    {sources.map((s) => <source src={s} type={type(s)} />)}
+  </video>
+  {caption && <figcaption class="mt-2 text-center text-sm text-white/50">{caption}</figcaption>}
+</figure>
+
+<script>
+  // Play while at least half visible; respect reduced motion.
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const videos = document.querySelectorAll<HTMLVideoElement>("video[data-autoplay]");
+  if (reduce) videos.forEach((v) => (v.controls = true));
+  else if (videos.length) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const v = e.target as HTMLVideoElement;
+          if (e.isIntersecting) v.play().catch(() => (v.controls = true));
+          else v.pause();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    videos.forEach((v) => io.observe(v));
+  }
+</script>

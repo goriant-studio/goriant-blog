@@ -6,6 +6,8 @@ game: "Snake3D"
 heroImage: "../../assets/images/snake3d-sound.png"
 tags: ["threejs", "snake", "3d", "web-game", "sound", "audio"]
 seoTitle: "Snake 3D Devlog #2: Thêm âm thanh cho game rắn 3D"
+series: "Snake 3D Devlog"
+seriesOrder: 2
 ---
 
 ## **🔊 Nhật ký Phát triển #2 – Snake3D: Sự Im Lặng Đáng Sợ!**

@@ -6,6 +6,8 @@ game: "Snake3D"
 heroImage: "../../assets/images/snake3d-sound.png"
 tags: ["threejs", "snake", "3d", "web-game", "sound", "audio"]
 seoTitle: "Snake 3D Devlog #2: Adding Sound to a Silent Game"
+series: "Snake 3D Devlog"
+seriesOrder: 2
 ---
 
 ## **🔊 Dev Log #2 – Snake3D: The Silence is Deafening!**

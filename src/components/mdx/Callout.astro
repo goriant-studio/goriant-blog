@@ -1,0 +1,29 @@
+---
+// B5.2 <Callout type="tip">…</Callout> — types: note (default), tip, warn, danger. Optional title.
+interface Props {
+  type?: "note" | "tip" | "warn" | "danger";
+  title?: string;
+}
+
+const { type = "note", title } = Astro.props;
+const STYLE = {
+  note: { icon: "ℹ️", cls: "border-sky-400/40 bg-sky-500/10" },
+  tip: { icon: "💡", cls: "border-green-400/40 bg-green-500/10" },
+  warn: { icon: "⚠️", cls: "border-amber-400/40 bg-amber-500/10" },
+  danger: { icon: "🛑", cls: "border-red-400/40 bg-red-500/10" },
+}[type];
+---
+
+<aside class={`callout my-6 rounded-xl border-l-4 px-5 py-3 ${STYLE.cls}`} role="note">
+  {title && <p class="!my-1 font-semibold text-white">{STYLE.icon} {title}</p>}
+  <div class="callout-body">{!title && <span aria-hidden="true">{STYLE.icon} </span>}<slot /></div>
+</aside>
+
+<style>
+  .callout-body :global(p:first-child) {
+    display: inline;
+  }
+  .callout-body :global(p) {
+    margin: 0.4rem 0;
+  }
+</style>

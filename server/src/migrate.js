@@ -240,4 +240,52 @@ await pool.query(`
 `);
 console.log('phase3: ok');
 
+// Blog: post views + reactions (B4.1, B4.2), email-only subscribers with double opt-in (B4.3).
+await pool.query(`
+  create table if not exists post_views (
+    slug       text        not null,
+    visitor    text        not null,
+    day        date        not null default current_date,
+    created_at timestamptz not null default now(),
+    primary key (slug, visitor, day)
+  );
+  create index if not exists post_views_day_idx on post_views (day, slug);
+
+  create table if not exists post_reactions (
+    slug       text        not null,
+    kind       text        not null check (kind in ('fire', 'game', 'idea', 'heart')),
+    visitor    text        not null,
+    user_id    text        references "user"(id) on delete set null,
+    created_at timestamptz not null default now(),
+    primary key (slug, kind, visitor)
+  );
+  create index if not exists post_reactions_visitor_idx on post_reactions (visitor);
+
+  create table if not exists email_subscribers (
+    id              uuid        primary key default gen_random_uuid(),
+    email           text        not null unique check (email = lower(email) and char_length(email) <= 254),
+    lang            text        not null default 'vi' check (lang in ('en', 'vi')),
+    status          text        not null default 'pending' check (status in ('pending', 'active', 'unsubscribed')),
+    confirm_sent_at timestamptz,
+    confirmed_at    timestamptz,
+    unsubscribed_at timestamptz,
+    created_at      timestamptz not null default now()
+  );
+  create index if not exists email_subscribers_active_idx on email_subscribers (status) where status = 'active';
+
+  create table if not exists subscriber_devlog_emails (
+    slug          text        not null references devlog_announcements(slug) on delete cascade,
+    subscriber_id uuid        not null references email_subscribers(id) on delete cascade,
+    sent_at       timestamptz not null default now(),
+    primary key (slug, subscriber_id)
+  );
+  create table if not exists subscriber_digest_emails (
+    month         text        not null references digests(month) on delete cascade,
+    subscriber_id uuid        not null references email_subscribers(id) on delete cascade,
+    sent_at       timestamptz not null default now(),
+    primary key (month, subscriber_id)
+  );
+`);
+console.log('blog: ok');
+
 await pool.end();

@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog08.png"
 seoTitle: "Maze Escape #8: Difficult Mode, HUD & Player Life"
+series: "Maze Escape Devlog"
+seriesOrder: 8
 ---
 
 

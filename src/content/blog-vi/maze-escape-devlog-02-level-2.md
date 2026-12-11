@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog02.jpg"
 seoTitle: "Maze Escape #2: Level 2, chuẩn hóa Enemy, tile đầu tiên"
+series: "Maze Escape Devlog"
+seriesOrder: 2
 ---
 
 ## **🧱 Devlog – Level 2 hình thành, Enemy chuẩn hóa & tile đầu tiên ra đời 🎉**

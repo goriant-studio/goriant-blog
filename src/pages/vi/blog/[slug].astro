@@ -10,7 +10,16 @@ import AffiliateNote from "../../../components/money/AffiliateNote.astro";
 import { hasAffiliateLinks } from "../../../data/affiliates";
 import FollowButton from "../../../components/community/FollowButton.astro";
 import t from "../../../i18n/vi";
-import { getPublished, slugOf, tagUrl } from "../../../lib/blog";
+import TableOfContents from "../../../components/blog/TableOfContents.astro";
+import SeriesBox from "../../../components/blog/SeriesBox.astro";
+import PostNav from "../../../components/blog/PostNav.astro";
+import ShareButtons from "../../../components/blog/ShareButtons.astro";
+import PostReactions from "../../../components/blog/PostReactions.astro";
+import SubscribeForm from "../../../components/blog/SubscribeForm.astro";
+import PlayableEmbed from "../../../components/mdx/PlayableEmbed.astro";
+import { mdxComponents } from "../../../components/mdx";
+import { ogUrl } from "../../../lib/og";
+import { getPosts, getPublished, prevNext, readingMinutes, seriesPosts, slugOf, tagUrl } from "../../../lib/blog";
 
 export async function getStaticPaths() {
   const posts = await getPublished("vi");
@@ -28,7 +37,15 @@ export async function getStaticPaths() {
 const { id, hasTranslation } = Astro.props;
 
 const post: any = await getEntry("blog-vi", id);
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+
+// Reading aids (B1.1, B1.5, B2.2)
+const listed = await getPosts("vi");
+const minutes = readingMinutes(post.body, "vi");
+const { prev, next } = prevNext(listed, post);
+const parts = seriesPosts(listed, post);
+// B2.1 Search indexes listed, canonical posts only (not app privacy pages or untranslated copies).
+const searchable = post.data.unlisted || post.data.canonicalTo ? undefined : "";
 
 const currentSlug = slugOf(post);
 const cover = post.data.heroImage;
@@ -38,7 +55,9 @@ const translationUrl = hasTranslation ? `/en/blog/${currentSlug}/` : null;
 // schema.org BlogPosting (rich results). Author is the studio: posts carry no author field.
 const site = Astro.site!;
 const pageUrl = new URL(`/vi/blog/${currentSlug}/`, site).href;
-const jsonLd = {
+// B3.1 Posts without a cover get a generated social image.
+const shareImage = cover?.src ?? ogUrl("vi", currentSlug);
+const blogPosting = {
   "@type": "BlogPosting",
   "@id": `${pageUrl}#post`,
   headline: post.data.title.slice(0, 110),
@@ -48,12 +67,24 @@ const jsonLd = {
   inLanguage: "vi",
   url: pageUrl,
   mainEntityOfPage: pageUrl,
-  image: new URL(cover?.src ?? "/images/goriant-og.jpg", site).href,
+  image: new URL(shareImage, site).href,
   keywords: tags.join(", ") || undefined,
   author: { "@type": "Organization", name: "Goriant", url: `${site.origin}/` },
   publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant",
     logo: { "@type": "ImageObject", url: new URL("/favicon.png", site).href } },
 };
+// B3.5 Home › Blog › post
+const jsonLd = [
+  blogPosting,
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: t.blog.home, item: new URL("/vi/", site).href },
+      { "@type": "ListItem", position: 2, name: t.blog.title, item: new URL("/vi/blog/", site).href },
+      { "@type": "ListItem", position: 3, name: post.data.title, item: pageUrl },
+    ],
+  },
+];
 ---
 
 <DevlogLayout
@@ -62,9 +93,10 @@ const jsonLd = {
   title={post.data.seoTitle ?? post.data.title}
   canonicalPath={post.data.canonicalTo ? `/${post.data.canonicalTo}/blog/${currentSlug}/` : undefined}
   description={post.data.description}
-  image={cover?.src}
+  image={shareImage}
   alternates={{ en: translationUrl }}
   jsonLd={jsonLd}
+  headings={headings}
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
     <a href="/vi/blog/" class="text-sm text-white/60 hover:text-white transition">
@@ -81,13 +113,14 @@ const jsonLd = {
     )}
   </div>
 
-  <header class="mt-6">
+  <header class="mt-6" data-pagefind-body={searchable}>
     {cover && (
       <Image class="w-full h-auto" alt={post.data.title} width={1020} height={510} src={cover} />
     )}
 
     <p class="mt-4 text-sm text-white/50">
-      {post.data.date.toLocaleDateString(t.blog.dateLocale)}
+      <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString(t.blog.dateLocale)}</time>
+      <span aria-hidden="true"> · </span>{minutes} {t.blog.minRead}
     </p>
 
     <h1 class="mt-3 text-3xl sm:text-4xl font-extrabold text-white">
@@ -116,15 +149,28 @@ const jsonLd = {
 
   {hasAffiliateLinks(post.body) && <AffiliateNote lang="vi" />}
 
-  <article class="mt-10">
-    <Content />
+  <SeriesBox lang="vi" parts={parts} currentId={post.id} />
+  <TableOfContents headings={headings} lang="vi" variant="inline" />
+
+  <article class="mt-10" data-post-body data-pagefind-body={searchable}>
+    <Content components={mdxComponents} />
   </article>
+
+  {post.data.game && post.data.embed !== false && !post.body?.includes("<PlayableEmbed") && (
+    <PlayableEmbed game={post.data.game} lang="vi" />
+  )}
+
+  <PostReactions lang="vi" slug={currentSlug} />
+  <ShareButtons lang="vi" url={pageUrl} title={post.data.title} />
+
+  <PostNav lang="vi" prev={prev} next={next} />
 
   <ProductBox lang="vi" id={post.data.product} place="post" />
 
   <AdSlot slot="article" />
   <div class="not-prose mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
-    <p class="mb-4 text-sm text-white/80">{t.community.newsletterCta}</p>
+    <SubscribeForm lang="vi" place="post" />
+    <p class="mb-3 mt-6 border-t border-white/10 pt-4 text-sm text-white/60">{t.blog.orAccount}</p>
     <FollowButton lang="vi" topic="all" label={t.community.followAll} />
   </div>
   <SupportBox lang="vi" place="post" />

@@ -1,0 +1,73 @@
+---
+// B4.3 Email-only devlog subscription (no account). The API sends a confirmation email (double opt-in).
+// `website` is a honeypot: hidden from people, filled by bots.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+  /** Where the form is, for GA4 (`newsletter_signup` event). */
+  place: string;
+  compact?: boolean;
+}
+
+const { lang, place, compact = false } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<form class="subscribe-form" data-subscribe data-lang={lang} data-place={place}
+  data-msg={JSON.stringify({ sent: t.subscribeSent, error: t.subscribeError, invalid: t.subscribeInvalid, off: t.subscribeOff })}>
+  {!compact && <p class="mb-1 font-semibold text-white">{t.subscribeTitle}</p>}
+  {!compact && <p class="mb-3 text-sm text-white/60">{t.subscribeText}</p>}
+  <div class="flex flex-wrap gap-2">
+    <label class="sr-only" for={`sub-${place}`}>Email</label>
+    <input
+      id={`sub-${place}`}
+      type="email"
+      name="email"
+      required
+      autocomplete="email"
+      maxlength="254"
+      placeholder={t.subscribePlaceholder}
+      class="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/35 focus:border-pink-300/60 focus:outline-none"
+    />
+    <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden" />
+    <button type="submit" class="rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-5 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
+      {t.subscribeButton}
+    </button>
+  </div>
+  <p class="mt-2 hidden text-sm" data-status role="status"></p>
+</form>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-subscribe]")) {
+    const msg = JSON.parse(form.dataset.msg!);
+    const status = form.querySelector<HTMLElement>("[data-status]")!;
+    const button = form.querySelector<HTMLButtonElement>("button")!;
+    const show = (text: string, good: boolean) => {
+      status.textContent = text;
+      status.className = `mt-2 text-sm ${good ? "text-green-300" : "text-amber-300"}`;
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cloud = (window as any).GoriantCloud;
+      const data = new FormData(form);
+      const email = String(data.get("email") || "").trim();
+      if (!cloud || !email) return;
+      button.disabled = true;
+      try {
+        await cloud.subscribe(email, form.dataset.lang, String(data.get("website") || ""));
+        show(msg.sent, true);
+        form.querySelector<HTMLInputElement>("input[name=email]")!.value = "";
+        (window as any).gtag?.("event", "newsletter_signup", { place: form.dataset.place });
+      } catch (err: any) {
+        show(err?.status === 400 ? msg.invalid : err?.status === 503 ? msg.off : msg.error, false);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

@@ -6,6 +6,8 @@ game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog05.png"
 seoTitle: "Maze Escape #5: Cuối cùng game cũng chạy lại"
+series: "Maze Escape Devlog"
+seriesOrder: 5
 ---
 
 

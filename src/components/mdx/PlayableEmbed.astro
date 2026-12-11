@@ -1,0 +1,66 @@
+---
+// B5.1 A playable game inside a post: cover + "Play now" button; the game's iframe loads only on click, so the
+// post stays light. `game` = site slug ("snake-3d") or devlog key ("Snake3D", as in post frontmatter).
+// In MDX: <PlayableEmbed game="snake-3d" />. Also added automatically under every post of a playable game
+// (frontmatter `embed: false` turns that off).
+import GameArt from "../games/GameArt.astro";
+import { games, hasLang, primaryUrl, type Lang } from "../../data/games";
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+
+interface Props {
+  game: string;
+  lang?: Lang;
+  /** Frame aspect ratio (default 16/9). */
+  ratio?: string;
+}
+
+const lang: Lang = Astro.props.lang ?? (Astro.url.pathname.startsWith("/en") ? "en" : "vi");
+const { ratio = "16 / 9" } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const game = games.find((g) => g.slug === Astro.props.game || g.devlog?.key === Astro.props.game);
+const src = game?.play?.src ?? game?.playUrl;
+const name = game ? (game.page?.title?.[lang] ?? game.name[lang]) : "";
+const pageUrl = game && hasLang(game, lang) ? primaryUrl(game, lang) : src;
+---
+
+{game && game.playable && src && (
+  <figure class="not-prose playable-embed my-10 overflow-hidden rounded-2xl border border-white/10 bg-black/40" data-playable data-game={game.slug} data-src={src} data-title={name}>
+    <div class="relative w-full" style={`aspect-ratio: ${ratio}`} data-frame>
+      <div class="absolute inset-0 opacity-60"><GameArt game={game} lang={lang} /></div>
+      <div class="absolute inset-0 grid place-items-center bg-gradient-to-t from-black/70 via-black/20 to-transparent">
+        <button type="button" data-play class="rounded-full bg-gradient-to-r from-purple-500 to-pink-500 px-6 py-3 text-base font-bold text-white shadow-lg transition hover:scale-105">
+          ▶ {t.playNow} {name}
+        </button>
+      </div>
+    </div>
+    <figcaption class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-white/60">
+      <span>🎮 {name}{game.engine && ` · ${game.engine}`}</span>
+      <span class="flex gap-3">
+        <button type="button" data-fullscreen class="hidden hover:text-white">⛶ {t.fullscreen}</button>
+        {pageUrl && <a href={pageUrl} class="hover:text-white" target={/^https?:/.test(pageUrl) ? "_blank" : undefined} rel="noopener">{t.openGame} →</a>}
+      </span>
+    </figcaption>
+  </figure>
+)}
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>("[data-playable]")) {
+    const frame = box.querySelector<HTMLElement>("[data-frame]")!;
+    const full = box.querySelector<HTMLButtonElement>("[data-fullscreen]")!;
+    box.querySelector("[data-play]")!.addEventListener("click", () => {
+      const iframe = document.createElement("iframe");
+      iframe.src = box.dataset.src!;
+      iframe.title = box.dataset.title!;
+      iframe.className = "absolute inset-0 h-full w-full";
+      iframe.allow = "fullscreen; autoplay; clipboard-read; clipboard-write";
+      iframe.allowFullscreen = true;
+      frame.replaceChildren(iframe);
+      iframe.focus();
+      full.classList.remove("hidden");
+      (window as any).gtag?.("event", "game_play", { game: box.dataset.game, place: "post_embed" });
+      (window as any).GoriantCloud?.trackPlay?.(box.dataset.game);
+    });
+    full.addEventListener("click", () => frame.requestFullscreen?.().catch(() => {}));
+  }
+</script>

@@ -1,6 +1,9 @@
 // @ts-check
 
 import mdx from '@astrojs/mdx';
+import expressiveCode from 'astro-expressive-code';
+import { rehypeHeadingIds } from '@astrojs/markdown-remark';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import tailwindcss from "@tailwindcss/vite";
@@ -41,7 +44,30 @@ export default defineConfig({
 	// Generate every page URL with a trailing slash so links, canonical and sitemap all agree.
 	trailingSlash: 'always',
 	build: { format: 'directory' },
+	markdown: {
+		// B1.3: ids on headings (Astro's own plugin, run first so the TOC text stays clean), then a "#" link
+		// at the end of each h2–h4 so a reader can share a link to one section.
+		rehypePlugins: [
+			rehypeHeadingIds,
+			[rehypeAutolinkHeadings, {
+				behavior: 'append',
+				test: ['h2', 'h3', 'h4'],
+				properties: { class: 'heading-anchor', ariaHidden: 'true', tabIndex: -1, dataPagefindIgnore: '' },
+				content: { type: 'text', value: '#' },
+			}],
+		],
+	},
 	integrations: [
+		// B1.4: code blocks with a Copy button, file titles (```js title="main.js") and line marks ({2,4-6}).
+		// Must come before mdx().
+		expressiveCode({
+			themes: ['github-dark'],
+			styleOverrides: {
+				borderRadius: '14px',
+				codeFontSize: '0.9rem',
+				frames: { shadowColor: 'transparent' },
+			},
+		}),
 		mdx(),
 		sitemap({
 			filter: (page) => {

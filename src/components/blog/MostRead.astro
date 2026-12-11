@@ -1,0 +1,74 @@
+---
+// B4.1 "Most read" list (views in the last 30 days, from api.goriant.com). Only posts of this language that exist
+// on the site are shown; the box stays hidden until there is data.
+import en from "../../i18n/en";
+import vi from "../../i18n/vi";
+import type { Lang } from "../../data/games";
+import { getPosts, postUrl, slugOf } from "../../lib/blog";
+
+interface Props {
+  lang: Lang;
+  /** Slug to leave out (the post being read). */
+  exclude?: string;
+  /** "sidebar": card in DevlogLayout; "home": block on the home page. */
+  variant?: "sidebar" | "home";
+  max?: number;
+}
+
+const { lang, exclude, variant = "sidebar", max = 5 } = Astro.props;
+const t = (lang === "en" ? en : vi).blog;
+const posts = Object.fromEntries(
+  (await getPosts(lang)).map((p) => [slugOf(p), { title: p.data.title, url: postUrl(lang, p) }]),
+);
+---
+
+<script is:inline src="/js/goriant-cloud.js"></script>
+
+<section
+  class:list={["most-read hidden", variant === "sidebar" ? "devlog-sidebar" : "mb-20 rounded-2xl border border-white/10 bg-white/5 p-6"]}
+  data-most-read
+  data-posts={JSON.stringify(posts)}
+  data-exclude={exclude ?? ""}
+  data-max={max}
+  data-lang={lang}
+  data-views-label={t.views}
+>
+  <h3 class:list={[variant === "sidebar" ? "sidebar-title" : "mb-4 text-xl font-bold text-white"]}>{t.mostRead}</h3>
+  <ol class="most-read-list flex flex-col gap-2" data-list></ol>
+</section>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>("[data-most-read]")) {
+    const cloud = (window as any).GoriantCloud;
+    if (!cloud) continue;
+    const posts: Record<string, { title: string; url: string }> = JSON.parse(box.dataset.posts!);
+    const max = Number(box.dataset.max) || 5;
+    const fmt = new Intl.NumberFormat(box.dataset.lang === "vi" ? "vi-VN" : "en-US", { notation: "compact" });
+    cloud
+      .popularPosts(30, 20)
+      .then((list: { slug: string; views: number }[]) => {
+        const rows = list.filter((p) => posts[p.slug] && p.slug !== box.dataset.exclude).slice(0, max);
+        if (!rows.length) return;
+        const ol = box.querySelector("[data-list]")!;
+        rows.forEach((p, i) => {
+          const li = document.createElement("li");
+          li.className = "flex gap-3";
+          const n = document.createElement("span");
+          n.className = "w-5 shrink-0 text-right font-bold text-pink-300/80";
+          n.textContent = String(i + 1);
+          const a = document.createElement("a");
+          a.href = posts[p.slug].url;
+          a.className = "text-sm text-white/85 hover:text-white";
+          a.textContent = posts[p.slug].title;
+          const v = document.createElement("span");
+          v.className = "block text-xs text-white/40";
+          v.textContent = `👁 ${fmt.format(p.views)} ${box.dataset.viewsLabel}`;
+          a.append(v);
+          li.append(n, a);
+          ol.append(li);
+        });
+        box.classList.remove("hidden");
+      })
+      .catch(() => {});
+  }
+</script>

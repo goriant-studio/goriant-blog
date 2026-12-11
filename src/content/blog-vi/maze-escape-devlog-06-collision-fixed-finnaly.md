@@ -7,6 +7,8 @@ tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog06.png"
 seoTitle: "Godot 4.5 Collision: Hitbox vs Hurtbox, Layer vs Mask"
 canonicalTo: "en"
+series: "Maze Escape Devlog"
+seriesOrder: 6
 ---
 
 

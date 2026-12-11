@@ -95,7 +95,7 @@ export const checkAchievementsLater = (userId) =>
 // ---------------------------------------------------------------- games: plays, likes, stats
 export const gamesApi = new Hono();
 
-const visitorOf = (c, userId) => {
+export const visitorOf = (c, userId) => {
   if (userId) return `u:${userId}`;
   const h = c.req.raw.headers;
   const ip = h.get('cf-connecting-ip') || h.get('x-real-ip') || (h.get('x-forwarded-for') || '').split(',')[0].trim();

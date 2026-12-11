@@ -13,6 +13,8 @@ import { wallets } from './wallets.js';
 import { adminMoney, supporters, webhooks } from './monetization.js';
 import { closePreviousSeasonLater, recordSeasonScore, seasonOf, SEASON_RE } from './seasons.js';
 import { adminDigest } from './digest.js';
+import { postsApi } from './posts.js';
+import { subscribe } from './subscribers.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -242,6 +244,10 @@ app.route('/api/users', users);
 app.route('/api/notifications', notifications);
 app.route('/api/follows', follows);
 app.route('/api/admin/devlogs', announcements);
+
+// ---- blog: post views/reactions (B4.1, B4.2), email-only subscribers (B4.3) ----
+app.route('/api/posts', postsApi);
+app.route('/api/subscribe', subscribe);
 
 // ---- supporters (credits, ad-free check) + admin revenue log ----
 app.route('/api/supporters', supporters);

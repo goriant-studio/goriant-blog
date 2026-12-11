@@ -5,6 +5,8 @@ date: 2025-12-25
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog05.png"
+series: "Maze Escape Devlog"
+seriesOrder: 5
 ---
 
 > Today was… intense 😮‍💨

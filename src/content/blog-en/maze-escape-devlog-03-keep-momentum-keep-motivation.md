@@ -5,6 +5,8 @@ date: 2025-12-18
 game: "Maze Escape"
 tags: ["godot", "maze", "prototype"]
 heroImage: "../../assets/images/maze-escape-devlog03.png"
+series: "Maze Escape Devlog"
+seriesOrder: 3
 ---
 
 Today I didn’t build many new things, but it was a day where I **kept the momentum** for MazeEscape.

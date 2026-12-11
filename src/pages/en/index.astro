@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Leaderboard from "../../components/home/Leaderboard.astro";
+import MostRead from "../../components/blog/MostRead.astro";
 import en from "../../i18n/en";
 import Footer from "../../components/home/Header.astro"
 ---
@@ -133,6 +134,11 @@ import Footer from "../../components/home/Header.astro"
 
   <!-- LEADERBOARD -->
   <Leaderboard lang="en" t={en.leaderboard} />
+
+  <!-- MOST READ (B4.1; hidden until there are views) -->
+  <div class="mx-auto max-w-6xl px-6">
+    <MostRead lang="en" variant="home" />
+  </div>
 
   <!-- PRINCIPLES -->
   <section class="relative pb-20">

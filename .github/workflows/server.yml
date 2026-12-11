@@ -111,6 +111,8 @@ jobs:
           node test/admin.mjs
           node test/monetization.mjs
           node test/phase3.mjs
+          # blog post views/reactions, email-only subscribers
+          node test/blog.mjs
           # Sign in with Ronin + /api/wallets (random keys, Saigon chain id)
           node test/wallets.mjs
 
