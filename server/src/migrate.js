@@ -288,4 +288,28 @@ await pool.query(`
 `);
 console.log('blog: ok');
 
+// Traffic sources (referrer + UTM), one row per visit (landing). visitor = salted IP+UA hash, never the IP.
+await pool.query(`
+  create table if not exists site_visits (
+    id         bigserial   primary key,
+    created_at timestamptz not null default now(),
+    day        date        not null default current_date,
+    visitor    text        not null,
+    source     text        not null,
+    medium     text        not null,
+    campaign   text,
+    term       text,
+    content    text,
+    ref_host   text,
+    ref_url    text,
+    landing    text        not null,
+    lang       text,
+    country    text,
+    device     text
+  );
+  create index if not exists site_visits_day_idx on site_visits (day, source);
+  create index if not exists site_visits_visitor_idx on site_visits (visitor, created_at desc);
+`);
+console.log('site_visits: ok');
+
 await pool.end();
