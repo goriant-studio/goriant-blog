@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Content lint for blog posts (Growth Engine M1.6 / task.md B6.1). Runs in the deploy workflow before the build.
+//
+//   node scripts/lint-content.mjs            # errors fail (exit 1), warnings only print
+//   node scripts/lint-content.mjs --strict   # warnings fail too
+//
+// Errors:   internal link to a post / game / page that does not exist, image without alt text, missing local image.
+// Warnings: description missing or > 160 chars, seoTitle > 55 chars (or title > 55 with no seoTitle), public/ image > 500 KB
+//           (images under src/ are optimized by astro:assets).
+// Drafts are checked too (they will be published); in GitHub Actions problems show as annotations on the file.
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const LANGS = ['en', 'vi'];
+const DESC_MAX = 160;
+const SEO_TITLE_MAX = 55;
+const IMAGE_MAX = 500 * 1024;
+const STRICT = process.argv.includes('--strict');
+const GH = !!process.env.GITHUB_ACTIONS;
+
+const problems = [];
+const report = (level, file, line, msg) => problems.push({ level, file: relative(ROOT, file).replace(/\\/g, '/'), line, msg });
+
+function frontmatter(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const out = {};
+  if (!m) return { data: out, end: 0 };
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([A-Za-z]+):\s*(.*)$/.exec(line);
+    if (kv) out[kv[1]] = kv[2].trim().replace(/^(["'])(.*)\1$/, '$2');
+  }
+  return { data: out, end: m[0].length };
+}
+
+const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+
+async function listPosts() {
+  const posts = {};
+  for (const lang of LANGS) {
+    const dir = join(ROOT, 'src', 'content', `blog-${lang}`);
+    posts[lang] = (await readdir(dir, { recursive: true }))
+      .filter((f) => /\.mdx?$/.test(f))
+      .map((f) => ({ lang, file: join(dir, f), slug: f.split(/[\\/]/).pop().replace(/\.mdx?$/, '') }));
+  }
+  return posts;
+}
+
+async function gameSlugs() {
+  const src = await readFile(join(ROOT, 'src', 'data', 'games.ts'), 'utf8');
+  return new Set([...src.matchAll(/^\s{4}slug:\s*"([a-z0-9-]+)"/gm)].map((m) => m[1]));
+}
+
+/** First path segments that exist under src/pages/<lang>/ (blog, games, now, support, …). */
+async function pageRoots(lang) {
+  const entries = await readdir(join(ROOT, 'src', 'pages', lang));
+  return new Set(entries.map((e) => e.replace(/\.(astro|ts|md|mdx)$/, '').replace(/\.(xml|json)$/, '.$1')));
+}
+
+async function checkImage(file, text, index, src) {
+  if (/^(https?:)?\/\//.test(src) || src.startsWith('data:')) return;
+  const clean = decodeURI(src.split(/[?#]/)[0]);
+  const path = clean.startsWith('/') ? join(ROOT, 'public', clean) : resolve(dirname(file), clean);
+  if (!existsSync(path)) return report('error', file, lineOf(text, index), `image not found: ${src}`);
+  // Images under src/ go through astro:assets (resized, WebP); only public/ files are served as they are.
+  if (!path.startsWith(join(ROOT, 'public'))) return;
+  const { size } = await stat(path);
+  if (size > IMAGE_MAX)
+    report('warning', file, lineOf(text, index), `image ${src} is ${Math.round(size / 1024)} KB (> ${IMAGE_MAX / 1024} KB): compress it`);
+}
+
+async function lintPost(post, ctx) {
+  const { file } = post;
+  const text = await readFile(file, 'utf8');
+  const { data, end } = frontmatter(text);
+
+  // ---- SEO frontmatter
+  if (!data.description) report('warning', file, 1, 'description is missing (search results and social cards use it)');
+  else if ([...data.description].length > DESC_MAX)
+    report('warning', file, 1, `description is ${[...data.description].length} chars (> ${DESC_MAX}): search engines cut it`);
+  if (data.seoTitle && [...data.seoTitle].length > SEO_TITLE_MAX)
+    report('warning', file, 1, `seoTitle is ${[...data.seoTitle].length} chars (> ${SEO_TITLE_MAX})`);
+  else if (!data.seoTitle && data.title && [...data.title].length > SEO_TITLE_MAX)
+    report('warning', file, 1, `title is ${[...data.title].length} chars: add a seoTitle ≤ ${SEO_TITLE_MAX}`);
+  if (data.heroImage) await checkImage(file, text, 0, data.heroImage);
+
+  // ---- body: skip fenced code so examples are not linted
+  const body = text.slice(end).replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, ' '));
+  const at = (i) => end + i;
+
+  // Markdown images ![alt](src "title")
+  for (const m of body.matchAll(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+    if (!m[1].trim()) report('error', file, lineOf(text, at(m.index)), `image without alt text: ${m[2]}`);
+    await checkImage(file, text, at(m.index), m[2]);
+  }
+  // HTML / MDX images
+  for (const m of body.matchAll(/<img\b[^>]*>/gi)) {
+    const alt = /\balt\s*=\s*(["'{])([^"'}]*)/i.exec(m[0]);
+    if (!alt || (alt[1] !== '{' && !alt[2].trim()))
+      report('error', file, lineOf(text, at(m.index)), 'image without alt text (<img>)');
+    const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[0]);
+    if (src) await checkImage(file, text, at(m.index), src[1]);
+  }
+
+  // Internal links: [text](/lang/...) and href="/lang/..."
+  const links = [
+    ...[...body.matchAll(/(?<!!)\[[^\]]*\]\(\s*<?(\/[^)\s>]*)>?/g)].map((m) => [m.index, m[1]]),
+    ...[...body.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)].map((m) => [m.index, m[1]]),
+  ];
+  for (const [i, href] of links) {
+    const msg = checkLink(href.split(/[?#]/)[0], ctx);
+    if (msg) report('error', file, lineOf(text, at(i)), `broken link ${href}: ${msg}`);
+  }
+}
+
+function checkLink(path, { posts, games, roots }) {
+  if (path === '/' || path === '') return null;
+  const parts = path.split('/').filter(Boolean);
+  const lang = parts[0];
+  if (!LANGS.includes(lang)) {
+    // A file served from public/ (/images/…, /games/…, /js/…) or a top-level page (/neon/).
+    if (existsSync(join(ROOT, 'public', decodeURI(path)))) return null;
+    if (existsSync(join(ROOT, 'public', decodeURI(path), 'index.html'))) return null;
+    const page = join(ROOT, 'src', 'pages', parts[0] ?? '');
+    if (parts.length === 1 && (existsSync(`${page}.astro`) || existsSync(page))) return null;
+    return 'no such file in public/ or page';
+  }
+  if (parts.length === 1) return null;
+  if (!roots[lang].has(parts[1])) return `no page /${lang}/${parts[1]}/`;
+  if (parts[1] === 'blog' && parts[2] && parts[2] !== 'tags' && parts[2] !== 'archive' && !posts[lang].has(parts[2]))
+    return `no ${lang} post "${parts[2]}"`;
+  if (parts[1] === 'games' && parts[2] && !games.has(parts[2])) return `no game "${parts[2]}"`;
+  return null;
+}
+
+async function main() {
+  const all = await listPosts();
+  const ctx = {
+    posts: Object.fromEntries(LANGS.map((l) => [l, new Set(all[l].map((p) => p.slug))])),
+    games: await gameSlugs(),
+    roots: Object.fromEntries(await Promise.all(LANGS.map(async (l) => [l, await pageRoots(l)]))),
+  };
+  for (const lang of LANGS) for (const post of all[lang]) await lintPost(post, ctx);
+
+  const errors = problems.filter((p) => p.level === 'error');
+  const warnings = problems.filter((p) => p.level === 'warning');
+  for (const p of problems) {
+    if (GH) console.log(`::${p.level} file=${p.file},line=${p.line}::${p.msg.replace(/\r?\n/g, ' ')}`);
+    else console.log(`${p.level === 'error' ? 'ERROR' : 'warn '} ${p.file}:${p.line} ${p.msg}`);
+  }
+  const count = LANGS.reduce((n, l) => n + all[l].length, 0);
+  console.log(`\nlint-content: ${count} posts, ${errors.length} errors, ${warnings.length} warnings`);
+  if (errors.length || (STRICT && warnings.length)) process.exitCode = 1;
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

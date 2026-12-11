@@ -66,6 +66,26 @@ Code blocks use Expressive Code (Copy button): ` ```js title="main.js" ` adds a 
 Search is built by Pagefind after `astro build` (`npm run build`), so it only works on a build
 (`npm run build && npm run preview`), not in `npm run dev`.
 
+## UTM conventions
+
+Every link we put somewhere else carries `utm_source`, `utm_medium` and `utm_campaign`, so the visit log
+(`/admin/traffic`, the daily brief) can tell channels apart. Rules: lowercase, `snake_case` campaigns, no personal data.
+The link builder on `/admin/traffic` makes tagged links by hand.
+
+| Where the link goes out | `utm_source` | `utm_medium` | `utm_campaign` | `utm_content` |
+|---|---|---|---|---|
+| New post on the Facebook Page (`post-facebook.mjs`, `refresh-facebook.mjs`) | `facebook` | `social` | `devlog` | — |
+| New post in Discord (`post-discord.mjs`) | `discord` | `social` | `devlog` | — |
+| Weekly leaderboard post (`post-weekly-board.mjs`) | `facebook` / `discord` | `social` | `weekly_board` | ISO week `2026-W50` |
+| Devlog email to followers / subscribers (`server/src/notify.js`) | `newsletter` | `email` | `devlog` | — |
+| Digest email (`server/src/digest.js`) | `newsletter` | `email` | `digest` | — |
+| Reminder from a marketing campaign (`server/src/marketing.js`) | `reminder` | `email` / `push` / `inapp` | campaign id (`overtaken`, `winback`, …) | — |
+| On-site nudge (`Nudge.astro`) | `nudge` | `onsite` | nudge id (`support_ask`) | — |
+| Reader's share button (`ShareButtons.astro`) | `share` | network (`facebook`, `x`, …) | `post` | — |
+| Posted by hand (Reddit, YouTube, X/Threads, forums) | site name (`reddit`, `youtube`, …) | `social` (`video` for YouTube) | `devlog` or the launch name | post slug or subreddit |
+
+New automatic channels add a row here. Visits without UTM are classified from the referrer (`server/src/traffic.js`).
+
 ## Facebook Auto-post
 
 New blog posts are shared to the **Goriant Gaming** Facebook Page automatically.

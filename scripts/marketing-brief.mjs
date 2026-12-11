@@ -6,11 +6,13 @@
 //   node scripts/marketing-brief.mjs --dry-run          # print only
 //
 // Env: BRIEF_API (default https://api.goriant.com), BRIEF_TOKEN (same as the server's), DISCORD_BRIEF_WEBHOOK.
+// Optional (M1.3, M1.4): GOOGLE_SERVICE_ACCOUNT_JSON, GSC_SITE, GA4_PROPERTY_ID — see scripts/google-data.mjs.
 // The API failing is never silent: a short brief (blog cadence + the error) is still sent, then the run fails.
 // Alerts are fixed rules (no AI): see `alerts()`.
 import { readdir, readFile, appendFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './google-data.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -92,8 +94,13 @@ const safe = (s, max) =>
   clip(String(s ?? '—').replace(/[<>@#\[\]()]/g, '').replace(/\s+/g, ' '), max).replace(/[\\`*_~|]/g, '\\$&');
 const WIN_LABEL = { 1: 'Hôm qua', 7: '7 ngày', 28: '28 ngày' };
 
-function alerts(data, cad) {
+function alerts(data, cad, google = {}) {
   const out = [];
+  const low = google.gsc?.lowCtr ?? [];
+  if (low.length)
+    out.push(
+      `🟡 ${low.length} cặp trang + truy vấn CTR thấp (≥ ${LOW_CTR.minImpressions} lượt hiện, vị trí ≤ ${LOW_CTR.maxPosition}, CTR < ${LOW_CTR.maxCtr * 100}%): nên sửa title/description, xem mục Google Search.`,
+    );
   const worst = Math.max(...LANGS.map((l) => cad.per[l].days ?? Infinity));
   if (worst > ALARM_DAYS)
     out.push(`🔴 Đã ${worst === Infinity ? 'rất lâu' : `${worst} ngày`} chưa có bài mới ở ít nhất một ngôn ngữ. Cần lên bài tuần này.`);
@@ -115,12 +122,57 @@ function alerts(data, cad) {
   return out;
 }
 
-function render(data, cad, today, error) {
+const pct = (x) => `${(x * 100).toFixed(1)}%`;
+const pos = (x) => (x == null ? '—' : x.toFixed(1));
+const path = (u) => safe(String(u).replace(/^https?:\/\/[^/]+/, '') || '/');
+
+function renderGoogle(L, google) {
+  const { gsc, ga, errors } = google;
+  if (!googleConfigured()) {
+    L.push('', '## Google', '- Search Console / GA4 chưa cấu hình (`GOOGLE_SERVICE_ACCOUNT_JSON`).');
+    return;
+  }
+  if (gsc) {
+    const t = gsc.totals;
+    L.push('', `## Google Search (${gsc.start} → ${gsc.end})`);
+    L.push(
+      `- ${n(t.clicks)} click${delta(t.clicks, gsc.prev.clicks)} · ${n(t.impressions)} lượt hiện${delta(t.impressions, gsc.prev.impressions)} · ` +
+        `CTR ${pct(t.ctr)} (trước ${pct(gsc.prev.ctr)}) · vị trí TB ${pos(t.position)} (trước ${pos(gsc.prev.position)})`,
+    );
+    if (gsc.queries.length) {
+      L.push('- **Top truy vấn:**');
+      L.push(...gsc.queries.map((r) => `  - ${safe(r.query)}: ${n(r.clicks)} click / ${n(r.impressions)} hiện, CTR ${pct(r.ctr)}, vị trí ${pos(r.position)}`));
+    }
+    if (gsc.pages.length) {
+      L.push('- **Top trang:**');
+      L.push(...gsc.pages.map((r) => `  - ${path(r.page)}: ${n(r.clicks)} click / ${n(r.impressions)} hiện, CTR ${pct(r.ctr)}, vị trí ${pos(r.position)}`));
+    }
+    if (gsc.lowCtr.length) {
+      L.push('- **CTR thấp** (ứng viên sửa title/description):');
+      L.push(...gsc.lowCtr.map((r) => `  - ${path(r.page)} · "${safe(r.query)}": ${n(r.impressions)} hiện, CTR ${pct(r.ctr)}, vị trí ${pos(r.position)}`));
+    }
+  }
+  if (ga) {
+    L.push('', '## GA4 (28 ngày, so với 28 ngày trước)');
+    L.push(`- ${GA4_EVENTS.map((e) => `${safe(e)} ${n(ga.events[e].count)}${delta(ga.events[e].count, ga.events[e].prev)}`).join(' · ')}`);
+    if (ga.landings.length) {
+      L.push('- **Theo trang vào đầu tiên:**');
+      L.push(
+        ...ga.landings.map(
+          (r) => `  - ${path(r.landing)}: ${Object.entries(r.byEvent).sort((a, b) => b[1] - a[1]).map(([e, c]) => `${safe(e)} ${n(c)}`).join(', ')}`,
+        ),
+      );
+    }
+  } else if (!errors.ga && !process.env.GA4_PROPERTY_ID) L.push('', '## GA4', '- Chưa đặt `GA4_PROPERTY_ID`.');
+}
+
+function render(data, cad, today, error, google = { errors: {} }) {
   const L = [];
   L.push(`# Goriant brief ${today}`);
 
-  const al = alerts(data, cad);
+  const al = alerts(data, cad, google);
   if (error) al.unshift(`🔴 Không đọc được API (${safe(error, 120)}): brief rút gọn, chỉ có phần blog.`);
+  for (const [what, msg] of Object.entries(google.errors)) al.unshift(`🔴 Không đọc được ${what} (${safe(msg, 160)}).`);
   L.push('', '## Cần chú ý');
   L.push(...(al.length ? al.map((a) => `- ${a}`) : ['- Không có gì bất thường.']));
 
@@ -182,6 +234,8 @@ function render(data, cad, today, error) {
     if (data.lifecycle.length) L.push(`- Vòng đời: ${data.lifecycle.map((r) => `${r.lifecycle} ${r.n}`).join(', ')}.`);
   }
 
+  renderGoogle(L, google);
+
   L.push('', '## Blog');
   for (const lang of LANGS) {
     const c = cad.per[lang];
@@ -239,12 +293,12 @@ async function main() {
   const cad = cadence(await readPosts(), today);
   let data = null;
   let error = null;
-  try {
-    data = await fetchBrief();
-  } catch (err) {
-    error = err.message || String(err);
-  }
-  const text = render(data, cad, today, error);
+  const settle = (p) => p.then((v) => [v, null], (e) => [null, e.message || String(e)]);
+  const [[d, apiErr], [gsc, gscErr], [ga, gaErr]] = await Promise.all([settle(fetchBrief()), settle(searchConsole()), settle(ga4())]);
+  data = d;
+  error = apiErr;
+  const google = { gsc, ga, errors: { ...(gscErr && { 'Search Console': gscErr }), ...(gaErr && { GA4: gaErr }) } };
+  const text = render(data, cad, today, error, google);
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
 
@@ -259,6 +313,10 @@ async function main() {
   }
   if (error) {
     console.error(`brief API failed: ${error}`);
+    process.exitCode = 1;
+  }
+  for (const [what, msg] of Object.entries(google.errors)) {
+    console.error(`${what} failed: ${msg}`);
     process.exitCode = 1;
   }
 }

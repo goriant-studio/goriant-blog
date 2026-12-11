@@ -65,14 +65,14 @@ Mục tiêu: mỗi sáng có một bản brief nói rõ traffic đến từ đâ
       bài mới nhất và số ngày từ bài cuối. Chạy được khi chưa có Search Console.
 - [x] **M1.2 Cron** `.github/workflows/marketing-brief.yml`: 07:00 giờ VN, chạy M1.1, gửi brief qua Discord webhook
       hoặc email. Lỗi API thì gửi brief rút gọn, không fail im lặng.
-- [ ] **M1.3 Search Console API** trong brief: top truy vấn, impression, CTR, vị trí trung bình theo trang.
+- [x] **M1.3 Search Console API** trong brief (`scripts/google-data.mjs`, chờ OWNER cấp service account): top truy vấn, impression, CTR, vị trí trung bình theo trang.
       Đánh dấu **"CTR thấp"**: impression ≥ 100, vị trí ≤ 15, CTR < 2% → ứng viên sửa title/description.
-- [ ] **M1.4 GA4 Data API** trong brief: `game_play`, `sign_up`, `support_click`, `outbound_portal` theo landing page.
+- [x] **M1.4 GA4 Data API** trong brief (cùng service account + biến `GA4_PROPERTY_ID`; thêm `newsletter_signup`, `template_click`): `game_play`, `sign_up`, `support_click`, `outbound_portal` theo landing page.
 - [x] **M1.5 Funnel blog → game** (event `play.from_post` / `signup.from_post`, mục "Bài → lượt chơi / đăng ký" trong brief): ghi `source_post` (slug bài) khi người dùng bấm "Chơi" từ bài/`PlayableEmbed`,
       để brief tính được "bài nào sinh ra lượt chơi / đăng ký".
-- [ ] **M1.6 Lint nội dung trong CI** (B6.1 của `task.md`): link nội bộ hỏng, ảnh thiếu `alt`, `description` thiếu
+- [x] **M1.6 Lint nội dung trong CI** (`scripts/lint-content.mjs`: lỗi = link/ảnh hỏng, thiếu alt; cảnh báo = độ dài SEO, ảnh `public/` > 500 KB) (B6.1 của `task.md`): link nội bộ hỏng, ảnh thiếu `alt`, `description` thiếu
       hoặc > 160 ký tự, `seoTitle` > 55 ký tự, ảnh > 500 KB.
-- [ ] **M1.7 Quy ước UTM** ghi trong README. Code đã gắn UTM ở Facebook, Discord, newsletter, digest, reminder,
+- [x] **M1.7 Quy ước UTM** ghi trong README (mục "UTM conventions"). Code đã gắn UTM ở Facebook, Discord, newsletter, digest, reminder,
       nudge, share, weekly_board — chỉ còn viết bảng quy ước.
 
 **Xong khi:** brief đến đúng giờ 7 ngày liên tiếp, có số liệu Search Console, và trả lời được "kênh nào đem lại lượt chơi".
@@ -133,8 +133,8 @@ Không làm trong giai đoạn này. Phần thay thế bằng code:
 
 1. ~~M1.1, M1.2, M2.2, M3.5 — brief hằng ngày~~ (xong). OWNER: webhook + `BRIEF_TOKEN`.
 2. ~~M1.5 funnel `source_post`~~ (xong).
-3. M1.6 lint nội dung trong CI, M1.7 quy ước UTM.
+3. ~~M1.6 lint nội dung, M1.7 quy ước UTM~~ (xong).
 4. M2.1 lên lịch đăng bài.
 5. M3.1 gói phân phối bằng template.
-6. M1.3, M1.4 khi OWNER có credential Search Console / GA4.
+6. ~~M1.3, M1.4~~ (code xong) — chỉ chờ OWNER: service account, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GA4_PROPERTY_ID`.
 7. Còn lại của Phase B, C. Phase D gác lại.
