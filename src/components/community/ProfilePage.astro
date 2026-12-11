@@ -28,6 +28,7 @@ const t = (lang === "en" ? en : vi).community;
 
 <script>
   import { achievementLabel, avatar, el, relTime, targetUrl, type Lang } from "../../lib/community-client";
+  import { NEON_API_URL } from "../../lib/admin-api";
 
   const root = document.querySelector<HTMLElement>(".profile-page")!;
   const cloud = (window as any).GoriantCloud;
@@ -183,6 +184,41 @@ const t = (lang === "en" ? en : vi).community;
     return card(`🔔 ${t.follows}`, list);
   }
 
+  // Neon Survivor badges (profile-task.md P3.3), public: served by the game server, never includes wallets.
+  // Hidden when the player has none or the game server can't be reached.
+  async function neonBadges(userId: string) {
+    let badges: any[] = [];
+    try {
+      const res = await fetch(`${NEON_API_URL}/api/badges/user/${encodeURIComponent(userId)}?lang=${lang}`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) badges = (await res.json()).badges ?? [];
+    } catch {
+      return null;
+    }
+    if (!badges.length) return null;
+    const chip: Record<string, [string, string]> = {
+      verified: [t.badgeVerified, "bg-white/10 text-white/70"],
+      minting: [t.badgeMinting, "bg-sky-400/15 text-sky-200"],
+      onchain: [t.badgeOnchain, "bg-emerald-400/15 text-emerald-200"],
+    };
+    const grid = el("div", { class: "mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" });
+    for (const b of badges) {
+      const [label, tone] = chip[b.state] ?? chip.verified;
+      const tag = b.explorerUrl
+        ? el("a", { href: b.explorerUrl, target: "_blank", rel: "noopener", class: `mt-2 inline-block rounded-full px-2 py-0.5 text-xs hover:brightness-125 ${tone}` }, `${label} ↗`)
+        : el("span", { class: `mt-2 inline-block rounded-full px-2 py-0.5 text-xs ${tone}` }, label);
+      grid.append(
+        el("div", { class: "rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-3", title: date(b.earnedAt) },
+          el("p", { class: "text-2xl" }, b.icon),
+          el("p", { class: "mt-1 text-sm font-semibold text-white" }, b.name),
+          el("p", { class: "text-xs text-white/60" }, b.desc),
+          tag),
+      );
+    }
+    return card(`🛰️ ${t.neonBadges} (${badges.length})`, el("p", { class: "mt-1 text-xs text-white/50" }, t.neonBadgesExplain), grid);
+  }
+
   // Ronin wallets of the signed-in user (profile-task.md P2.1). Addresses are never shown to other people.
   const EXPLORERS: Record<number, string> = { 2020: "https://app.roninchain.com", 202601: "https://saigon-explorer.roninchain.com" };
   const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -282,13 +318,14 @@ const t = (lang === "en" ? en : vi).community;
       history.replaceState(null, "", `?id=${encodeURIComponent(id)}`);
     }
     let p;
+    const badgesCard = neonBadges(id);
     try {
       p = await cloud.profile(id);
     } catch {
       return showStatus(t.notFound);
     }
     document.title = `${p.user.name} | Goriant`;
-    const sections: (HTMLElement | null)[] = [header(p), stats(p), achievements(p)];
+    const sections: (HTMLElement | null)[] = [header(p), stats(p), achievements(p), await badgesCard];
     const grid = el("div", { class: "grid gap-6 md:grid-cols-2" }, scores(p), played(p));
     sections.push(grid, comments(p));
     if (p.me) sections.push(await wallets(), await follows());

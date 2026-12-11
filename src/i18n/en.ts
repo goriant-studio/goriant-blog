@@ -241,6 +241,11 @@ export default {
     walletErrLast: "This is your only way to sign in. Add another wallet or sign-in method first.",
     walletErrRejected: "You cancelled the request in your wallet.",
     walletErr: "Something went wrong. Try again.",
+    neonBadges: "Neon Survivor badges",
+    neonBadgesExplain: "Badges earned in Neon Survivor and verified by the game server.",
+    badgeVerified: "Verified",
+    badgeMinting: "Minting",
+    badgeOnchain: "On Ronin",
     lastPlayed: "last played",
     achievementNames: {
       first_play: ["🎮", "First play", "Played a Goriant game"],
