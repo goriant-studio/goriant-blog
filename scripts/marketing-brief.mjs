@@ -154,6 +154,17 @@ function render(data, cad, today, error) {
         : ['- Chưa có.']),
     );
 
+    if (data.posts) {
+      L.push('', '## Bài → lượt chơi / đăng ký (28 ngày)');
+      L.push(
+        ...(data.posts.length
+          ? data.posts.map(
+              (r) => `- ${safe(r.post)}: ${n(r.players)} người chơi (${n(r.embed_plays)} từ khung trong bài), ${n(r.signups)} tài khoản mới`,
+            )
+          : ['- Chưa có lượt chơi nào bắt đầu từ bài blog.']),
+      );
+    }
+
     L.push('', '## Game (7 ngày)');
     L.push(...(data.games.length ? data.games.map((r) => `- ${safe(r.game_id)}: ${n(r.plays)} lượt chơi${delta(r.plays, r.prev_plays)}`) : ['- Chưa có lượt chơi.']));
 

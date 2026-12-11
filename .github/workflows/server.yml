@@ -134,6 +134,8 @@ jobs:
           node test/marketing.mjs
           node test/marketing-b.mjs
           node test/marketing-c.mjs
+          # blog → game → account funnel (source_post) + its brief section
+          node test/funnel.mjs
           # weekly leaderboard post (site script): formats against this API's boards, posts nothing
           LEADERBOARD_API=$B node ../scripts/post-weekly-board.mjs --dry-run | tee weekly-board.txt
           grep -q "utm_campaign=weekly_board" weekly-board.txt

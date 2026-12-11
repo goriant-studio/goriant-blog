@@ -71,7 +71,7 @@ const top7 = (cols, extra = '') =>
   );
 
 export async function buildBrief() {
-  const [windows, sources, landings, campaigns, channels, games, outreach, nudges, lifecycle, push, totals] =
+  const [windows, sources, landings, campaigns, channels, games, outreach, nudges, lifecycle, push, totals, posts] =
     await Promise.all([
       Promise.all(WINDOWS.map(windowTotals)),
       top7('source, medium'),
@@ -114,6 +114,18 @@ export async function buildBrief() {
         `select (select count(*)::int from "user") as users,
                 (select count(*)::int from email_subscribers where status = 'active') as subscribers`,
       ),
+      // M1.5: blog post → players (distinct visitors who played after reading it) and new accounts, 28 days.
+      pool.query(
+        `select props->>'source_post' as post,
+                count(distinct visitor) filter (where name = 'play.from_post')::int as players,
+                count(*) filter (where name = 'play.from_post' and props->>'place' = 'post_embed')::int as embed_plays,
+                count(*) filter (where name = 'play.from_post')::int as plays,
+                count(distinct user_id) filter (where name = 'signup.from_post')::int as signups
+         from events
+         where name in ('play.from_post', 'signup.from_post') and ${CUR('created_at::date')}
+         group by 1 order by players desc, signups desc, post limit ${TOP}`,
+        [28],
+      ),
     ]);
   const nudgesOut = {};
   for (const r of nudges.rows) (nudgesOut[r.id] ??= {})[r.action] = r.n;
@@ -132,6 +144,7 @@ export async function buildBrief() {
     nudges: nudgesOut,
     lifecycle: lifecycle.rows,
     push: push.rows[0],
+    posts: posts.rows,
   };
 }
 

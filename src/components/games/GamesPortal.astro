@@ -255,7 +255,7 @@ const rows = categories
     const card = e.target.closest(".game-card[data-playable='1']");
     if (!card) return;
     // External games open on their own site, so count the play here.
-    if (card.target === "_blank") window.GoriantCloud?.trackPlay(card.dataset.slug);
+    if (card.target === "_blank") window.GoriantCloud?.trackPlay(card.dataset.slug, "portal");
     const slug = card.dataset.slug;
     const recent = [slug, ...readRecent().filter((s) => s !== slug)].slice(0, MAX_RECENT);
     try {

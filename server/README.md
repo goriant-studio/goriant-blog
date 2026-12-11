@@ -35,7 +35,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/admin/users/:id/ban` | admin; `{reason?}` (≤200 chars); bans the player (`user_bans`), deletes their sessions; banned players get `401` everywhere; admins and self can't be banned |
 | POST | `/api/admin/users/:id/unban` | admin; lifts the ban (the player must sign in again) |
 | GET | `/api/games/stats?ids=a,b` | public; `{ stats: { slug: { plays, plays_7d, likes, liked, hot } } }`, max 50 slugs; `hot = plays_7d + 3 × likes` |
-| POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day |
+| POST | `/api/games/:slug/play` | counts one play per visitor (user or salted IP+UA hash) per game per day; optional JSON `{source_post, lang, place}` (post read in the tab in the last 30 min; place `post_embed`/`play_page`/`portal`) → one `play.from_post` event per visitor, game and post per day |
 | PUT/DELETE | `/api/games/:slug/like` | signed in; like / unlike a game |
 | GET | `/api/users/:id` | public profile: name, avatar, stats, played games, best scores + rank, likes, recent comments, achievements (never email) |
 | PATCH | `/api/users/me` | signed in; `{name}` 1–40 chars |
@@ -59,7 +59,8 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | GET/POST | `/api/subscribe/unsubscribe?i=&s=` | HMAC-signed one-click unsubscribe for email-only subscribers |
 | POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; visits older than 1 year are deleted (1 min after start, then daily); `X-Counted: 1\|0` |
 | GET | `/api/admin/traffic?days=&source=&medium=` | admin; traffic sources report: totals (+ previous period), daily series, top sources, mediums, campaigns, referrers, landing pages, countries, devices, langs, 50 latest visits (days 1–365, default 30) |
-| GET | `/api/admin/brief` | `Authorization: Bearer $BRIEF_TOKEN` (or admin session); daily marketing brief numbers, aggregates only: visits/visitors/plays/signups/email subscribers for yesterday, 7 and 28 days (each vs the period before), top sources, landing pages and UTM campaigns (7 days), source → visitors who played (28 days), plays per game, outreach per campaign, nudges, push, lifecycle |
+| GET | `/api/admin/brief` | `Authorization: Bearer $BRIEF_TOKEN` (or admin session); daily marketing brief numbers, aggregates only: visits/visitors/plays/signups/email subscribers for yesterday, 7 and 28 days (each vs the period before), top sources, landing pages and UTM campaigns (7 days), source → visitors who played (28 days), plays per game, outreach per campaign, nudges, push, lifecycle, blog post → players / new accounts (28 days) |
+| POST | `/api/funnel/signup` | signed in; `{source_post, lang?}` → `204`; credits a new account (< 30 min old) to the blog post read before it, once (`signup.from_post` event) |
 | GET | `/health` | |
 
 Achievements are computed from plays, comments, likes and leaderboard ranks (`first_play`, `explorer`, `first_comment`,

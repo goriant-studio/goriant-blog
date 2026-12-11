@@ -16,6 +16,7 @@ import SeriesBox from "../../../components/blog/SeriesBox.astro";
 import PostNav from "../../../components/blog/PostNav.astro";
 import ShareButtons from "../../../components/blog/ShareButtons.astro";
 import PostReactions from "../../../components/blog/PostReactions.astro";
+import PostSource from "../../../components/blog/PostSource.astro";
 import SubscribeForm from "../../../components/blog/SubscribeForm.astro";
 import PlayableEmbed from "../../../components/mdx/PlayableEmbed.astro";
 import { mdxComponents } from "../../../components/mdx";
@@ -161,6 +162,7 @@ const jsonLd = [
     <PlayableEmbed game={post.data.game} lang="en" />
   )}
 
+  <PostSource lang="en" slug={currentSlug} />
   <PostReactions lang="en" slug={currentSlug} />
   <Nudge lang="en" page="post" game={post.data.game} />
   <ShareButtons lang="en" url={pageUrl} title={post.data.title} />
