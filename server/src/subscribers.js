@@ -8,7 +8,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { pool } from './db.js';
 import { emailEnabled, esc, sendEmails } from './notify.js';
-import { readJson } from './util.js';
+import { clientIp, readJson } from './util.js';
 
 const env = process.env;
 const SECRET = env.BETTER_AUTH_SECRET || '';
@@ -33,11 +33,7 @@ const confirmUrl = (id) => `${API_URL}/api/subscribe/confirm?i=${id}&s=${sign('c
 const hits = new Map();
 const LIMIT = 5;
 const WINDOW_MS = 60 * 60 * 1000;
-const ipKey = (c) => {
-  const h = c.req.raw.headers;
-  const ip = h.get('cf-connecting-ip') || h.get('x-real-ip') || (h.get('x-forwarded-for') || '').split(',')[0].trim();
-  return createHash('sha256').update(`${SECRET}|${ip}`).digest('base64url').slice(0, 16);
-};
+const ipKey = (c) => createHash('sha256').update(`${SECRET}|${clientIp(c)}`).digest('base64url').slice(0, 16);
 const limited = (key) => {
   const now = Date.now();
   const list = (hits.get(key) || []).filter((t) => now - t < WINDOW_MS);

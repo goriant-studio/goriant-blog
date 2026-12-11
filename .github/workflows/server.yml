@@ -89,6 +89,11 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -X PUT -d '{"score":-1}' "$B/api/scores/Snake3D")" = 400
           curl -fsS "$B/api/leaderboard" | tee /dev/stderr | grep -q '"score":42'
           curl -fsS -b jar "$B/api/leaderboard/Snake3D" | grep -q '"me":true'
+          # per-game score cap; /update-user: only a 1-40 char name, never an image URL
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -X PUT -d '{"score":10001}' "$B/api/scores/Snake3D")" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -d '{"image":"https://evil.example/t.png"}' "$B/api/auth/update-user")" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -H "$O" -H "$J" -d "{\"name\":\"$(printf 'x%.0s' $(seq 1 41))\"}" "$B/api/auth/update-user")" = 400
+          curl -fsS -b jar -H "$O" -H "$J" -d '{"name":"  CI  "}' "$B/api/auth/update-user" > /dev/null
           # comments: auth, create, read, escape-safe body, reply, edit, validation, delete
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d '{"target":"blog/ci-post","body":"x"}' "$B/api/comments")" = 401
           curl -fsS "$B/api/comments?target=blog/ci-post" | grep -q '"comments":\[\]'

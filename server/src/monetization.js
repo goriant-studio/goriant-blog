@@ -185,7 +185,7 @@ adminMoney.delete('/revenue/:id', async (c) => {
 // ---------------------------------------------------------------- Ko-fi: /api/webhooks/kofi (T3.5)
 // Ko-fi → Settings → API → Webhook URL https://api.goriant.com/api/webhooks/kofi ; the verification token
 // goes in KOFI_VERIFICATION_TOKEN. Ko-fi POSTs a form with one field `data` (JSON). Every payment is
-// stored once (by transaction id), added to the revenue log, and — when its email matches a goriant.com
+// stored once (by transaction id), added to the revenue log, and — when its email matches a verified goriant.com
 // account — turns that player's supporter badge on for SUPPORT_DAYS days (extended by each payment).
 export const webhooks = new Hono();
 
@@ -220,8 +220,10 @@ webhooks.post('/kofi', async (c) => {
   const sub = data.is_subscription_payment === true;
   const name = typeof data.from_name === 'string' ? data.from_name.trim().slice(0, 100) : null;
 
+  // Verified addresses only: email/password sign-up does not verify, so anyone could claim a payer's address.
+  // Unmatched payments stay in the admin list and can be linked by hand (/payments/:id/link).
   const { rows: [user] } = email
-    ? await pool.query('select id from "user" where lower(email) = $1 limit 1', [email])
+    ? await pool.query('select id from "user" where lower(email) = $1 and "emailVerified" = true limit 1', [email])
     : { rows: [] };
   const { rowCount } = await pool.query(
     `insert into support_payments (id, provider, type, email, from_name, amount, currency, is_subscription, tier_name, message, user_id, created_at)

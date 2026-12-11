@@ -1,7 +1,8 @@
 // Smoke test for traffic sources: POST /api/track (referrer + UTM classification, merging, bots) and the admin report.
-// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com (run after admin.mjs, which creates it):
-//   API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com node test/traffic.mjs
+// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com, and its DATABASE_URL:
+//   DATABASE_URL=... API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com node test/traffic.mjs
 import assert from 'node:assert/strict';
+import { markEmailVerified } from './verify-email.mjs';
 
 const B = (process.env.API_URL || 'http://127.0.0.1:8795').replace(/\/$/, '');
 const ORIGIN = 'http://localhost:4321';
@@ -61,6 +62,7 @@ const req = async (method, path, body) => {
 let s = await req('POST', '/api/auth/sign-in/email', { email: ADMIN_EMAIL, password: PASSWORD });
 if (s.status !== 200) s = await req('POST', '/api/auth/sign-up/email', { email: ADMIN_EMAIL, password: PASSWORD, name: 'CI Admin' });
 assert.equal(s.status, 200, `admin sign-in: ${s.text}`);
+await markEmailVerified(ADMIN_EMAIL);
 
 assert.equal((await req('GET', '/api/admin/traffic?days=0')).status, 400);
 const rep = await req('GET', '/api/admin/traffic?days=7');

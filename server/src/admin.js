@@ -274,7 +274,7 @@ admin.post('/users/:id/ban', async (c) => {
   if (reason && reason.length > 200) return c.json({ error: 'reason must be at most 200 characters' }, 400);
   if (id === c.get('user').id) return c.json({ error: 'cannot ban yourself' }, 400);
 
-  const { rows: [user] } = await pool.query('select id, email from "user" where id = $1', [id]);
+  const { rows: [user] } = await pool.query('select id, email, "emailVerified" from "user" where id = $1', [id]);
   if (!user) return c.json({ error: 'not found' }, 404);
   if (isAdmin(user)) return c.json({ error: 'cannot ban an admin' }, 400);
 

@@ -1,16 +1,33 @@
 import { randomBytes } from 'node:crypto';
 import { betterAuth } from 'better-auth';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { siwe } from 'better-auth/plugins';
 import { pool } from './db.js';
 import { roninChain, shortAddress, verifyRoninMessage } from './ronin.js';
 
 const env = process.env;
 
-// Any https://goriant.com or https://<sub>.goriant.com page may call the API.
-export const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)?goriant\.com$/;
+// Pages that may call the API with credentials: the site and the game subdomains actually in use.
+// Not every *.goriant.com: a forgotten or taken-over subdomain must not get credentialed CORS.
+// ALLOWED_ORIGINS (comma list of exact origins) replaces the default list, e.g. when a game moves.
+const DEFAULT_ORIGINS = [
+  'https://goriant.com',
+  'https://www.goriant.com',
+  'https://api.goriant.com',
+  'https://neon.goriant.com',
+  'https://hearth.goriant.com',
+  'https://quantum.goriant.com',
+  'https://rpg.goriant.com',
+  'https://your-city.goriant.com',
+];
+export const ALLOWED_ORIGINS = new Set(
+  env.ALLOWED_ORIGINS
+    ? env.ALLOWED_ORIGINS.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean)
+    : DEFAULT_ORIGINS,
+);
 const DEV_ORIGINS = ['http://localhost:4321', 'http://127.0.0.1:4321'];
 export const isAllowedOrigin = (origin) =>
-  !!origin && (ORIGIN_RE.test(origin) || (env.NODE_ENV !== 'production' && DEV_ORIGINS.includes(origin)));
+  !!origin && (ALLOWED_ORIGINS.has(origin) || (env.NODE_ENV !== 'production' && DEV_ORIGINS.includes(origin)));
 
 const socialProviders = {};
 if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) {
@@ -45,6 +62,37 @@ const plugins = [
   }),
 ];
 
+// Banned players cannot sign in with a password or edit their account; elsewhere sessionOf (util.js)
+// already treats them as guests. /update-user may only change `name`, with the same rule as PATCH /api/users/me:
+// the avatar comes from the login provider and the site never sets it (an arbitrary URL would let anyone
+// make every viewer's browser fetch a tracking image).
+const isBanned = async (userId) =>
+  !!userId && (await pool.query('select 1 from user_bans where user_id = $1', [userId])).rowCount > 0;
+const guardAuthRequests = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === '/sign-in/email') {
+    const email = typeof ctx.body?.email === 'string' ? ctx.body.email.trim().toLowerCase() : '';
+    const { rows: [u] } = email
+      ? await pool.query('select id from "user" where lower(email) = $1 limit 1', [email])
+      : { rows: [] };
+    if (await isBanned(u?.id)) throw new APIError('FORBIDDEN', { message: 'account banned' });
+    return;
+  }
+  if (ctx.path !== '/update-user') return;
+  const session = await getSessionFromCtx(ctx);
+  if (!session) return; // the endpoint answers 401 itself
+  if (await isBanned(session.user.id)) throw new APIError('FORBIDDEN', { message: 'account banned' });
+  const body = ctx.body ?? {};
+  const extra = Object.keys(body).filter((k) => k !== 'name');
+  if (extra.length) throw new APIError('BAD_REQUEST', { message: `cannot change: ${extra.join(', ')}` });
+  if ('name' in body) {
+    const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+    if (!name || [...name].length > 40 || /[\u0000-\u001F\u007F]/.test(name)) {
+      throw new APIError('BAD_REQUEST', { message: 'name must be 1-40 characters' });
+    }
+    return { context: { body: { ...body, name } } };
+  }
+});
+
 // Social (OAuth) providers only: the site renders one redirect button per entry. SIWE is reported separately.
 export const enabledProviders = Object.keys(socialProviders);
 
@@ -64,6 +112,7 @@ export const auth = betterAuth({
   },
   socialProviders,
   plugins,
+  hooks: { before: guardAuthRequests },
   session: {
     expiresIn: 60 * 60 * 24 * 60, // 60 days
     updateAge: 60 * 60 * 24, // refresh daily
@@ -79,8 +128,9 @@ export const auth = betterAuth({
     crossSubDomainCookies: env.COOKIE_DOMAIN
       ? { enabled: true, domain: env.COOKIE_DOMAIN }
       : { enabled: false },
+    // Only X-Real-IP: nginx sets it (from CF-Connecting-IP, Cloudflare ranges only) and overwrites client values.
     ipAddress: {
-      ipAddressHeaders: ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'],
+      ipAddressHeaders: ['x-real-ip'],
     },
   },
 });

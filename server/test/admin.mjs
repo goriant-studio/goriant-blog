@@ -1,7 +1,8 @@
 // Smoke test for the admin API: auth gates (401/403), admin session, stats, lists, moderation and score-removal logging.
-// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com:
-//   API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com node test/admin.mjs
+// Needs a running API with COMMENT_ADMIN_EMAILS including ci-admin@example.com, and its DATABASE_URL:
+//   DATABASE_URL=... API_URL=http://127.0.0.1:8795 COMMENT_ADMIN_EMAILS=ci-admin@example.com node test/admin.mjs
 import assert from 'node:assert/strict';
+import { markEmailVerified } from './verify-email.mjs';
 
 const B = (process.env.API_URL || 'http://127.0.0.1:8795').replace(/\/$/, '');
 const ORIGIN = 'http://localhost:4321';
@@ -64,7 +65,11 @@ await sleep(SIGNUP_GAP_MS);
 const signUp = await admin('POST', '/api/auth/sign-up/email', { email: ADMIN_EMAIL, password: PASSWORD, name: 'CI Admin' });
 if (signUp.status !== 200) {
   ok(await admin('POST', '/api/auth/sign-in/email', { email: ADMIN_EMAIL, password: PASSWORD }), 'sign in admin');
+} else {
+  // Anyone can sign up with an admin's address: it only counts once verified.
+  assert.equal((await admin('GET', '/api/admin/me')).status, 403, 'unverified admin email is not admin');
 }
+await markEmailVerified(ADMIN_EMAIL);
 const me = ok(await admin('GET', '/api/admin/me'), 'admin me');
 assert.equal(me.admin, true);
 assert.equal(me.user.email, ADMIN_EMAIL);
