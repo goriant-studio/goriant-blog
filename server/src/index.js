@@ -15,7 +15,7 @@ import { closePreviousSeasonLater, recordSeasonScore, seasonOf, SEASON_RE } from
 import { adminDigest } from './digest.js';
 import { postsApi } from './posts.js';
 import { subscribe } from './subscribers.js';
-import { adminTraffic, track } from './traffic.js';
+import { adminTraffic, startVisitRetention, track } from './traffic.js';
 
 const MAX_SAVE_BYTES = 256 * 1024;
 const GAME_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -271,3 +271,4 @@ app.onError((err, c) => {
 const port = Number(process.env.PORT || 8795);
 const hostname = process.env.HOST || '127.0.0.1';
 serve({ fetch: app.fetch, port, hostname }, () => console.log(`goriant-api listening on ${hostname}:${port}`));
+startVisitRetention();
