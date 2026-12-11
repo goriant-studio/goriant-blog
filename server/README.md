@@ -57,7 +57,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/subscribe` | `{ email, lang?, website? }` (website = honeypot); email-only devlog subscription, sends a confirmation email (double opt-in); same answer for known addresses; 5 / hour per IP; `503` if email is off |
 | GET | `/api/subscribe/confirm?i=&s=` | HMAC-signed link from the confirmation email → subscriber active |
 | GET/POST | `/api/subscribe/unsubscribe?i=&s=` | HMAC-signed one-click unsubscribe for email-only subscribers |
-| POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; `X-Counted: 1\|0` |
+| POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; visits older than 1 year are deleted (1 min after start, then daily); `X-Counted: 1\|0` |
 | GET | `/api/admin/traffic?days=&source=&medium=` | admin; traffic sources report: totals (+ previous period), daily series, top sources, mediums, campaigns, referrers, landing pages, countries, devices, langs, 50 latest visits (days 1–365, default 30) |
 | GET | `/health` | |
 

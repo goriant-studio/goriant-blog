@@ -124,6 +124,34 @@ track.post('/', bodyLimit({ maxSize: 4096, onError: (c) => c.body(null, 413) }),
   return c.body(null, 204);
 });
 
+// ---- retention: visits older than a year are deleted ----
+const PRUNE_BATCH = 10_000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Deletes visits older than one year, in batches so the table is never locked for long. Returns the count. */
+export async function pruneOldVisits() {
+  let total = 0;
+  for (;;) {
+    const { rowCount } = await pool.query(
+      `delete from site_visits where id in (
+         select id from site_visits where day < current_date - interval '1 year' limit ${PRUNE_BATCH}
+       )`,
+    );
+    total += rowCount;
+    if (rowCount < PRUNE_BATCH) return total;
+  }
+}
+
+/** Prunes shortly after start, then once a day. Errors are logged, never thrown. */
+export function startVisitRetention() {
+  const run = () =>
+    pruneOldVisits()
+      .then((n) => n && console.log(`site_visits: deleted ${n} visits older than 1 year`))
+      .catch((err) => console.error('site_visits prune failed:', err));
+  setTimeout(run, 60_000).unref();
+  setInterval(run, DAY_MS).unref();
+}
+
 export const adminTraffic = new Hono();
 adminTraffic.use('*', requireAdmin);
 
