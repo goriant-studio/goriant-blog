@@ -1,0 +1,23 @@
+---
+// Traffic sources beacon (see server/src/traffic.js and /admin/traffic/). Put it in every page <head>.
+---
+<script is:inline>
+  (function () {
+    try {
+      var api = window.GORIANT_API_URL;
+      if (!api && location.hostname !== "goriant.com") return; // no dev/preview noise in production stats
+      var ref = document.referrer, own = false;
+      try { own = !!ref && /(^|\.)goriant\.com$|^localhost$/.test(new URL(ref).hostname); } catch (e) {}
+      var tagged = /[?&](utm_[a-z]+|gclid|fbclid|ttclid|msclkid)=/.test(location.search);
+      // A new visit = a tagged link, an arrival from another site, or the first referrer-less page of this tab.
+      // Moving between our own pages is never a new visit (the server also merges repeats within 30 min).
+      if (!tagged && (own || (!ref && sessionStorage.getItem("gt_visit")))) return;
+      sessionStorage.setItem("gt_visit", "1");
+      var body = JSON.stringify({ ref: own ? "" : ref, url: location.pathname + location.search, lang: document.documentElement.lang });
+      var url = (api || "https://api.goriant.com").replace(/\/$/, "") + "/api/track";
+      if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain" })))) {
+        fetch(url, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+      }
+    } catch (e) {}
+  })();
+</script>

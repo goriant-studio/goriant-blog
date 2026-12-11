@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import TrafficBeacon from "../components/TrafficBeacon.astro";
 
 // Language chooser at goriant.com/ (x-default for the two home pages).
 const site = Astro.site!;
@@ -52,6 +53,7 @@ const jsonLd = {
 
       gtag("config", "G-NKK2J5VMHS");
     </script>
+    <TrafficBeacon />
   </head>
   <body>
     <main

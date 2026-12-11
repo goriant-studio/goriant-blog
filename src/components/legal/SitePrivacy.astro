@@ -15,7 +15,7 @@ type Section = { title: string; items: string[] };
 const content: Record<Lang, { title: string; updated: string; intro: string; sections: Section[]; contact: string }> = {
   en: {
     title: "Goriant Privacy Policy",
-    updated: "Last updated: December 10, 2026 (templates, affiliate links)",
+    updated: "Last updated: December 11, 2026 (visit sources)",
     intro:
       "This policy covers goriant.com, its game pages and the games hosted on *.goriant.com. Apps with their own policy (for example J IDE Lite or Snake 3D on Android) follow that policy instead.",
     sections: [
@@ -41,6 +41,7 @@ const content: Record<Lang, { title: string; updated: string; intro: string; sec
         items: [
           "A sign-in cookie on .goriant.com keeps you signed in across our games.",
           "We use Google Analytics 4 to count visits, pages and game plays. Google sets its own cookies for this.",
+          "Our own visit log records, once per visit, where you came from (the referring site's address without its query, or the utm_ tags on the link), the page you landed on, your country (from Cloudflare), device type and language. It uses the same salted hash as play counts, never your IP address, and sets no cookie.",
         ],
       },
       {
@@ -83,7 +84,7 @@ const content: Record<Lang, { title: string; updated: string; intro: string; sec
   },
   vi: {
     title: "Chính sách quyền riêng tư của Goriant",
-    updated: "Cập nhật lần cuối: 10/12/2026",
+    updated: "Cập nhật lần cuối: 11/12/2026",
     intro:
       "Chính sách này áp dụng cho goriant.com, các trang game và các game chạy trên *.goriant.com. Ứng dụng có chính sách riêng (ví dụ J IDE Lite hay Snake 3D trên Android) thì theo chính sách đó.",
     sections: [
@@ -109,6 +110,7 @@ const content: Record<Lang, { title: string; updated: string; intro: string; sec
         items: [
           "Cookie đăng nhập trên .goriant.com giữ bạn đăng nhập ở mọi game của tụi mình.",
           "Tụi mình dùng Google Analytics 4 để đếm lượt xem, trang và lượt chơi. Google đặt cookie riêng cho việc này.",
+          "Nhật ký lượt vào của riêng tụi mình ghi lại, mỗi lượt vào một lần: bạn đến từ đâu (địa chỉ trang giới thiệu, bỏ phần tham số, hoặc thẻ utm_ trên link), trang bạn vào đầu tiên, quốc gia (từ Cloudflare), loại thiết bị và ngôn ngữ. Nó dùng cùng mã băm có muối như lượt chơi, không lưu địa chỉ IP và không đặt cookie.",
         ],
       },
       {

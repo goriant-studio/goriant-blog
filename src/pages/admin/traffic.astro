@@ -1,0 +1,312 @@
+---
+// Nguồn truy cập: khách đến từ đâu (referrer + UTM). Mỗi lượt vào site là một dòng, không phải mỗi trang.
+// Dữ liệu: GET /api/admin/traffic (server/src/traffic.js), ghi bởi components/TrafficBeacon.astro.
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Nguồn truy cập">
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold">Nguồn truy cập</h1>
+        <p class="mt-1 max-w-2xl text-sm text-neutral-400">
+          Mỗi lượt vào site tính một lần (đi giữa các trang trong site không tính thêm). Nguồn lấy từ UTM trên link nếu có,
+          không thì từ referrer. "direct" là không biết nguồn: gõ thẳng địa chỉ, bookmark, hoặc mở trong app như Zalo hay Messenger.
+          Nên gắn UTM khi share link.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <select id="tr-days" class="rounded bg-white/5 px-2 py-1.5">
+          <option value="1">Hôm nay</option>
+          <option value="7">7 ngày</option>
+          <option value="30" selected>30 ngày</option>
+          <option value="90">90 ngày</option>
+          <option value="365">365 ngày</option>
+        </select>
+        <span id="tr-filter" hidden class="flex items-center gap-2 rounded bg-pink-500/20 px-2 py-1">
+          <span id="tr-filter-label"></span>
+          <button type="button" id="tr-clear" class="text-pink-200 hover:text-white" title="Bỏ lọc">✕</button>
+        </span>
+      </div>
+    </div>
+
+    <p id="tr-status" class="text-sm text-neutral-400">Đang tải…</p>
+
+    <div id="tr-body" hidden class="space-y-8">
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="rounded border border-white/10 p-4">
+          <div class="text-sm text-neutral-400">Lượt vào</div>
+          <div id="tr-visits" class="text-3xl font-bold"></div>
+          <div id="tr-visits-delta" class="text-xs"></div>
+        </div>
+        <div class="rounded border border-white/10 p-4">
+          <div class="text-sm text-neutral-400">Khách (khác nhau)</div>
+          <div id="tr-visitors" class="text-3xl font-bold"></div>
+          <div id="tr-visitors-delta" class="text-xs"></div>
+        </div>
+        <div class="rounded border border-white/10 p-4">
+          <div class="text-sm text-neutral-400">Nguồn lớn nhất (không tính direct)</div>
+          <div id="tr-topsrc" class="truncate text-3xl font-bold"></div>
+          <div id="tr-topsrc-share" class="text-xs text-neutral-400"></div>
+        </div>
+      </div>
+
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">Theo ngày</h2>
+        <div id="tr-chart" class="flex h-40 items-end gap-px rounded border border-white/10 p-2"></div>
+        <div id="tr-chart-axis" class="mt-1 flex justify-between text-xs text-neutral-500"></div>
+      </section>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h2 class="mb-1 text-lg font-semibold">Nguồn</h2>
+          <p class="mb-3 text-xs text-neutral-500">Bấm vào nguồn để lọc cả trang theo nguồn đó.</p>
+          <div id="tr-sources"></div>
+        </section>
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Kênh (medium)</h2>
+          <div id="tr-mediums"></div>
+        </section>
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Chiến dịch (utm_campaign)</h2>
+          <div id="tr-campaigns"></div>
+        </section>
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Trang giới thiệu (referrer)</h2>
+          <div id="tr-referrers"></div>
+        </section>
+        <section>
+          <h2 class="mb-3 text-lg font-semibold">Trang đáp</h2>
+          <div id="tr-landings"></div>
+        </section>
+        <section class="grid gap-6 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <div><h2 class="mb-3 text-lg font-semibold">Quốc gia</h2><div id="tr-countries"></div></div>
+          <div><h2 class="mb-3 text-lg font-semibold">Thiết bị</h2><div id="tr-devices"></div></div>
+          <div><h2 class="mb-3 text-lg font-semibold">Ngôn ngữ</h2><div id="tr-langs"></div></div>
+        </section>
+      </div>
+
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">50 lượt vào gần nhất</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-neutral-400">
+              <tr><th class="py-1 pr-3">Lúc</th><th class="pr-3">Nguồn</th><th class="pr-3">Chiến dịch</th><th class="pr-3">Referrer</th><th class="pr-3">Trang đáp</th><th class="pr-3">Nước</th><th>Thiết bị</th></tr>
+            </thead>
+            <tbody id="tr-recent"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="rounded border border-white/10 p-4">
+      <h2 class="text-lg font-semibold">Tạo link có UTM</h2>
+      <p class="mb-3 text-sm text-neutral-400">Dán link bài/game, chọn nơi sẽ share, rồi copy link này đi đăng.</p>
+      <form id="utm-form" class="grid gap-3 text-sm md:grid-cols-2">
+        <label class="flex flex-col gap-1 md:col-span-2">Link
+          <input name="url" type="url" required placeholder="https://goriant.com/vi/blog/..." class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Nguồn (utm_source)
+          <input name="source" list="utm-sources" required placeholder="facebook" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Kênh (utm_medium)
+          <input name="medium" list="utm-mediums" placeholder="social" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Chiến dịch (utm_campaign)
+          <input name="campaign" placeholder="neon-launch" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <label class="flex flex-col gap-1">Nội dung (utm_content, tuỳ chọn)
+          <input name="content" placeholder="group-unity-vn" class="rounded bg-white/5 px-2 py-1.5" />
+        </label>
+        <datalist id="utm-sources">
+          <option value="facebook"></option><option value="zalo"></option><option value="reddit"></option>
+          <option value="discord"></option><option value="x"></option><option value="youtube"></option>
+          <option value="tiktok"></option><option value="itch"></option><option value="newsletter"></option>
+        </datalist>
+        <datalist id="utm-mediums">
+          <option value="social"></option><option value="group"></option><option value="email"></option>
+          <option value="video"></option><option value="referral"></option><option value="cpc"></option>
+        </datalist>
+        <div class="flex flex-wrap items-center gap-2 md:col-span-2">
+          <input id="utm-out" readonly class="min-w-0 flex-1 rounded bg-black/40 px-2 py-1.5 font-mono text-xs" placeholder="Link sẽ hiện ở đây" />
+          <button type="button" id="utm-copy" class="rounded bg-pink-500 px-4 py-1.5 font-semibold hover:bg-pink-400">Copy</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { adminFetch, type AdminApiError } from "../../lib/admin-api";
+
+  type Row = { visits: number; visitors: number; [k: string]: string | number | null };
+  type Totals = { visits: number; visitors: number };
+  type Report = {
+    days: number;
+    filter: { source: string | null; medium: string | null };
+    totals: Totals;
+    previous: Totals;
+    daily: { day: string; visits: number; visitors: number }[];
+    sources: Row[]; mediums: Row[]; campaigns: Row[]; referrers: Row[]; landings: Row[];
+    countries: Row[]; devices: Row[]; langs: Row[];
+    recent: { created_at: string; source: string; medium: string; campaign: string | null; ref_url: string | null; landing: string; country: string | null; device: string | null }[];
+  };
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const daysSel = $("tr-days") as HTMLSelectElement;
+  const filter: { source: string | null; medium: string | null } = { source: null, medium: null };
+  const fmt = (n: number) => n.toLocaleString("vi-VN");
+
+  const delta = (el: HTMLElement, now: number, before: number) => {
+    if (!before) {
+      el.textContent = now ? "kỳ trước: 0" : "";
+      el.className = "text-xs text-neutral-500";
+      return;
+    }
+    const pct = Math.round(((now - before) / before) * 100);
+    el.textContent = `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% so với kỳ trước (${fmt(before)})`;
+    el.className = `text-xs ${pct >= 0 ? "text-emerald-400" : "text-red-400"}`;
+  };
+
+  /** Ranked list with a share bar. `label` builds the row text; `onPick` makes it clickable. */
+  function list(id: string, rows: Row[], label: (r: Row) => string, onPick?: (r: Row) => void) {
+    const box = $(id);
+    box.replaceChildren();
+    if (!rows.length) {
+      box.innerHTML = '<p class="text-sm text-neutral-500">Chưa có dữ liệu.</p>';
+      return;
+    }
+    const max = Math.max(...rows.map((r) => r.visits));
+    for (const r of rows.slice(0, 15)) {
+      const row = document.createElement(onPick ? "button" : "div");
+      row.className = "relative mb-1 flex w-full items-center justify-between gap-3 overflow-hidden rounded px-2 py-1 text-left text-sm" +
+        (onPick ? " hover:ring-1 hover:ring-pink-400/60" : "");
+      const bar = document.createElement("span");
+      bar.className = "absolute inset-y-0 left-0 bg-pink-500/15";
+      bar.style.width = `${(r.visits / max) * 100}%`;
+      const name = document.createElement("span");
+      name.className = "relative truncate";
+      name.textContent = label(r);
+      name.title = label(r);
+      const n = document.createElement("span");
+      n.className = "relative shrink-0 tabular-nums text-neutral-300";
+      n.textContent = `${fmt(r.visits)} · ${fmt(r.visitors)} khách`;
+      row.append(bar, name, n);
+      if (onPick) row.addEventListener("click", () => onPick(r));
+      box.append(row);
+    }
+  }
+
+  function chart(daily: Report["daily"]) {
+    const box = $("tr-chart");
+    box.replaceChildren();
+    const max = Math.max(1, ...daily.map((d) => d.visits));
+    for (const d of daily) {
+      const col = document.createElement("div");
+      col.className = "flex-1 rounded-t bg-pink-500/70 hover:bg-pink-400";
+      col.style.height = `${Math.max(d.visits ? 2 : 0, (d.visits / max) * 100)}%`;
+      col.title = `${d.day}: ${d.visits} lượt vào, ${d.visitors} khách`;
+      box.append(col);
+    }
+    $("tr-chart-axis").innerHTML = "";
+    for (const d of [daily[0], daily[daily.length - 1]]) {
+      const s = document.createElement("span");
+      s.textContent = d?.day ?? "";
+      $("tr-chart-axis").append(s);
+    }
+  }
+
+  function setFilter(source: string | null, medium: string | null) {
+    filter.source = source;
+    filter.medium = medium;
+    $("tr-filter").hidden = !source && !medium;
+    $("tr-filter-label").textContent = [source && `nguồn: ${source}`, medium && `kênh: ${medium}`].filter(Boolean).join(" · ");
+    load();
+  }
+
+  async function load() {
+    const status = $("tr-status");
+    status.textContent = "Đang tải…";
+    const q = new URLSearchParams({ days: daysSel.value });
+    if (filter.source) q.set("source", filter.source);
+    if (filter.medium) q.set("medium", filter.medium);
+    try {
+      const r = await adminFetch<Report>(`/api/admin/traffic?${q}`);
+      status.textContent = "";
+      $("tr-body").hidden = false;
+      $("tr-visits").textContent = fmt(r.totals.visits);
+      $("tr-visitors").textContent = fmt(r.totals.visitors);
+      delta($("tr-visits-delta"), r.totals.visits, r.previous.visits);
+      delta($("tr-visitors-delta"), r.totals.visitors, r.previous.visitors);
+      const top = r.sources.find((s) => s.source !== "direct");
+      $("tr-topsrc").textContent = top ? String(top.source) : "–";
+      $("tr-topsrc-share").textContent = top && r.totals.visits ? `${Math.round((top.visits / r.totals.visits) * 100)}% lượt vào` : "";
+
+      chart(r.daily);
+      list("tr-sources", r.sources, (x) => `${x.source} / ${x.medium}`, (x) => setFilter(String(x.source), null));
+      list("tr-mediums", r.mediums, (x) => String(x.medium), (x) => setFilter(filter.source, String(x.medium)));
+      list("tr-campaigns", r.campaigns, (x) => `${x.campaign} (${x.source} / ${x.medium})`);
+      list("tr-referrers", r.referrers, (x) => String(x.ref_url));
+      list("tr-landings", r.landings, (x) => String(x.landing));
+      list("tr-countries", r.countries, (x) => String(x.country ?? "?"));
+      list("tr-devices", r.devices, (x) => String(x.device ?? "?"));
+      list("tr-langs", r.langs, (x) => String(x.lang ?? "?"));
+
+      const tbody = $("tr-recent");
+      tbody.replaceChildren();
+      for (const v of r.recent) {
+        const tr = document.createElement("tr");
+        tr.className = "border-t border-white/5";
+        const cells = [
+          new Date(v.created_at).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
+          `${v.source} / ${v.medium}`, v.campaign ?? "", v.ref_url ?? "", v.landing, v.country ?? "", v.device ?? "",
+        ];
+        for (const [i, text] of cells.entries()) {
+          const td = document.createElement("td");
+          td.className = "max-w-xs truncate py-1 pr-3" + (i === 0 ? " whitespace-nowrap text-neutral-400" : "");
+          td.textContent = text;
+          td.title = text;
+          tr.append(td);
+        }
+        tbody.append(tr);
+      }
+      if (!r.recent.length) tbody.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Chưa có lượt vào nào trong khoảng này.</td></tr>';
+    } catch (err) {
+      const ae = err as AdminApiError;
+      status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  }
+
+  daysSel.addEventListener("change", load);
+  $("tr-clear").addEventListener("click", () => setFilter(null, null));
+  document.addEventListener("admin:ready", load);
+
+  // ---- UTM link builder (client only) ----
+  const utmForm = $("utm-form") as HTMLFormElement;
+  const out = $("utm-out") as HTMLInputElement;
+  const slug = (s: string) => s.trim().toLowerCase().replace(/\s+/g, "-");
+  const build = () => {
+    const f = new FormData(utmForm);
+    let u: URL;
+    try {
+      u = new URL(String(f.get("url") || ""));
+    } catch {
+      out.value = "";
+      return;
+    }
+    for (const k of ["source", "medium", "campaign", "content"]) {
+      const v = slug(String(f.get(k) || ""));
+      if (v) u.searchParams.set(`utm_${k}`, v);
+      else u.searchParams.delete(`utm_${k}`);
+    }
+    out.value = f.get("source") ? u.toString() : "";
+  };
+  utmForm.addEventListener("input", build);
+  utmForm.addEventListener("submit", (e) => e.preventDefault());
+  $("utm-copy").addEventListener("click", async () => {
+    if (!out.value) return;
+    await navigator.clipboard.writeText(out.value);
+    ($("utm-copy") as HTMLButtonElement).textContent = "Đã copy";
+    setTimeout(() => (($("utm-copy") as HTMLButtonElement).textContent = "Copy"), 1500);
+  });
+</script>
