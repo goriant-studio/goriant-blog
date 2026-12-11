@@ -88,7 +88,7 @@ const ldItems = [
     : []),
   ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
 ];
-const ld = ldItems.length ? JSON.stringify({ "@context": "https://schema.org", "@graph": ldItems }) : null;
+const ld = ldItems.length ? JSON.stringify({ "@context": "https://schema.org", "@graph": ldItems }).replace(/</g, "\\u003c") : null;
 
 const switchHrefs = Object.fromEntries(
   langs.map((l) => [l, hrefFor(l) ?? fmt(`/${l}${fallbackPath}`)]),

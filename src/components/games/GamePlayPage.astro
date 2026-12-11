@@ -3,7 +3,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
-import { hasLang, type Game, type Lang } from "../../data/games";
+import { gameSandbox, hasLang, type Game, type Lang } from "../../data/games";
 import SupportBox from "../money/SupportBox.astro";
 
 interface Props {
@@ -75,8 +75,9 @@ const other: Lang = lang === "en" ? "vi" : "en";
         src={play.src}
         title={name}
         class="w-full h-full"
-        allow="fullscreen; autoplay; clipboard-read; clipboard-write"
+        allow="fullscreen; autoplay; clipboard-write"
         allowfullscreen
+        sandbox={gameSandbox(play.src)}
         loading="lazy"
       ></iframe>
     </div>

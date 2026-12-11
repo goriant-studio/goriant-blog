@@ -64,6 +64,7 @@ assert.ok(pop.posts.some((p) => p.slug === SLUG && p.views === 2), 'popular list
 // subscribers: no email configured in CI → 503; signed links are checked
 assert.equal((await g1('POST', '/api/subscribe', { email: 'reader@example.com', lang: 'en' })).status, 503);
 assert.equal((await g1('GET', '/api/subscribe/confirm?i=00000000-0000-0000-0000-000000000000&s=bad')).status, 400);
+assert.equal((await g1('POST', '/api/subscribe/confirm?i=00000000-0000-0000-0000-000000000000&s=bad')).status, 400);
 assert.equal((await g1('GET', '/api/subscribe/unsubscribe?i=nope&s=bad')).status, 400);
 
 console.log('blog test passed');

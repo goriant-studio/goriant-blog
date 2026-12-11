@@ -1,6 +1,7 @@
 // B4.3 Email-only devlog subscribers (no account needed), with double opt-in.
 //   POST /api/subscribe { email, lang?, website? }  → confirmation email (website = honeypot, must be empty)
-//   GET  /api/subscribe/confirm?i=&s=              → status 'active'
+//   GET  /api/subscribe/confirm?i=&s=              → page with a "Confirm" button (POSTs to the same URL)
+//   POST /api/subscribe/confirm?i=&s=              → status 'active'
 //   GET/POST /api/subscribe/unsubscribe?i=&s=      → status 'unsubscribed' (link in every email, RFC 8058)
 // Active subscribers get every devlog email (like an account following "all") and the monthly digest.
 // An address that also belongs to an account following "all" with email on is skipped, so nobody gets two copies.
@@ -102,7 +103,23 @@ subscribe.post('/', async (c) => {
   return c.json({ ok: true });
 });
 
+// GET only shows a button: mail link scanners prefetch GET links and must not confirm on their own.
+// The button POSTs to the same signed URL (links in already-sent emails keep working).
 subscribe.get('/confirm', async (c) => {
+  const id = c.req.query('i');
+  const s = c.req.query('s');
+  if (!verify('confirm', id, s)) return page('Invalid link / Link không hợp lệ', '', 400);
+  const { rows: [r] } = await pool.query('select lang from email_subscribers where id = $1', [id]);
+  if (!r) return page('Invalid link / Link không hợp lệ', '', 404);
+  const vi = r.lang === 'vi';
+  const action = esc(`${API_URL}/api/subscribe/confirm?i=${encodeURIComponent(id)}&s=${encodeURIComponent(s)}`);
+  return page(
+    vi ? 'Xác nhận đăng ký' : 'Confirm subscription',
+    `<form method="post" action="${action}"><button type="submit" style="background:#a600f4;color:#fff;border:0;padding:12px 22px;border-radius:999px;font-weight:600;font-size:1rem;cursor:pointer">${vi ? 'Xác nhận đăng ký' : 'Confirm subscription'}</button></form>`,
+  );
+});
+
+subscribe.post('/confirm', async (c) => {
   const id = c.req.query('i');
   if (!verify('confirm', id, c.req.query('s'))) return page('Invalid link / Link không hợp lệ', '', 400);
   const { rows: [r] } = await pool.query(
