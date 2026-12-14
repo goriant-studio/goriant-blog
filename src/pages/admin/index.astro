@@ -1,14 +1,16 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getCollection } from "astro:content";
+import { isLive } from "../../lib/blog";
 
 // Posting rhythm (T3.2): goal is 1 devlog a week. Dates are baked in at build time; the page
 // compares them with "now" in the browser. Legal pages (privacy-policy...) don't count.
-const isDevlog = (p: any) => !p.data.draft && !/privacy/.test(p.id);
+const isDevlog = (p: any) => isLive(p) && !/privacy/.test(p.id);
 const posts = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))].filter(isDevlog);
 const latest = posts.reduce((max, p) => Math.max(max, p.data.date.valueOf()), 0);
 const dates = posts.map((p) => p.data.date.valueOf());
 const drafts = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))].filter((p) => p.data.draft).length;
+const scheduled = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))].filter((p) => !p.data.draft && !isLive(p)).length;
 ---
 
 <AdminLayout title="Dashboard">
@@ -23,6 +25,7 @@ const drafts = [...(await getCollection("blog-vi")), ...(await getCollection("bl
       data-latest={latest}
       data-dates={JSON.stringify(dates)}
       data-drafts={drafts}
+      data-scheduled={scheduled}
     >
       <p class="font-semibold">📓 Nhịp đăng devlog (mục tiêu: 1 bài/tuần)</p>
       <p id="dash-rhythm-text" class="mt-1 text-neutral-300"></p>
@@ -376,7 +379,7 @@ const drafts = [...(await getCollection("blog-vi")), ...(await getCollection("bl
     const text = document.getElementById("dash-rhythm-text")!;
     text.textContent =
       (days === null ? "Chưa có bài nào." : `Bài mới nhất: ${days} ngày trước.`) +
-      ` ${last30} ngày có bài trong 30 ngày qua. ${box.dataset.drafts} bài nháp.`;
+      ` ${last30} ngày có bài trong 30 ngày qua. ${box.dataset.drafts} bài nháp, ${box.dataset.scheduled} bài đã lên lịch.`;
     if (days !== null && days > 7) {
       box.classList.add("border-amber-400/50", "bg-amber-400/10");
       text.textContent += " ⚠ Đã quá 1 tuần, lên lịch một devlog mới nhé.";

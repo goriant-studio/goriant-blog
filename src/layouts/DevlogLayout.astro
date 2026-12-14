@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "./BaseLayout.astro";
-import { postDescription, relatedByTags } from "../lib/blog";
+import { isLive, postDescription, relatedByTags } from "../lib/blog";
 import TableOfContents from "../components/blog/TableOfContents.astro";
 import ReadingTools from "../components/blog/ReadingTools.astro";
 import MostRead from "../components/blog/MostRead.astro";
@@ -11,7 +11,7 @@ const { slug } = Astro.params;
 
 // 🔁 Collection theo ngôn ngữ
 const collectionName = lang === "en" ? "blog-en" : "blog-vi";
-const allPosts = (await getCollection(collectionName)).filter((p) => !p.data.draft && !p.data.unlisted || p.id === Astro.params.slug);
+const allPosts = (await getCollection(collectionName)).filter((p) => isLive(p) && (!p.data.unlisted || p.id === Astro.params.slug));
 
 // Find current post
 const currentPost = allPosts.find((p) => p.id === slug);

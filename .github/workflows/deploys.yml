@@ -7,6 +7,10 @@ on:
     paths-ignore:
       - "server/**"
       - ".github/workflows/server.yml"
+  # M2.1 scheduled posts: a post dated in the future is left out of the build; this daily rebuild publishes
+  # it on its date (00:05 UTC = 07:05 Vietnam time; GitHub may start it later), then `publish` shares it.
+  schedule:
+    - cron: "5 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,7 +25,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      build_time: ${{ steps.time.outputs.build_time }}
     steps:
+      # One "now" for the build and for scripts/publish-posts.mjs, so a post is shared only if it was built.
+      - name: Build time
+        id: time
+        run: echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -42,6 +53,8 @@ jobs:
         run: node scripts/lint-content.mjs
 
       - name: Build Astro site
+        env:
+          BUILD_TIME: ${{ steps.time.outputs.build_time }}
         run: npm run build
 
       # goriant-cloud.js được game ngoài (neon.goriant.com) nạp từ goriant.com và Cloudflare giữ cache 4 giờ.
@@ -70,11 +83,12 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
-  # Tell followers about devlogs added in this push (in-app + email). Skips when ANNOUNCE_TOKEN isn't set.
-  announce:
-    needs: deploy
+  # Share posts that just went live: added in this push, or scheduled and due today (follower announcement,
+  # Facebook Page, Discord). Each channel skips itself when its secret isn't set. See scripts/publish-posts.mjs.
+  publish:
+    needs: [build, deploy]
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'schedule'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -86,51 +100,19 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Announce new devlogs
+      - name: Publish new and due posts
         env:
+          BUILD_TIME: ${{ needs.build.outputs.build_time }}
           ANNOUNCE_TOKEN: ${{ secrets.ANNOUNCE_TOKEN }}
-        run: node scripts/announce-devlogs.mjs "${{ github.event.before }}" "${{ github.sha }}"
-
-  # Share blog posts added in this push to the Facebook Page. Skips when FB_PAGE_ID / FB_PAGE_TOKEN aren't set.
-  facebook:
-    needs: deploy
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-
-      - name: Post new blog posts to Facebook
-        env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_POST_LANG: ${{ vars.FB_POST_LANG }}
-        run: node scripts/post-facebook.mjs "${{ github.event.before }}" "${{ github.sha }}"
-
-  # Share blog posts added in this push to the Discord devlog channel. Skips when DISCORD_WEBHOOK_URL isn't set.
-  discord:
-    needs: deploy
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-
-      - name: Post new blog posts to Discord
-        env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: node scripts/post-discord.mjs "${{ github.event.before }}" "${{ github.sha }}"
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            node scripts/publish-posts.mjs "$BEFORE" "$SHA"
+          else
+            node scripts/publish-posts.mjs
+          fi

@@ -129,7 +129,7 @@ Bài `sprint-hero-devlog-01` chỉ có bản VI.
       `description` thiếu hoặc > 160 ký tự, `seoTitle` > 55 ký tự, ảnh > 500 KB chưa nén.
 - [ ] **B6.2 Ảnh trong markdown qua `astro:assets`.** Đảm bảo ảnh bài đều nằm trong `src/assets/` để có WebP/AVIF +
       `srcset` tự động; script chuyển ảnh `public/images` cũ.
-- [ ] **B6.3 Lên lịch đăng.** Bài có `date` ở tương lai không build ra; GitHub Action cron hằng ngày chạy rebuild
+- [x] **B6.3 Lên lịch đăng.** Bài có `date` ở tương lai không build ra; GitHub Action cron hằng ngày chạy rebuild
       → viết sẵn nhiều bài, tự lên đúng ngày (giữ nhịp đăng mà T3.2 đang theo dõi).
 - [ ] **B6.4 Xem trước bản nháp.** Build preview `draft: true` lên một URL riêng (noindex) để đọc lại trên điện thoại
       trước khi đăng.

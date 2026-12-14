@@ -53,17 +53,30 @@ export function readingMinutes(body: string | undefined, lang: Lang): number {
 export const postDescription = (post: { data: { description?: string }; body?: string }) =>
   post.data.description?.trim() || excerpt(post.body);
 
+/**
+ * M2.1 Scheduled posts: a post whose `date` is after the build is not built at all (no page, list, RSS,
+ * sitemap, search or OG image). The daily rebuild (deploys.yml, 07:05 Vietnam time) publishes it on its
+ * date; a bare date ("2026-12-20") means 00:00 UTC = 07:00 in Vietnam. CI passes BUILD_TIME so the build and
+ * scripts/publish-posts.mjs agree on "now". `npm run dev` shows scheduled posts so they can be previewed.
+ */
+export const BUILD_TIME = new Date(process.env.BUILD_TIME || Date.now());
+const SHOW_SCHEDULED = import.meta.env.DEV;
+
+/** Not a draft, and its date has come (or it is a dev preview). */
+export const isLive = (p: { data: { draft?: boolean; date?: Date } }) =>
+  !p.data.draft && !!p.data.date && (SHOW_SCHEDULED || p.data.date.valueOf() <= BUILD_TIME.valueOf());
+
 /** Published posts of one language, newest first. */
 export async function getPosts(lang: Lang): Promise<Post[]> {
   const posts = (await getCollection(collectionFor(lang))) as Post[];
   return posts
-    .filter((p) => !p.data.draft && !p.data.unlisted && p.data.date)
+    .filter((p) => isLive(p) && !p.data.unlisted)
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-/** Posts that get a page (drafts never do), any order. */
+/** Posts that get a page (drafts and scheduled posts never do), any order. */
 export async function getPublished(lang: Lang): Promise<Post[]> {
-  return ((await getCollection(collectionFor(lang))) as Post[]).filter((p) => !p.data.draft);
+  return ((await getCollection(collectionFor(lang))) as Post[]).filter(isLive);
 }
 
 /** Tag → number of posts, sorted by count then name. */

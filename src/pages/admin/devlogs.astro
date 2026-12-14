@@ -2,10 +2,10 @@
 import { getCollection } from "astro:content";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { games } from "../../data/games";
-import { slugOf } from "../../lib/blog";
+import { isLive, slugOf } from "../../lib/blog";
 
 // Blog posts baked in at build time so the form can prefill an announcement (same rules as
-// scripts/announce-devlogs.mjs: frontmatter `game` is the devlog key, mapped to the site slug).
+// scripts/publish-posts.mjs: frontmatter `game` is the devlog key, mapped to the site slug).
 const SITE = "https://goriant.com";
 const slugForKey = new Map(games.filter((g) => g.devlog).map((g) => [g.devlog!.key, g.slug]));
 const gameSlugs = new Set(games.map((g) => g.slug));
@@ -16,7 +16,7 @@ type Prefill = { slug: string; game: string | null; date: number; posts: { en?: 
 
 const bySlug = new Map<string, Prefill>();
 for (const lang of ["vi", "en"] as const) {
-  for (const p of await getCollection(lang === "vi" ? "blog-vi" : "blog-en", (e) => !e.data.draft)) {
+  for (const p of await getCollection(lang === "vi" ? "blog-vi" : "blog-en", isLive)) {
     const slug = slugOf(p);
     const entry = bySlug.get(slug) ?? { slug, game: null, date: 0, posts: {} };
     entry.game ??= toGame(p.data.game);
