@@ -9,7 +9,6 @@ on:
       - "scripts/post-weekly-board.mjs"
       - "scripts/marketing-brief.mjs"
       - "scripts/google-data.mjs"
-      - "scripts/publish-posts.mjs"
       - ".github/workflows/server.yml"
   pull_request:
     paths:
@@ -17,7 +16,6 @@ on:
       - "scripts/post-weekly-board.mjs"
       - "scripts/marketing-brief.mjs"
       - "scripts/google-data.mjs"
-      - "scripts/publish-posts.mjs"
       - ".github/workflows/server.yml"
   workflow_dispatch:
 
@@ -58,11 +56,6 @@ jobs:
       BRIEF_TOKEN: ci-only-brief-token
       COMMENT_ADMIN_EMAILS: ci-admin@example.com
       KOFI_VERIFICATION_TOKEN: ci-only-kofi-token
-      # X auto-post: test/xpost.mjs serves a fake X API on this port
-      X_CLIENT_ID: ci-x-client
-      X_CLIENT_SECRET: ci-x-secret
-      X_API_BASE: http://127.0.0.1:8798
-      X_AUTH_BASE: http://127.0.0.1:8798
       SIWE_ENABLED: "1"
       MARKETING_WORKER: "0" # test/marketing.mjs runs the campaigns itself
       # CI-only VAPID pair (test/marketing-b.mjs never sends a real push); production has its own in /etc/goriant-api.env
@@ -145,8 +138,6 @@ jobs:
           node test/marketing-c.mjs
           # blog → game → account funnel (source_post) + its brief section
           node test/funnel.mjs
-          # X auto-post: connect, one post per key, token refresh/rotation (fake X API)
-          node test/xpost.mjs
           # weekly leaderboard post (site script): formats against this API's boards, posts nothing
           LEADERBOARD_API=$B node ../scripts/post-weekly-board.mjs --dry-run | tee weekly-board.txt
           grep -q "utm_campaign=weekly_board" weekly-board.txt

@@ -84,7 +84,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
   # Share posts that just went live: added in this push, or scheduled and due today (follower announcement,
-  # Facebook Page, Discord, X via the API). Each channel skips itself when its secret isn't set. See scripts/publish-posts.mjs.
+  # Facebook Page, Discord). Each channel skips itself when its secret isn't set. See scripts/publish-posts.mjs.
   publish:
     needs: [build, deploy]
     runs-on: ubuntu-latest
@@ -108,7 +108,6 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_POST_LANG: ${{ vars.FB_POST_LANG }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          X_POST_LANG: ${{ vars.X_POST_LANG }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |

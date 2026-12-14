@@ -101,10 +101,8 @@ Mục tiêu: mỗi devlog đi tới nhiều kênh mà không tốn thêm nhiều
 
 - [ ] **M3.1 Gói phân phối** `scripts/distribution-pack.mjs <slug>`: từ frontmatter + template (không AI) sinh bản nháp cho Facebook, Discord,
       X/Threads, Reddit (title + body đúng giọng subreddit), YouTube (tiêu đề, mô tả, dàn ý Shorts 30–60s).
-      Tất cả có UTM riêng. Chỉ xuất file, không đăng.
-- [x] **X tự đăng** (thêm 2026-12-14): `server/src/xpost.js` giữ token OAuth 2.0 của tài khoản X và tự làm mới;
-      `publish-posts.mjs` đăng mỗi bài mới một lần (UTM `x/social/devlog`). Kết nối trên `/admin/devlogs/`. M3.1 vì vậy
-      không cần bản nháp X nữa (Threads vẫn cần).
+      Tất cả có UTM riêng. Chỉ xuất file, không đăng. X đăng tay (2026-12-14: đã thử tự đăng qua X API rồi gỡ, vì API
+      tính $0.20 mỗi bài có link; đăng tay qua web/app thì không mất phí).
 - [ ] **M3.2 Danh sách subreddit** `src/data/channels.ts`: tên, luật tự quảng bá, ngày được phép post, lần post gần nhất.
       Brief nhắc khi đến lượt, không tự đăng.
 - [ ] **M3.3 YouTube:** quy trình quay clip gameplay từ bản build → Shorts; link mô tả về bài/game có UTM.
