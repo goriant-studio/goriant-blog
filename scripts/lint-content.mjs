@@ -44,6 +44,11 @@ async function listPosts() {
     posts[lang] = (await readdir(dir, { recursive: true }))
       .filter((f) => /\.mdx?$/.test(f))
       .map((f) => ({ lang, file: join(dir, f), slug: f.split(/[\\/]/).pop().replace(/\.mdx?$/, '') }));
+    for (const post of posts[lang]) {
+      const { data } = frontmatter(await readFile(post.file, 'utf8'));
+      post.draft = data.draft === 'true' || data.draft === true;
+      post.date = data.date ? new Date(data.date) : null;
+    }
   }
   return posts;
 }
@@ -110,12 +115,12 @@ async function lintPost(post, ctx) {
     ...[...body.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)].map((m) => [m.index, m[1]]),
   ];
   for (const [i, href] of links) {
-    const msg = checkLink(href.split(/[?#]/)[0], ctx);
+    const msg = checkLink(href.split(/[?#]/)[0], ctx, post);
     if (msg) report('error', file, lineOf(text, at(i)), `broken link ${href}: ${msg}`);
   }
 }
 
-function checkLink(path, { posts, games, roots }) {
+function checkLink(path, { posts, games, roots }, from) {
   if (path === '/' || path === '') return null;
   const parts = path.split('/').filter(Boolean);
   const lang = parts[0];
@@ -129,8 +134,15 @@ function checkLink(path, { posts, games, roots }) {
   }
   if (parts.length === 1) return null;
   if (!roots[lang].has(parts[1])) return `no page /${lang}/${parts[1]}/`;
-  if (parts[1] === 'blog' && parts[2] && parts[2] !== 'tags' && parts[2] !== 'archive' && !posts[lang].has(parts[2]))
-    return `no ${lang} post "${parts[2]}"`;
+  if (parts[1] === 'blog' && parts[2] && parts[2] !== 'tags' && parts[2] !== 'archive') {
+    const target = posts[lang].get(parts[2]);
+    if (!target) return `no ${lang} post "${parts[2]}"`;
+    if (target.draft && !from.draft) return `${lang} post "${parts[2]}" is a draft (no page)`;
+    // M2.1: a scheduled post has no page until its date; linking to it from a post that goes live first is a 404.
+    const live = (p) => Math.max(p.date?.valueOf() ?? 0, Date.now());
+    if (target.date && live(target) > live(from))
+      return `${lang} post "${parts[2]}" is scheduled for ${target.date.toISOString().slice(0, 10)}, after this post goes live`;
+  }
   if (parts[1] === 'games' && parts[2] && !games.has(parts[2])) return `no game "${parts[2]}"`;
   return null;
 }
@@ -138,7 +150,7 @@ function checkLink(path, { posts, games, roots }) {
 async function main() {
   const all = await listPosts();
   const ctx = {
-    posts: Object.fromEntries(LANGS.map((l) => [l, new Set(all[l].map((p) => p.slug))])),
+    posts: Object.fromEntries(LANGS.map((l) => [l, new Map(all[l].map((p) => [p.slug, p]))])),
     games: await gameSlugs(),
     roots: Object.fromEntries(await Promise.all(LANGS.map(async (l) => [l, await pageRoots(l)]))),
   };

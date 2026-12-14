@@ -16,7 +16,7 @@ Kiếm tiền đã có kế hoạch riêng trong `MONETIZATION_TASKS.md`, trải
 | 1. Market Intelligence | — | Keyword, xu hướng, đối thủ. Nguồn rẻ và đúng nhất: truy vấn thật trong Search Console |
 | 2. SEO Engine | Sitemap có lastmod, JSON-LD `BlogPosting`, RSS, hreflang, ảnh OG riêng, Pagefind | Lint nội dung khi build (B6.1 trong `task.md`), theo dõi thứ hạng |
 | 3. Content Engine | Frontmatter `series`/`game`/`version`, `scripts/new-devlog.mjs`, `scripts/check-i18n.mjs` | Lịch đăng (B6.3), hàng đợi ý tưởng. **Không có bài từ 2026-03-16 đến 2026-11-07** |
-| 4. Distribution | Facebook auto-post (`scripts/post-facebook.mjs`), Discord (`scripts/post-discord.mjs`), email devlog (`scripts/announce-devlogs.mjs`), BXH tuần tự đăng (`scripts/post-weekly-board.mjs`), UTM trên mọi link tự sinh | YouTube, Reddit, gói nháp cho từng kênh, quy ước UTM trong README |
+| 4. Distribution | Facebook, Discord và email devlog đăng tự động (`scripts/publish-posts.mjs`, cả bài lên lịch), BXH tuần tự đăng (`scripts/post-weekly-board.mjs`), UTM trên mọi link tự sinh | YouTube, Reddit, gói nháp cho từng kênh, quy ước UTM trong README |
 | 5. Conversion | **Xong** — xem "Đã làm"; funnel bài → game → tài khoản (M1.5) | — |
 | 6. Analytics | `server/src/traffic.js`, GA4 `G-NKK2J5VMHS`, `/admin/marketing` (lift so với holdout), bảng `events`, brief hằng ngày (`/api/admin/brief`) | Search Console, GA4 Data API trong brief |
 | 7. Proactive AI Agent | — | **Gác lại**, không làm |
@@ -81,7 +81,9 @@ Mục tiêu: mỗi sáng có một bản brief nói rõ traffic đến từ đâ
 
 Mục tiêu: không bao giờ có khoảng trống 7 tháng nữa; ý tưởng bài đến từ dữ liệu.
 
-- [ ] **M2.1 Lên lịch đăng** (B6.3 của `task.md`): bài có `date` tương lai không build; cron rebuild hằng ngày.
+- [x] **M2.1 Lên lịch đăng** (B6.3 của `task.md`): bài có `date` tương lai không build; cron rebuild hằng ngày
+      07:05; `publish-posts.mjs` đăng Facebook/Discord/email đúng ngày bài lên, mỗi bài một lần; lint chặn link tới bài
+      lên lịch sau.
 - [x] **M2.2 Cảnh báo nhịp đăng** trong brief: > 14 ngày chưa có bài → nhắc; > 30 ngày → nhắc mạnh; bài thiếu bản
       EN/VI. (Gợi ý đề tài chờ hàng đợi ý tưởng M2.3.)
 - [ ] **M2.3 Hàng đợi ý tưởng** `src/data/content-ideas.ts` (hoặc bảng trên server): mỗi ý tưởng có nguồn

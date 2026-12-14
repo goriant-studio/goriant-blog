@@ -74,8 +74,8 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 
 | Where the link goes out | `utm_source` | `utm_medium` | `utm_campaign` | `utm_content` |
 |---|---|---|---|---|
-| New post on the Facebook Page (`post-facebook.mjs`, `refresh-facebook.mjs`) | `facebook` | `social` | `devlog` | — |
-| New post in Discord (`post-discord.mjs`) | `discord` | `social` | `devlog` | — |
+| New post on the Facebook Page (`publish-posts.mjs`, `refresh-facebook.mjs`) | `facebook` | `social` | `devlog` | — |
+| New post in Discord (`publish-posts.mjs`) | `discord` | `social` | `devlog` | — |
 | Weekly leaderboard post (`post-weekly-board.mjs`) | `facebook` / `discord` | `social` | `weekly_board` | ISO week `2026-W50` |
 | Devlog email to followers / subscribers (`server/src/notify.js`) | `newsletter` | `email` | `devlog` | — |
 | Digest email (`server/src/digest.js`) | `newsletter` | `email` | `digest` | — |
@@ -86,14 +86,32 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 
 New automatic channels add a row here. Visits without UTM are classified from the referrer (`server/src/traffic.js`).
 
-## Facebook Auto-post
+## Scheduling posts
 
-New blog posts are shared to the **Goriant Gaming** Facebook Page automatically.
+Write a post with a future `date` and push it: it is left out of the build (no page, list, RSS, sitemap, search or
+social card) until its date. The deploy workflow rebuilds the site every day at 00:05 UTC (07:05 in Vietnam;
+GitHub sometimes starts it later), which publishes it. A bare date (`date: 2026-12-20`) means 00:00 UTC, so the
+post goes up with that morning's rebuild. `npm run dev` shows scheduled posts so you can preview them.
 
-- **When:** on every push to `master`, after deploy, the `facebook` job in `.github/workflows/deploys.yml` runs `scripts/post-facebook.mjs`.
-- **What:** posts added in that push (`src/content/blog-{en,vi}/`, not `draft: true`) are shared with title, description, `tags` as hashtags, and a link to the post. One Facebook post per slug; the Vietnamese version is used unless the `FB_POST_LANG` repo variable is `en`.
-- **Safe to re-run:** a post whose link is already on the Page is skipped.
-- **Secrets:** `FB_PAGE_ID` and `FB_PAGE_TOKEN` (a non-expiring Page token). The job skips itself when they're missing.
+- `node scripts/lint-content.mjs` fails a post that links to a draft, or to a post scheduled after it goes live.
+- `/admin` counts scheduled posts next to drafts; the daily brief lists them and warns when nothing is scheduled.
+
+## Sharing new posts (followers, Facebook, Discord)
+
+After every deploy, the `publish` job in `.github/workflows/deploys.yml` runs `scripts/publish-posts.mjs`:
+
+- **What:** posts added in the push that are live, and scheduled posts whose date came in the last 3 days
+  (`src/content/blog-{en,vi}/`, not `draft: true` or `unlisted: true`, dated within 14 days). Followers get an
+  in-app notification and email (`ANNOUNCE_TOKEN`), the **Goriant Gaming** Facebook Page gets one post per slug
+  with title, description and `tags` as hashtags (Vietnamese unless the `FB_POST_LANG` repo variable is `en`), and
+  the Discord devlog channel gets one embed with both languages (`DISCORD_WEBHOOK_URL`).
+- **Once per post:** the API's announcement record decides. A slug it has already announced (a re-run, a late
+  translation) is not shared again; a scheduled post is shared only when the API announces it for the first time,
+  so it needs `ANNOUNCE_TOKEN`. Facebook also skips a link already on the Page.
+- **Secrets:** `ANNOUNCE_TOKEN`, `FB_PAGE_ID` + `FB_PAGE_TOKEN` (a non-expiring Page token), `DISCORD_WEBHOOK_URL`.
+  Each channel skips itself when its secret is missing.
+- **Check by hand:** `node scripts/publish-posts.mjs --dry-run` lists what would go out now
+  (`BUILD_TIME=2026-12-20T00:05:00Z` to try another day).
 
 ### Renewing the Page token
 

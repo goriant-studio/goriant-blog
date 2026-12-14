@@ -74,7 +74,7 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
 - `RESEND_API_KEY` — from resend.com, with goriant.com verified as a sending domain
 - `EMAIL_FROM` — e.g. `Goriant <devlog@goriant.com>`
 - `ANNOUNCE_TOKEN` — long random string; also set it as the `ANNOUNCE_TOKEN` repo secret so the site's
-  deploy workflow (`scripts/announce-devlogs.mjs`) announces devlogs added in each push.
+  deploy workflow (`scripts/publish-posts.mjs`) announces devlogs added in each push and scheduled posts on their date.
 
 ### Daily marketing brief (`src/brief.js`)
 
