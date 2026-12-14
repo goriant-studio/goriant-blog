@@ -76,6 +76,7 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 |---|---|---|---|---|
 | New post on the Facebook Page (`publish-posts.mjs`, `refresh-facebook.mjs`) | `facebook` | `social` | `devlog` | — |
 | New post in Discord (`publish-posts.mjs`) | `discord` | `social` | `devlog` | — |
+| New post on X (`publish-posts.mjs`) | `x` | `social` | `devlog` | — |
 | Weekly leaderboard post (`post-weekly-board.mjs`) | `facebook` / `discord` | `social` | `weekly_board` | ISO week `2026-W50` |
 | Devlog email to followers / subscribers (`server/src/notify.js`) | `newsletter` | `email` | `devlog` | — |
 | Digest email (`server/src/digest.js`) | `newsletter` | `email` | `digest` | — |
@@ -104,7 +105,9 @@ After every deploy, the `publish` job in `.github/workflows/deploys.yml` runs `s
   (`src/content/blog-{en,vi}/`, not `draft: true` or `unlisted: true`, dated within 14 days). Followers get an
   in-app notification and email (`ANNOUNCE_TOKEN`), the **Goriant Gaming** Facebook Page gets one post per slug
   with title, description and `tags` as hashtags (Vietnamese unless the `FB_POST_LANG` repo variable is `en`), and
-  the Discord devlog channel gets one embed with both languages (`DISCORD_WEBHOOK_URL`).
+  the Discord devlog channel gets one embed with both languages (`DISCORD_WEBHOOK_URL`), and X gets one post (title,
+  description if it fits, link) through the API, which holds the X account's tokens (connect it on `/admin/devlogs/`;
+  English unless the `X_POST_LANG` repo variable is `vi`; setup in `server/README.md`).
 - **Once per post:** the API's announcement record decides. A slug it has already announced (a re-run, a late
   translation) is not shared again; a scheduled post is shared only when the API announces it for the first time,
   so it needs `ANNOUNCE_TOKEN`. Facebook also skips a link already on the Page.

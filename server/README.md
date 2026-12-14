@@ -60,6 +60,10 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; visits older than 1 year are deleted (1 min after start, then daily); `X-Counted: 1\|0` |
 | GET | `/api/admin/traffic?days=&source=&medium=` | admin; traffic sources report: totals (+ previous period), daily series, top sources, mediums, campaigns, referrers, landing pages, countries, devices, langs, 50 latest visits (days 1–365, default 30) |
 | GET | `/api/admin/brief` | `Authorization: Bearer $BRIEF_TOKEN` (or admin session); daily marketing brief numbers, aggregates only: visits/visitors/plays/signups/email subscribers for yesterday, 7 and 28 days (each vs the period before), top sources, landing pages and UTM campaigns (7 days), source → visitors who played (28 days), plays per game, outreach per campaign, nudges, push, lifecycle, blog post → players / new accounts (28 days) |
+| GET | `/api/admin/x/connect`, `/api/admin/x/callback` | admin; "Connect X" (OAuth 2.0 + PKCE) → stores the X account's tokens in `x_account` → back to `/admin/devlogs/?x=connected` |
+| GET | `/api/admin/x/status` | admin; `{configured, connected, account: {username, expires_at}, posts}` (never a token) |
+| POST | `/api/admin/x/disconnect` | admin; forget the X tokens |
+| POST | `/api/admin/x/post` | `Authorization: Bearer $ANNOUNCE_TOKEN` (or admin); `{key, text}` → `{key, id}`; one post per `key` (`{skipped: true}` after), `409` until X is connected, token refreshed and rotated under a row lock |
 | POST | `/api/funnel/signup` | signed in; `{source_post, lang?}` → `204`; credits a new account (< 30 min old) to the blog post read before it, once (`signup.from_post` event) |
 | GET | `/health` | |
 
@@ -75,6 +79,21 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
 - `EMAIL_FROM` — e.g. `Goriant <devlog@goriant.com>`
 - `ANNOUNCE_TOKEN` — long random string; also set it as the `ANNOUNCE_TOKEN` repo secret so the site's
   deploy workflow (`scripts/publish-posts.mjs`) announces devlogs added in each push and scheduled posts on their date.
+
+### X auto-post (`src/xpost.js`)
+
+X apps created on or after 2026-12-01 only get OAuth 2.0: a 2-hour access token plus a refresh token that changes
+on every refresh, so no fixed token can live in a CI secret. The API keeps them (table `x_account`) and refreshes
+them itself; `scripts/publish-posts.mjs` asks it to post (`ANNOUNCE_TOKEN`).
+
+1. developer console (console.x.com) → the app → User authentication settings: **Read and write**, type **Web app,
+   automated app or bot**, callback `https://api.goriant.com/api/admin/x/callback`, website `https://goriant.com`.
+2. Add `X_CLIENT_ID` and `X_CLIENT_SECRET` (OAuth 2.0 Client ID / Secret, shown once) to `/etc/goriant-api.env`,
+   restart.
+3. On `/admin/devlogs/` press **Kết nối X**, sign in to the X account to post from, allow. Done: new posts go to X
+   after each deploy. If X ever says the refresh token is invalid, press **Kết nối lại**.
+
+Posting costs X API credits (pay per use): the console's Credits page must have a balance.
 
 ### Daily marketing brief (`src/brief.js`)
 

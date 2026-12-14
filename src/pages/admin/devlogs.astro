@@ -40,6 +40,20 @@ const input = "w-full rounded border border-white/10 bg-neutral-900 px-3 py-1.5 
   <div class="space-y-6">
     <h1 class="text-2xl font-bold">Devlog announcements</h1>
 
+    <section id="x-card" class="rounded border border-white/10 p-4 text-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-semibold">X (Twitter)</h2>
+          <p id="x-status" class="text-neutral-400">Đang kiểm tra…</p>
+        </div>
+        <div class="flex gap-2">
+          <a id="x-connect" hidden class="rounded bg-white px-3 py-1.5 font-semibold text-black hover:bg-neutral-200">Kết nối X</a>
+          <button id="x-disconnect" hidden type="button" class="rounded border border-white/20 px-3 py-1.5 hover:bg-white/10">Ngắt kết nối</button>
+        </div>
+      </div>
+      <p class="mt-2 text-xs text-neutral-500">Bài mới tự đăng lên X sau mỗi lần deploy (mỗi bài một lần). Server giữ token, tự làm mới.</p>
+    </section>
+
     <details id="dl-create" class="rounded border border-white/10">
       <summary class="cursor-pointer px-4 py-3 font-semibold hover:bg-white/5">Tạo announcement thủ công</summary>
       <form id="dl-form" class="space-y-4 border-t border-white/10 p-4" novalidate>
@@ -130,6 +144,41 @@ const input = "w-full rounded border border-white/10 bg-neutral-900 px-3 py-1.5 
     created_at: string;
   };
   type Prefill = { slug: string; game: string | null; posts: { en?: Post; vi?: Post } };
+
+  // ---- X connection
+  type XStatus = { configured: boolean; connected: boolean; account: { username: string | null; expires_at: string } | null; posts: { key: string; tweet_id: string | null }[] };
+  const xStatus = document.getElementById("x-status")!;
+  const xConnect = document.getElementById("x-connect") as HTMLAnchorElement;
+  const xDisconnect = document.getElementById("x-disconnect") as HTMLButtonElement;
+  const apiBase = (window as unknown as { GoriantCloud?: { apiUrl?: string } }).GoriantCloud?.apiUrl ?? "https://api.goriant.com";
+  xConnect.href = `${apiBase}/api/admin/x/connect`;
+  const X_RESULT: Record<string, string> = {
+    connected: "Đã kết nối X.",
+    denied: "Anh đã từ chối trên X.",
+    bad_state: "Phiên kết nối hết hạn, bấm Kết nối X lại.",
+    error: "X trả lỗi khi lấy token, xem log server.",
+  };
+  async function loadX() {
+    try {
+      const s = await adminFetch<XStatus>("/api/admin/x/status");
+      const result = new URLSearchParams(location.search).get("x");
+      const note = result && X_RESULT[result] ? ` ${X_RESULT[result]}` : "";
+      if (!s.configured) xStatus.textContent = "Server chưa có X_CLIENT_ID / X_CLIENT_SECRET.";
+      else if (!s.connected) xStatus.textContent = `Chưa kết nối.${note}`;
+      else xStatus.textContent = `Đã kết nối @${s.account?.username ?? "?"} · ${s.posts.length} bài gần đây.${note}`;
+      xConnect.hidden = !s.configured;
+      xConnect.textContent = s.connected ? "Kết nối lại" : "Kết nối X";
+      xDisconnect.hidden = !s.connected;
+    } catch (e) {
+      xStatus.textContent = `Không đọc được trạng thái X (${(e as AdminApiError).status}).`;
+    }
+  }
+  xDisconnect.addEventListener("click", async () => {
+    if (!confirm("Ngắt kết nối X? Bài mới sẽ không tự đăng lên X nữa cho tới khi kết nối lại.")) return;
+    await adminFetch("/api/admin/x/disconnect", { method: "POST" }).catch(() => {});
+    loadX();
+  });
+  loadX();
 
   const bodyEl = document.getElementById("dl-body")!;
   const statusEl = document.getElementById("dl-status")!;
