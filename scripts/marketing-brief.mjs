@@ -302,16 +302,20 @@ async function main() {
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
 
+  // A secret that was never set is setup still to do, not a failure: warn and stay green so the daily
+  // cron does not go red until the owner configures it. Errors from a configured service still fail.
+  const warn = (msg) => console.log(process.env.GITHUB_ACTIONS ? `::warning title=Marketing brief::${msg}` : `warning: ${msg}`);
   if (DRY) {
     console.log('\n(dry run: not sent)');
   } else if (!WEBHOOK) {
-    console.error('DISCORD_BRIEF_WEBHOOK is not set: the brief was not sent.');
-    process.exitCode = 1;
+    warn('DISCORD_BRIEF_WEBHOOK is not set: the brief was not sent.');
   } else {
     await sendDiscord(text);
     console.log('\nsent to Discord');
   }
-  if (error) {
+  if (error && !TOKEN) {
+    warn('BRIEF_TOKEN is not set: the brief has the blog section only.');
+  } else if (error) {
     console.error(`brief API failed: ${error}`);
     process.exitCode = 1;
   }
