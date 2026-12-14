@@ -82,7 +82,7 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 | Reminder from a marketing campaign (`server/src/marketing.js`) | `reminder` | `email` / `push` / `inapp` | campaign id (`overtaken`, `winback`, …) | — |
 | On-site nudge (`Nudge.astro`) | `nudge` | `onsite` | nudge id (`support_ask`) | — |
 | Reader's share button (`ShareButtons.astro`) | `share` | network (`facebook`, `x`, …) | `post` | — |
-| Posted by hand (Reddit, YouTube, X/Threads, forums) | site name (`reddit`, `youtube`, …) | `social` (`video` for YouTube) | `devlog` or the launch name | post slug or subreddit |
+| Posted by hand (Reddit, YouTube, X/Threads, forums; drafts from `distribution-pack.mjs`) | site name (`reddit`, `youtube`, `x`, `threads`, …) | `social` (`video` for YouTube) | `devlog`, `tutorial` or the launch name | post slug or subreddit |
 
 New automatic channels add a row here. Visits without UTM are classified from the referrer (`server/src/traffic.js`).
 
@@ -125,3 +125,12 @@ Needed only if the token stops working (Facebook password changed, app access re
    ```
 
 No App Review or business verification is needed: the app only posts to a Page its own admin manages (Standard Access).
+
+## Distribution pack (posting by hand)
+
+`node scripts/distribution-pack.mjs <slug>` writes `dist-pack/<slug>.md` (gitignored) with copy-ready drafts of a
+post for the channels we post to by hand: X and Threads (EN + VI, fitted to 280 / 500 characters), Reddit (one
+draft per subreddit that fits the tags, each in that subreddit's voice), YouTube (title, description, a 30–60 s
+Shorts outline), plus Facebook and Discord drafts for groups and other servers. Built from the frontmatter and the
+`##` headings with fixed templates; every link has its own UTM tags. It posts nothing. The subreddit list is in the
+script; check each subreddit's self-promotion rules before posting.
