@@ -99,7 +99,7 @@ Mục tiêu: không bao giờ có khoảng trống 7 tháng nữa; ý tưởng b
 
 Mục tiêu: mỗi devlog đi tới nhiều kênh mà không tốn thêm nhiều công.
 
-- [ ] **M3.1 Gói phân phối** `scripts/distribution-pack.mjs <slug>`: từ frontmatter + template (không AI) sinh bản nháp cho Facebook, Discord,
+- [x] **M3.1 Gói phân phối** `scripts/distribution-pack.mjs <slug>`: từ frontmatter + template (không AI) sinh bản nháp cho Facebook, Discord,
       X/Threads, Reddit (title + body đúng giọng subreddit), YouTube (tiêu đề, mô tả, dàn ý Shorts 30–60s).
       Tất cả có UTM riêng. Chỉ xuất file, không đăng. X đăng tay (2026-12-14: đã thử tự đăng qua X API rồi gỡ, vì API
       tính $0.20 mỗi bài có link; đăng tay qua web/app thì không mất phí).

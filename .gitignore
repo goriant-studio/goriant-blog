@@ -38,3 +38,6 @@ service-account*.json
 dist-portal/
 
 dist-templates/
+
+# M3.1 distribution packs (scripts/distribution-pack.mjs)
+dist-pack/
