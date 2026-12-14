@@ -1,0 +1,357 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+
+<AdminLayout title="Neon: trận đấu">
+  <div class="space-y-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-2xl font-bold">Neon: trận đấu</h1>
+      <div id="runs-mode" class="flex overflow-hidden rounded border border-white/10 text-sm">
+        <button type="button" data-mode="campaign" class="px-3 py-1 hover:bg-white/10">Chiến dịch</button>
+        <button type="button" data-mode="endless" class="px-3 py-1 hover:bg-white/10">Vô tận</button>
+        <button type="button" data-mode="daily" class="px-3 py-1 hover:bg-white/10">Thử thách ngày</button>
+      </div>
+      <div id="runs-range" class="ml-auto flex overflow-hidden rounded border border-white/10 text-sm">
+        <button type="button" data-days="7" class="px-3 py-1 hover:bg-white/10">7 ngày</button>
+        <button type="button" data-days="30" class="px-3 py-1 hover:bg-white/10">30 ngày</button>
+        <button type="button" data-days="90" class="px-3 py-1 hover:bg-white/10">90 ngày</button>
+      </div>
+    </div>
+
+    <p class="text-xs text-neutral-400">
+      Chỉ tính trận server đã nhận (đã qua kiểm tra chống gian lận). "Trận mới" là trận bắt đầu từ Level 1 Wave 1; phễu,
+      chiến cơ và solo/co-op chỉ tính trận mới. Số liệu dùng cho việc cân bằng game (xem tuning-game-task.md trong repo
+      goriant-tasty-twin).
+    </p>
+
+    <div id="runs-status" class="flex items-center gap-3 text-neutral-400" hidden></div>
+
+    <div id="runs-body" class="space-y-8" hidden>
+      <section id="runs-tiles" class="grid grid-cols-2 gap-4 lg:grid-cols-4"></section>
+
+      <section>
+        <h2 class="mb-1 text-lg font-semibold">Phễu Level</h2>
+        <p class="mb-3 text-xs text-neutral-400">
+          Phần trăm trận mới đã tới mỗi Level. "Dừng ở đây" gồm thua, bỏ cuộc và phá đảo ở Level đó.
+        </p>
+        <div id="runs-funnel" class="space-y-2 rounded border border-white/10 p-4"></div>
+      </section>
+
+      <div class="grid gap-8 xl:grid-cols-2">
+        <section>
+          <h2 class="mb-1 text-lg font-semibold">Theo chiến cơ</h2>
+          <p class="mb-3 text-xs text-neutral-400">Chênh tỉ lệ thắng quá 10 điểm % thì xem lại class (mục 3.6).</p>
+          <div class="overflow-x-auto rounded border border-white/10">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-white/10 text-neutral-400">
+                <tr>
+                  <th class="px-4 py-2 font-medium">Chiến cơ</th>
+                  <th class="px-4 py-2 text-right font-medium">Trận</th>
+                  <th class="px-4 py-2 text-right font-medium">Thắng</th>
+                  <th class="px-4 py-2 text-right font-medium">Level TB</th>
+                </tr>
+              </thead>
+              <tbody id="runs-class"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="mb-1 text-lg font-semibold">Solo và co-op</h2>
+          <p class="mb-3 text-xs text-neutral-400">
+            Co-op cộng XP của mọi máy, nên Team Level co-op thường cao hơn. Dùng để quyết có chia XP theo số người không
+            (mục 3.4).
+          </p>
+          <div class="overflow-x-auto rounded border border-white/10">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-white/10 text-neutral-400">
+                <tr>
+                  <th class="px-4 py-2 font-medium">Số người</th>
+                  <th class="px-4 py-2 text-right font-medium">Trận</th>
+                  <th class="px-4 py-2 text-right font-medium">Thắng</th>
+                  <th class="px-4 py-2 text-right font-medium">Level TB</th>
+                  <th class="px-4 py-2 text-right font-medium">Team Lv TB</th>
+                </tr>
+              </thead>
+              <tbody id="runs-party"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section>
+        <h2 class="mb-1 text-lg font-semibold">Trận kết thúc ở đâu</h2>
+        <p class="mb-3 text-xs text-neutral-400">
+          Tất cả trận (kể cả trận bắt đầu giữa chừng). Thời gian là thời lượng cả trận, không phải của riêng Wave đó.
+        </p>
+        <div class="max-h-[32rem] overflow-auto rounded border border-white/10">
+          <table class="w-full text-left text-sm">
+            <thead class="sticky top-0 border-b border-white/10 bg-neutral-950 text-neutral-400">
+              <tr>
+                <th class="px-4 py-2 font-medium">Level – Wave</th>
+                <th class="px-4 py-2 text-right font-medium">Trận</th>
+                <th class="px-4 py-2 text-right font-medium">Thua</th>
+                <th class="px-4 py-2 text-right font-medium">Bỏ cuộc</th>
+                <th class="px-4 py-2 text-right font-medium">Phá đảo</th>
+                <th class="px-4 py-2 text-right font-medium">Thời gian TB</th>
+                <th class="px-4 py-2 text-right font-medium">Team Lv TB</th>
+              </tr>
+            </thead>
+            <tbody id="runs-ends"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { neonAdminFetch, NEON_API_URL, type AdminApiError } from "../../lib/admin-api";
+
+  type Mode = "campaign" | "endless" | "daily";
+  type End = {
+    level: number;
+    wave: number;
+    runs: number;
+    defeats: number;
+    quits: number;
+    victories: number;
+    avgSeconds: number;
+    avgTeamLevel: number | null;
+  };
+  type Reached = { level: number; runs: number; pct: number; endedHere: number; quitHere: number };
+  type ByClass = { classId: string | null; runs: number; victories: number; winRate: number; avgLevel: number };
+  type ByParty = {
+    partySize: number | null;
+    runs: number;
+    victories: number;
+    winRate: number;
+    avgLevel: number;
+    avgTeamLevel: number | null;
+  };
+  type Funnel = {
+    days: number;
+    mode: Mode;
+    totalRuns: number;
+    freshRuns: number;
+    ends: End[];
+    reached: Reached[];
+    byClass: ByClass[];
+    byParty: ByParty[];
+  };
+
+  const CLASS_NAMES: Record<string, string> = { pyro: "Pyro Striker", cryo: "Cryo Phantom", volt: "Volt Vanguard" };
+
+  const statusEl = document.getElementById("runs-status")!;
+  const bodyEl = document.getElementById("runs-body")!;
+  const rangeBtns = [...document.querySelectorAll<HTMLButtonElement>("#runs-range button")];
+  const modeBtns = [...document.querySelectorAll<HTMLButtonElement>("#runs-mode button")];
+  const nf = new Intl.NumberFormat("vi-VN");
+  let days = 30;
+  let mode: Mode = "campaign";
+  let reqId = 0;
+
+  function el(tag: string, cls: string, text?: string) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function pct(part: number, whole: number) {
+    return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—";
+  }
+
+  function duration(sec: number) {
+    if (!sec) return "—";
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60} phút` : `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function tile(label: string, value: string, sub: string) {
+    const box = el("div", "rounded border border-white/10 p-4");
+    box.append(
+      el("p", "text-xs uppercase tracking-wide text-neutral-400", label),
+      el("p", "mt-1 text-2xl font-bold tabular-nums", value),
+      el("p", "mt-1 text-xs text-neutral-400", sub),
+    );
+    return box;
+  }
+
+  function row(cells: [string, string?][]) {
+    const tr = el("tr", "border-b border-white/5 last:border-0");
+    for (const [text, cls = ""] of cells) tr.append(el("td", `px-4 py-2 ${cls}`, text));
+    return tr;
+  }
+
+  function emptyRow(tbody: HTMLElement, cols: number, text: string) {
+    const tr = el("tr", "");
+    const td = el("td", "px-4 py-3 text-neutral-500", text);
+    td.setAttribute("colspan", String(cols));
+    tr.append(td);
+    tbody.replaceChildren(tr);
+  }
+
+  function renderTiles(f: Funnel) {
+    const victories = f.ends.reduce((a, e) => a + e.victories, 0);
+    const quits = f.ends.reduce((a, e) => a + e.quits, 0);
+    const seconds = f.ends.reduce((a, e) => a + e.avgSeconds * e.runs, 0);
+    const deepest = f.reached.length ? f.reached[f.reached.length - 1].level : 0;
+    document
+      .getElementById("runs-tiles")!
+      .replaceChildren(
+        tile("Trận", nf.format(f.totalRuns), `${nf.format(f.freshRuns)} trận mới (từ Level 1)`),
+        tile(
+          mode === "campaign" ? "Phá đảo" : "Thắng",
+          pct(victories, f.totalRuns),
+          `${nf.format(victories)} trận · bỏ cuộc ${pct(quits, f.totalRuns)}`,
+        ),
+        tile("Thời gian TB", duration(f.totalRuns ? seconds / f.totalRuns : 0), "mỗi trận, từ lúc vào tới lúc kết thúc"),
+        tile("Level xa nhất", deepest ? String(deepest) : "—", "trong các trận mới"),
+      );
+  }
+
+  function renderFunnel(f: Funnel) {
+    const box = document.getElementById("runs-funnel")!;
+    if (!f.reached.length) {
+      box.replaceChildren(el("p", "text-sm text-neutral-500", "Chưa có trận mới nào trong khoảng này."));
+      return;
+    }
+    box.replaceChildren(
+      ...f.reached.map((r) => {
+        const line = el("div", "grid grid-cols-[5rem_1fr] items-center gap-3 text-sm");
+        const stopped = r.endedHere ? ` · dừng ở đây ${nf.format(r.endedHere)} (bỏ cuộc ${nf.format(r.quitHere)})` : "";
+        line.title = `Level ${r.level}: ${nf.format(r.runs)} trận tới (${r.pct}%)${stopped}`;
+        const track = el("div", "flex items-center gap-2");
+        const bar = el("div", "h-5 rounded-r bg-blue-400");
+        bar.style.width = r.runs > 0 ? `max(2px, ${r.pct * 0.7}%)` : "0";
+        track.append(
+          bar,
+          el("span", "whitespace-nowrap tabular-nums text-neutral-200", `${r.pct}% · ${nf.format(r.runs)}`),
+        );
+        if (stopped) track.append(el("span", "whitespace-nowrap text-xs text-neutral-400", stopped.slice(3)));
+        line.append(el("span", "text-neutral-400", `Level ${r.level}`), track);
+        return line;
+      }),
+    );
+  }
+
+  function renderClasses(f: Funnel) {
+    const tbody = document.getElementById("runs-class")!;
+    if (!f.byClass.length) return emptyRow(tbody, 4, "Chưa có dữ liệu.");
+    tbody.replaceChildren(
+      ...f.byClass.map((c) =>
+        row([
+          [c.classId ? CLASS_NAMES[c.classId] || c.classId : "(không rõ)"],
+          [nf.format(c.runs), "text-right tabular-nums"],
+          [`${c.winRate}%`, "text-right tabular-nums"],
+          [String(c.avgLevel), "text-right tabular-nums"],
+        ]),
+      ),
+    );
+  }
+
+  function renderParties(f: Funnel) {
+    const tbody = document.getElementById("runs-party")!;
+    if (!f.byParty.length) return emptyRow(tbody, 5, "Chưa có dữ liệu.");
+    tbody.replaceChildren(
+      ...f.byParty.map((p) =>
+        row([
+          [p.partySize === null ? "(bản cũ, chưa ghi)" : p.partySize === 1 ? "Solo" : `${p.partySize} người`],
+          [nf.format(p.runs), "text-right tabular-nums"],
+          [`${p.winRate}%`, "text-right tabular-nums"],
+          [String(p.avgLevel), "text-right tabular-nums"],
+          [p.avgTeamLevel === null ? "—" : String(p.avgTeamLevel), "text-right tabular-nums"],
+        ]),
+      ),
+    );
+  }
+
+  function renderEnds(f: Funnel) {
+    const tbody = document.getElementById("runs-ends")!;
+    if (!f.ends.length) return emptyRow(tbody, 7, "Chưa có trận nào.");
+    const max = Math.max(...f.ends.map((e) => e.runs));
+    tbody.replaceChildren(
+      ...f.ends.map((e) => {
+        const tr = row([
+          [`${e.level} – ${e.wave}`, "tabular-nums"],
+          [nf.format(e.runs), "text-right tabular-nums"],
+          [nf.format(e.defeats), "text-right tabular-nums"],
+          [nf.format(e.quits), "text-right tabular-nums"],
+          [nf.format(e.victories), "text-right tabular-nums"],
+          [duration(e.avgSeconds), "text-right tabular-nums"],
+          [e.avgTeamLevel === null ? "—" : String(e.avgTeamLevel), "text-right tabular-nums"],
+        ]);
+        // Wave giữ chân nhiều trận nhất (≥ 60% của wave đông nhất) được tô để dễ thấy chỗ người chơi kẹt
+        if (e.runs >= max * 0.6 && f.ends.length > 3) tr.classList.add("bg-amber-500/10");
+        return tr;
+      }),
+    );
+  }
+
+  function render(f: Funnel) {
+    renderTiles(f);
+    renderFunnel(f);
+    renderClasses(f);
+    renderParties(f);
+    renderEnds(f);
+  }
+
+  function syncButtons() {
+    for (const b of rangeBtns) setOn(b, Number(b.dataset.days) === days);
+    for (const b of modeBtns) setOn(b, b.dataset.mode === mode);
+  }
+
+  function setOn(b: HTMLButtonElement, on: boolean) {
+    b.classList.toggle("bg-white/15", on);
+    b.classList.toggle("font-semibold", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+
+  function errorText(status: number) {
+    if (status === 0) return `Không kết nối được neon server (${NEON_API_URL}).`;
+    if (status === 401) return "Neon server không thấy phiên đăng nhập (cookie chưa gửi tới neon).";
+    if (status === 403) return "Neon server báo bạn không có quyền admin.";
+    if (status === 404) return "Neon server chưa có API phễu trận (/api/admin/runs/funnel). Cần deploy bản mới.";
+    if (status === 503) return "Neon server tạm thời không mở được database hoặc không hỏi được api.goriant.com.";
+    return `Không tải được số liệu (HTTP ${status}).`;
+  }
+
+  async function load() {
+    const id = ++reqId;
+    syncButtons();
+    statusEl.hidden = false;
+    statusEl.textContent = "Đang tải số liệu…";
+    try {
+      const data = await neonAdminFetch<Funnel>(`/api/admin/runs/funnel?days=${days}&mode=${mode}`);
+      if (id !== reqId) return; // a newer click won
+      statusEl.hidden = true;
+      bodyEl.hidden = false;
+      render(data);
+    } catch (err) {
+      if (id !== reqId) return;
+      statusEl.replaceChildren();
+      const retry = el("button", "rounded bg-white/10 px-3 py-1 hover:bg-white/20", "Thử lại");
+      (retry as HTMLButtonElement).type = "button";
+      retry.addEventListener("click", load);
+      statusEl.append(el("span", "", errorText((err as AdminApiError).status ?? 0)), retry);
+    }
+  }
+
+  for (const b of rangeBtns) {
+    b.addEventListener("click", () => {
+      days = Number(b.dataset.days);
+      load();
+    });
+  }
+  for (const b of modeBtns) {
+    b.addEventListener("click", () => {
+      mode = b.dataset.mode as Mode;
+      load();
+    });
+  }
+
+  // Starts once the layout's gate has confirmed admin access.
+  document.addEventListener("admin:ready", load);
+</script>
