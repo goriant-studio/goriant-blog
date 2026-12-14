@@ -383,4 +383,24 @@ await pool.query(`
 `);
 console.log('push: ok');
 
+// X (Twitter) auto-post: the one connected account's OAuth 2.0 tokens, and one row per thing posted.
+await pool.query(`
+  create table if not exists x_account (
+    id            smallint    primary key default 1 check (id = 1),
+    user_id       text,
+    username      text,
+    access_token  text        not null,
+    refresh_token text,
+    expires_at    timestamptz not null,
+    scope         text,
+    updated_at    timestamptz not null default now()
+  );
+  create table if not exists x_posts (
+    key        text        primary key,
+    tweet_id   text,
+    created_at timestamptz not null default now()
+  );
+`);
+console.log('x: ok');
+
 await pool.end();
