@@ -7,11 +7,13 @@
 // Errors:   internal link to a post / game / page that does not exist, image without alt text, missing local image.
 // Warnings: description missing or > 160 chars, seoTitle > 55 chars (or title > 55 with no seoTitle), public/ image > 500 KB
 //           (images under src/ are optimized by astro:assets).
+// Also checks the idea queue (src/data/content-ideas.ts, M2.3): ids, sources, game keys (errors).
 // Drafts are checked too (they will be published); in GitHub Actions problems show as annotations on the file.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkIdeas } from './ideas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LANGS = ['en', 'vi'];
@@ -155,6 +157,12 @@ async function main() {
     roots: Object.fromEntries(await Promise.all(LANGS.map(async (l) => [l, await pageRoots(l)]))),
   };
   for (const lang of LANGS) for (const post of all[lang]) await lintPost(post, ctx);
+  const ideasFile = join(ROOT, 'src', 'data', 'content-ideas.ts');
+  const ideasText = await readFile(ideasFile, 'utf8');
+  for (const p of checkIdeas()) {
+    const at = ideasText.indexOf(`id: "${p.id}"`);
+    report('error', ideasFile, at >= 0 ? lineOf(ideasText, at) : 1, `idea ${p.id}: ${p.msg}`);
+  }
 
   const errors = problems.filter((p) => p.level === 'error');
   const warnings = problems.filter((p) => p.level === 'warning');

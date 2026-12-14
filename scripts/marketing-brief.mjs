@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M3.5 channels): numbers from
+// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M3.5 channels): numbers from
 // GET /api/admin/brief + the blog frontmatter, as Markdown, sent to a private Discord channel.
 //
 //   BRIEF_TOKEN=... DISCORD_BRIEF_WEBHOOK=... node scripts/marketing-brief.mjs
@@ -13,6 +13,7 @@ import { readdir, readFile, appendFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './google-data.mjs';
+import { loadIdeas } from './ideas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -25,6 +26,8 @@ const DISCORD_MAX = 1900;
 // Cadence rules (M2.2)
 const NUDGE_DAYS = 14;
 const ALARM_DAYS = 30;
+const IDEAS_MIN = 5; // open ideas in the queue (M2.3)
+const IDEAS_SHOWN = 3;
 // Traffic rules
 const DROP_SHARE = 0.3; // 7-day visits down ≥ 30% …
 const DROP_MIN_PREV = 20; // … when the previous 7 days had at least this many
@@ -78,7 +81,8 @@ function cadence(posts, today) {
   const unpaired = published.filter(
     (p) => dayDiff(today, p.date) < 30 && !p.canonicalTo && LANGS.some((l) => l !== p.lang && !slugs[l].has(p.slug)),
   );
-  return { per, scheduled, unpaired };
+  const ideas = loadIdeas(today);
+  return { per, scheduled, unpaired, ideas, open: ideas.filter((i) => i.status === 'idea') };
 }
 
 // ---------------------------------------------------------------- formatting
@@ -106,6 +110,9 @@ function alerts(data, cad, google = {}) {
     out.push(`🔴 Đã ${worst === Infinity ? 'rất lâu' : `${worst} ngày`} chưa có bài mới ở ít nhất một ngôn ngữ. Cần lên bài tuần này.`);
   else if (worst > NUDGE_DAYS) out.push(`🟠 ${worst} ngày chưa có bài mới ở ít nhất một ngôn ngữ (ngưỡng ${NUDGE_DAYS}).`);
   if (!cad.scheduled.length && worst > NUDGE_DAYS / 2) out.push('🟡 Chưa có bài nào lên lịch sẵn.');
+  if (worst > NUDGE_DAYS && cad.open.length)
+    out.push(`💡 Viết tiếp: ${cad.open.slice(0, IDEAS_SHOWN).map((i) => `\`${i.id}\``).join(', ')} (\`node scripts/new-devlog.mjs --idea <id>\`).`);
+  if (cad.open.length < IDEAS_MIN) out.push(`🟡 Hàng đợi ý tưởng chỉ còn ${cad.open.length} (nên ≥ ${IDEAS_MIN}): thêm vào \`src/data/content-ideas.ts\`.`);
   for (const p of cad.unpaired) out.push(`🟡 Bài "${safe(p.title)}" (${p.lang}) chưa có bản ${p.lang === 'vi' ? 'EN' : 'VI'}.`);
   if (!data) return out;
 
@@ -247,6 +254,11 @@ function render(data, cad, today, error, google = { errors: {} }) {
     cad.scheduled.length
       ? `- Đã lên lịch: ${cad.scheduled.map((p) => `${p.date} ${p.lang} "${safe(p.title, 40)}"`).join('; ')}.`
       : '- Chưa có bài lên lịch.',
+  );
+  const count = (st) => cad.ideas.filter((i) => i.status === st).length;
+  L.push(
+    `- Hàng đợi ý tưởng: ${cad.open.length} chưa viết, ${count('draft')} nháp, ${count('scheduled')} đã lên lịch, ${count('published')} đã đăng.`,
+    ...cad.open.slice(0, IDEAS_SHOWN).map((i) => `  - \`${i.id}\` ${safe(i.title, 60)} (${i.source})`),
   );
   return L.join('\n');
 }
