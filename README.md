@@ -86,6 +86,19 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 
 New automatic channels add a row here. Visits without UTM are classified from the referrer (`server/src/traffic.js`).
 
+## Idea queue
+
+`src/data/content-ideas.ts` lists post ideas in priority order. Each idea has an `id` (the slug the post will use),
+a working title, a `source` (`search`, `devlog`, `roadmap`, `reader`) with a note on where it came from, and
+optionally the game's devlog key and languages. Its status comes from the blog: `idea` until
+`src/content/blog-{en,vi}/<id>.md` exists, then `draft`, `scheduled` (future date) and `published`. Set
+`dropped: true` to take an idea out of the queue.
+
+- `node scripts/ideas.mjs` lists the queue by status.
+- `node scripts/new-devlog.mjs --idea <id>` creates the draft from an idea (title, slug, game, languages).
+- The daily brief shows the next ideas, suggests them when no post has gone up for 14 days, and warns when fewer
+  than 5 ideas are left. `lint-content.mjs` checks the file (slug ids, sources, game keys).
+
 ## Scheduling posts
 
 Write a post with a future `date` and push it: it is left out of the build (no page, list, RSS, sitemap, search or

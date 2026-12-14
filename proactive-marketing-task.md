@@ -85,8 +85,8 @@ Mục tiêu: không bao giờ có khoảng trống 7 tháng nữa; ý tưởng b
       07:05; `publish-posts.mjs` đăng Facebook/Discord/email đúng ngày bài lên, mỗi bài một lần; lint chặn link tới bài
       lên lịch sau.
 - [x] **M2.2 Cảnh báo nhịp đăng** trong brief: > 14 ngày chưa có bài → nhắc; > 30 ngày → nhắc mạnh; bài thiếu bản
-      EN/VI. (Gợi ý đề tài chờ hàng đợi ý tưởng M2.3.)
-- [ ] **M2.3 Hàng đợi ý tưởng** `src/data/content-ideas.ts` (hoặc bảng trên server): mỗi ý tưởng có nguồn
+      EN/VI. (Gợi ý đề tài lấy từ hàng đợi ý tưởng M2.3.)
+- [x] **M2.3 Hàng đợi ý tưởng** `src/data/content-ideas.ts` (chọn file, không làm bảng trên server): mỗi ý tưởng có nguồn
       (truy vấn Search Console / devlog / roadmap), game liên quan, ngôn ngữ, trạng thái `idea → draft → scheduled → published`.
 - [ ] **M2.4 Gợi ý từ truy vấn:** truy vấn có impression nhưng chưa có bài phù hợp → thêm vào hàng đợi.
 - [ ] **M2.5 Làm mới bài cũ:** bài > 6 tháng có traffic giảm hoặc CTR thấp → đề xuất cập nhật, thêm link nội bộ tới
