@@ -18,8 +18,6 @@
 //   ANNOUNCE_TOKEN (+ ANNOUNCE_API_URL)       follower announcement, POST /api/admin/devlogs/announce
 //   FB_PAGE_ID + FB_PAGE_TOKEN (+ FB_POST_LANG) one Page post per slug (skips a link already on the Page)
 //   DISCORD_WEBHOOK_URL                        one embed per slug, VI + EN
-//   X: through the API (POST /api/admin/x/post with ANNOUNCE_TOKEN), which holds the X account's tokens and posts
-//      once per slug. Skipped until X is connected on /admin/devlogs/. X_POST_LANG picks the language (default en).
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -182,52 +180,11 @@ async function postDiscord(entry) {
   return `HTTP ${res.status}`;
 }
 
-// ---------------------------------------------------------------- 4. X (via the API, which owns the tokens)
-// X counts any link as 23 characters and most letters (Vietnamese included) as 1; the post must fit 280.
-const X_URL_LEN = 23;
-const X_MAX = 280;
-function xText(p, link) {
-  const tags = (/^\[(.*)\]$/.exec(p.fm.tags ?? '')?.[1] ?? '')
-    .split(',')
-    .map((t) => t.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/[^\p{L}\p{N}_]/gu, ''))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((t) => `#${t}`)
-    .join(' ');
-  const budget = X_MAX - X_URL_LEN - 2;
-  const len = (s) => [...s].length;
-  const cut = (s, n) => (len(s) <= n ? s : `${[...s].slice(0, n - 1).join('').trimEnd()}…`);
-  let body = cut(p.fm.title, budget);
-  for (const extra of [p.fm.description, tags]) {
-    if (extra && len(body) + 2 + len(extra) <= budget) body += `\n\n${extra}`;
-  }
-  return `${body}\n\n${link}`;
-}
-async function postX(entry) {
-  const lang = env.X_POST_LANG === 'vi' ? 'vi' : 'en';
-  const p = entry.posts[lang] ?? entry.posts.en ?? entry.posts.vi;
-  const link = `${url(p)}?utm_source=x&utm_medium=social&utm_campaign=devlog`;
-  const api = (env.ANNOUNCE_API_URL || 'https://api.goriant.com').replace(/\/$/, '');
-  const res = await fetch(`${api}/api/admin/x/post`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.ANNOUNCE_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: `post:${entry.slug}`, text: xText(p, link) }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  const json = await res.json().catch(() => ({}));
-  // Not connected yet (409) or no X app on the server (503): setup still to do, not a failure.
-  if (res.status === 409 || res.status === 503) return `skipped (${json.error ?? res.status})`;
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${json.error ?? ''}`);
-  return json.skipped ? 'already posted' : `posted https://x.com/i/status/${json.id}`;
-}
-
 // ---------------------------------------------------------------- run
 for (const entry of bySlug.values()) {
   const tag = `${entry.slug} [${entry.isNew ? 'new' : 'due'}: ${Object.keys(entry.posts).join('+')}]`;
   if (DRY) {
-    console.log(`${tag}: would announce${FB ? ', post to Facebook' : ''}${discordOk ? ', post to Discord' : ''}${env.ANNOUNCE_TOKEN ? ', post to X' : ''}`);
-    const xp = entry.posts[env.X_POST_LANG === 'vi' ? 'vi' : 'en'] ?? entry.posts.en ?? entry.posts.vi;
-    console.log(`  X text:\n${xText(xp, `${url(xp)}?utm_source=x&utm_medium=social&utm_campaign=devlog`).replace(/^/gm, '    ')}`);
+    console.log(`${tag}: would announce${FB ? ', post to Facebook' : ''}${discordOk ? ', post to Discord' : ''}`);
     continue;
   }
   // Share when the API announced it just now. If the API can't tell (no token, or it failed), a post added by
@@ -250,7 +207,6 @@ for (const entry of bySlug.values()) {
   }
   if (FB) await postFacebook(entry).then((r) => console.log(`${tag}: facebook ${r}`), (e) => fail(`${tag}: facebook`, e));
   if (discordOk) await postDiscord(entry).then((r) => console.log(`${tag}: discord ${r}`), (e) => fail(`${tag}: discord`, e));
-  if (env.ANNOUNCE_TOKEN) await postX(entry).then((r) => console.log(`${tag}: x ${r}`), (e) => fail(`${tag}: x`, e));
 }
 if (!FB) console.log('FB_PAGE_ID / FB_PAGE_TOKEN not set; Facebook skipped');
 if (!DISCORD) console.log('DISCORD_WEBHOOK_URL not set; Discord skipped');

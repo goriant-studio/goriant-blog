@@ -18,7 +18,6 @@ import { subscribe } from './subscribers.js';
 import { adminTraffic, startVisitRetention, track } from './traffic.js';
 import { brief } from './brief.js';
 import { funnel } from './funnel.js';
-import { xpost } from './xpost.js';
 import { adminMarketing, emit, marketing, nudges, recordOvertakes, startMarketingWorker } from './marketing.js';
 import { push, pushPublicKey } from './push.js';
 import { limiter, requireUser, viewerId } from './util.js';
@@ -298,7 +297,6 @@ app.route('/api/push', push);
 app.route('/api/admin/marketing', adminMarketing);
 app.route('/api/admin/brief', brief);
 app.route('/api/funnel', funnel);
-app.route('/api/admin/x', xpost);
 
 // ---- supporters (credits, ad-free check) + admin revenue log ----
 app.route('/api/supporters', supporters);
