@@ -1,6 +1,6 @@
 name: Weekly leaderboard post
 
-# Proactive marketing phase C: this month's top 3 per game to Discord + the Facebook Page, every Monday 09:00 Vietnam
+# Proactive marketing phase C: this month's top 3 per game to Discord, the Facebook Page and X (via the API), every Monday 09:00 Vietnam
 # time (02:00 UTC). Skips a channel whose secrets are missing, and posts nothing when no board has 2+ players.
 on:
   schedule:
@@ -37,5 +37,7 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_POST_LANG: ${{ vars.FB_POST_LANG }}
+          ANNOUNCE_TOKEN: ${{ secrets.ANNOUNCE_TOKEN }}
+          X_POST_LANG: ${{ vars.X_POST_LANG }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: node scripts/post-weekly-board.mjs $DRY_RUN

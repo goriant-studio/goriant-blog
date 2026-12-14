@@ -77,7 +77,7 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 | New post on the Facebook Page (`publish-posts.mjs`, `refresh-facebook.mjs`) | `facebook` | `social` | `devlog` | — |
 | New post in Discord (`publish-posts.mjs`) | `discord` | `social` | `devlog` | — |
 | New post on X (`publish-posts.mjs`) | `x` | `social` | `devlog` | — |
-| Weekly leaderboard post (`post-weekly-board.mjs`) | `facebook` / `discord` | `social` | `weekly_board` | ISO week `2026-W50` |
+| Weekly leaderboard post (`post-weekly-board.mjs`) | `facebook` / `discord` / `x` | `social` | `weekly_board` | ISO week `2026-W50` |
 | Devlog email to followers / subscribers (`server/src/notify.js`) | `newsletter` | `email` | `devlog` | — |
 | Digest email (`server/src/digest.js`) | `newsletter` | `email` | `digest` | — |
 | Reminder from a marketing campaign (`server/src/marketing.js`) | `reminder` | `email` / `push` / `inapp` | campaign id (`overtaken`, `winback`, …) | — |
