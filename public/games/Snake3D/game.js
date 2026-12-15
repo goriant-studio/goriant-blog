@@ -12,6 +12,7 @@ const TICK_MS = 150;        // ms between logic steps
 const SCORE_PER_FOOD = 10;
 const LERP_SPEED = 14;      // interpolation speed (higher = snappier)
 const CAM_LERP = 4;         // camera smoothing speed
+const CAM_ELEV = THREE.MathUtils.degToRad(62); // camera angle above the board (90 = straight down)
 
 // ---- Mobile detection ----
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || ('ontouchstart' in window);
@@ -44,41 +45,51 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 60);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
 
 // ---- Reusable vectors (render-avoid-allocations) ----
 const _targetPos = new THREE.Vector3();
 
 // ---- Lighting ----
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-dirLight.position.set(8, 15, 10);
+// Sky/ground light keeps the far side of the board as bright as the near side.
+const hemiLight = new THREE.HemisphereLight(0xc9b6ff, 0x2a1840, 0.9);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+dirLight.position.set(6, 18, 8);
 dirLight.castShadow = false;
 scene.add(dirLight);
 
 // ---- Ground / Grid ----
 const groundGeo = new THREE.PlaneGeometry(GRID + 1, GRID + 1);
-const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a1028, roughness: 0.9, metalness: 0.0 });
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x241838, roughness: 0.85, metalness: 0.0 });
 const ground = new THREE.Mesh(groundGeo, groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.1, 0);
 scene.add(ground);
 
-const gridHelper = new THREE.GridHelper(GRID, GRID, 0x443355, 0x332244);
-scene.add(gridHelper);
+// One grid per theme: GridHelper colours are per-vertex, so tinting material.color would darken them twice.
+const gridDark = new THREE.GridHelper(GRID, GRID, 0x6a4a94, 0x6a4a94);
+const gridLight = new THREE.GridHelper(GRID, GRID, 0xb9a4d6, 0xb9a4d6);
+for (const g of [gridDark, gridLight]) {
+  g.material.transparent = true;
+  g.material.opacity = 0.75;
+  scene.add(g);
+}
 
 // Border walls
-const wallMat = new THREE.MeshStandardMaterial({ color: 0xff6ec7, transparent: true, opacity: 0.18, roughness: 0.3 });
-const wallGeo = new THREE.BoxGeometry(GRID, 0.5, 0.1);
-const wallGeoSide = new THREE.BoxGeometry(0.1, 0.5, GRID);
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xff6ec7, emissive: 0xff6ec7, emissiveIntensity: 0.7, transparent: true, opacity: 0.55, roughness: 0.3 });
+const wallGeo = new THREE.BoxGeometry(GRID + 0.16, 0.4, 0.16);
+const wallGeoSide = new THREE.BoxGeometry(0.16, 0.4, GRID + 0.16);
 
 [
-  { geo: wallGeo, pos: [0, 0.25, -HALF] },
-  { geo: wallGeo, pos: [0, 0.25, HALF] },
-  { geo: wallGeoSide, pos: [-HALF, 0.25, 0] },
-  { geo: wallGeoSide, pos: [HALF, 0.25, 0] },
+  { geo: wallGeo, pos: [0, 0.2, -HALF] },
+  { geo: wallGeo, pos: [0, 0.2, HALF] },
+  { geo: wallGeoSide, pos: [-HALF, 0.2, 0] },
+  { geo: wallGeoSide, pos: [HALF, 0.2, 0] },
 ].forEach(w => {
   const m = new THREE.Mesh(w.geo, wallMat);
   m.position.set(...w.pos);
@@ -92,10 +103,14 @@ const snakeBodyMat = new THREE.MeshStandardMaterial({ color: 0xc850a0, emissive:
 
 // ---- Food ----
 const foodGeo = new THREE.SphereGeometry(0.4, 8, 8);
-const foodMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 0.5, roughness: 0.2 });
+const foodMat = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.1, roughness: 0.2 });
 const foodMesh = new THREE.Mesh(foodGeo, foodMat);
 foodMesh.position.y = 0.45;
 scene.add(foodMesh);
+// A small glow on the grid around the food, so it is easy to spot.
+const foodLight = new THREE.PointLight(0xc084fc, 6, 4.5, 1.6);
+foodLight.position.y = 0.9;
+foodMesh.add(foodLight);
 
 // ---- Game State ----
 // Each segment: { x, z, mesh, targetX, targetZ } — x/z are grid coords, target* are world coords
@@ -109,6 +124,8 @@ let gameState = 'start'; // start | playing | paused | over
 let lastTick = 0;
 let snakePool = [];
 let isDark = true;
+let camDist = 30;   // set by fitCamera()
+let camShiftZ = 0;  // set by fitCamera()
 
 // ---- Helpers ----
 
@@ -286,27 +303,32 @@ function setTheme(dark) {
     root.classList.remove('light');
     themeToggle.textContent = '🌙';
     scene.background = new THREE.Color(0x0e0818);
-    scene.fog = new THREE.Fog(0x0e0818, 15, 35);
-    groundMat.color.set(0x1a1028);
-    gridHelper.material.color.set(0x443355);
+    groundMat.color.set(0x241838);
+    gridDark.visible = true;
+    gridLight.visible = false;
     wallMat.color.set(0xff6ec7);
+    wallMat.emissive.set(0xff6ec7);
     snakeHeadMat.color.set(0xff6ec7);
     snakeHeadMat.emissive.set(0xff6ec7);
     snakeHeadMat.emissiveIntensity = 0.6;
     snakeBodyMat.color.set(0xc850a0);
     snakeBodyMat.emissive.set(0xc850a0);
     snakeBodyMat.emissiveIntensity = 0.35;
-    ambientLight.intensity = 0.7;
-    dirLight.intensity = 0.9;
+    ambientLight.intensity = 0.45;
+    hemiLight.intensity = 0.9;
+    dirLight.intensity = 1.0;
+    hemiLight.groundColor.set(0x2a1840);
+    foodLight.intensity = 6;
   } else {
     root.classList.remove('dark');
     root.classList.add('light');
     themeToggle.textContent = '☀️';
     scene.background = new THREE.Color(0xf0e8f5);
-    scene.fog = new THREE.Fog(0xf0e8f5, 15, 35);
-    groundMat.color.set(0xe8ddf0);
-    gridHelper.material.color.set(0xc8b8d8);
+    groundMat.color.set(0xf7f2fc);
+    gridDark.visible = false;
+    gridLight.visible = true;
     wallMat.color.set(0x9333ea);
+    wallMat.emissive.set(0x9333ea);
     snakeHeadMat.color.set(0x9333ea);
     snakeHeadMat.emissive.set(0x9333ea);
     snakeHeadMat.emissiveIntensity = 0.3;
@@ -314,8 +336,18 @@ function setTheme(dark) {
     snakeBodyMat.emissive.set(0xb560e8);
     snakeBodyMat.emissiveIntensity = 0.2;
     ambientLight.intensity = 0.9;
+    hemiLight.intensity = 0.7;
+    hemiLight.groundColor.set(0xe6dcf2);
     dirLight.intensity = 0.8;
+    foodLight.intensity = 2;
   }
+  updateFog();
+}
+
+// Fog only past the board: it fades the background, never the play area.
+function updateFog() {
+  if (!scene.background) return;
+  scene.fog = new THREE.Fog(scene.background.getHex(), camDist + HALF + 2, camDist + HALF + 30);
 }
 
 setTheme(true);
@@ -387,10 +419,33 @@ reviveBtn.addEventListener('click', revive);
 pauseOverlay.addEventListener('click', () => { if (gameState === 'paused') togglePause(); });
 
 // ---- Camera ----
-const camTarget = new THREE.Vector3(0, 20, 18);
-const camLookAt = new THREE.Vector3(0, 0, 5);
-camera.position.copy(camTarget);
-camera.lookAt(camLookAt);
+// The camera sits at CAM_ELEV above the board, far enough that the whole board (plus the walls) fits
+// the screen in both directions: wide screens are limited by height, phones by width.
+const camLookAt = new THREE.Vector3();
+const camLook = new THREE.Vector3();
+const camTarget = new THREE.Vector3();
+
+function fitCamera() {
+  const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const r = HALF + 0.8;
+  // Seen from CAM_ELEV the board's depth shrinks to sin(elev); the near edge is closer, so it needs a bit more.
+  const byHeight = (r * Math.sin(CAM_ELEV) * 1.1) / Math.tan(vHalf) + r * Math.cos(CAM_ELEV);
+  const byWidth = (r * 1.04) / Math.tan(hHalf) + r * Math.cos(CAM_ELEV);
+  camDist = Math.max(byHeight, byWidth);
+  // On phones the D-pad covers the bottom of the screen: aim lower so the board sits above it.
+  camShiftZ = !dpad.classList.contains('hidden') && camera.aspect < 1 ? r * 0.55 : 0;
+  updateFog();
+}
+
+function cameraFor(x, z, out) {
+  return out.set(x, camDist * Math.sin(CAM_ELEV), z + camShiftZ + camDist * Math.cos(CAM_ELEV));
+}
+
+fitCamera();
+camLook.set(0, 0, camShiftZ);
+cameraFor(0, 0, camera.position);
+camera.lookAt(camLook);
 
 // ---- Resize ----
 let resizeTimeout;
@@ -399,6 +454,7 @@ window.addEventListener('resize', () => {
   resizeTimeout = setTimeout(() => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    fitCamera();
     renderer.setSize(window.innerWidth, window.innerHeight);
   }, 100);
 });
@@ -439,31 +495,18 @@ renderer.setAnimationLoop(() => {
   foodMesh.position.y = 0.45 + Math.sin(elapsed * 3) * 0.1;
   foodMesh.rotation.y = elapsed * 2;
 
-  // Smooth camera — subtle follow toward snake head
+  // Smooth camera: drifts a little toward the snake head (±0.8 units), never far enough to hide an edge
   if (snake.length > 0 && gameState === 'playing') {
     const headWorld = snake[0].mesh.position;
-    // Camera offset from center based on head position (subtle, ±2 units max)
-    camTarget.x = headWorld.x * 0.15;
-    camTarget.z = 18 + headWorld.z * 0.1;
-    camLookAt.x = headWorld.x * 0.2;
-    camLookAt.z = headWorld.z * 0.2;
+    camLookAt.set(headWorld.x * 0.08, 0, camShiftZ + headWorld.z * 0.08);
   } else {
-    camTarget.x = 0;
-    camTarget.z = 18;
-    camLookAt.x = 0;
-    camLookAt.z = 0;
+    camLookAt.set(0, 0, camShiftZ);
   }
-  camTarget.y = 20;
-  camLookAt.y = 0;
-
   const camLerp = 1 - Math.exp(-CAM_LERP * dt);
-  camera.position.x += (camTarget.x - camera.position.x) * camLerp;
-  camera.position.z += (camTarget.z - camera.position.z) * camLerp;
-  camera.lookAt(
-    camera.position.x + (camLookAt.x - camera.position.x) * 0.5,
-    0,
-    camera.position.z + (camLookAt.z - camera.position.z) * 0.5 - 14
-  );
+  camLook.lerp(camLookAt, camLerp);
+  cameraFor(camLook.x, camLook.z - camShiftZ, camTarget);
+  camera.position.lerp(camTarget, camLerp);
+  camera.lookAt(camLook);
 
   // Game tick
   if (gameState === 'playing') {
