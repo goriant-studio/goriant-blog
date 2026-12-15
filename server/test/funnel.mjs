@@ -94,12 +94,25 @@ await pool.query(
   `update events set created_at = created_at - interval '1 day' where name = 'play.from_post' and props->>'source_post' = $1`,
   [post],
 );
+// M2.5: visits that started on a blog post, yesterday (in the window) and 61 days ago (the window before)
+const blogSlug = `funnel-blog-${Date.now()}`;
+await pool.query(
+  `insert into site_visits (day, visitor, source, medium, landing) values
+     (current_date - 1, 'v1', 'google', 'organic', $1), (current_date - 1, 'v2', 'direct', 'none', $2),
+     (current_date - 61, 'v3', 'google', 'organic', $1), (current_date - 1, 'v4', 'google', 'organic', $3)`,
+  [`/en/blog/${blogSlug}/`, `/vi/blog/${blogSlug}`, `/en/blog/${blogSlug}/?x=1`],
+);
 const res = await fetch(`${B}/api/admin/brief`, { headers: { Authorization: `Bearer ${process.env.BRIEF_TOKEN}` } });
 assert.equal(res.status, 200);
 const brief = await res.json();
 const line = brief.posts.find((p) => p.post === post);
 assert.ok(line, `post in brief: ${JSON.stringify(brief.posts)}`);
 assert.deepEqual({ ...line }, { post, players: 2, embed_plays: 1, plays: 2, signups: 1 });
+assert.equal(brief.blog_traffic.days, 60);
+const bt = brief.blog_traffic.posts.find((p) => p.slug === blogSlug);
+// The ?x=1 landing cannot happen (only the pathname is stored), so it is not matched; EN and VI add up.
+assert.deepEqual({ ...bt }, { slug: blogSlug, visits: 2, prev_visits: 1 }, `blog traffic: ${JSON.stringify(bt)}`);
+
 
 // ---- brief by email: auth, validation; CI has no email provider → 503 (never a 500)
 const mail = (headers, body) =>

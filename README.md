@@ -86,6 +86,14 @@ The link builder on `/admin/traffic` makes tagged links by hand.
 
 New automatic channels add a row here. Visits without UTM are classified from the referrer (`server/src/traffic.js`).
 
+## Refreshing old posts
+
+The daily brief has a "Làm mới bài cũ" section (`scripts/refresh-posts.mjs`, fixed rules). A post whose
+`updatedDate` (or `date`) is 180+ days old is listed when the visits that start on it fell by half (60 days vs the 60
+before, at least 6 before), when Search Console reports a low CTR for it (once Google is configured), or when it
+still brings 5+ visits but lacks a link to its game or to newer posts of its series. Each entry says what to do:
+link the game, link the newest post, rewrite the title / description, update the content and set `updatedDate`.
+
 ## Idea queue
 
 `src/data/content-ideas.ts` lists post ideas in priority order. Each idea has an `id` (the slug the post will use),
