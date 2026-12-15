@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M3.2 Reddit turns, M3.5 channels): numbers from
+// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M2.5 old posts, M3.2 Reddit turns, M3.5 channels): numbers from
 // GET /api/admin/brief + the blog frontmatter, as Markdown, emailed to the owner (POST /api/admin/brief/email: the
 // server picks the recipient) and/or sent to a private Discord channel.
 //
@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './google-data.mjs';
 import { loadIdeas } from './ideas.mjs';
 import { redditDue } from './channels.mjs';
+import { REFRESH_SHOWN, refreshCandidates } from './refresh-posts.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -121,6 +122,8 @@ function alerts(data, cad, google = {}) {
     const more = cad.reddit.length > 1 ? ` Còn ${cad.reddit.length - 1} subreddit khác đến lượt, để ngày sau.` : '';
     out.push(`💡 Hôm nay đăng r/${sub.name}: \`${post.slug}\` (\`node scripts/distribution-pack.mjs ${post.slug}\`), xong thì cập nhật \`lastPosted\`.${more}`);
   }
+  const urgent = (cad.refresh ?? []).filter((r) => r.urgent).length;
+  if (urgent) out.push(`🟡 ${urgent} bài cũ đang giảm traffic hoặc CTR thấp: xem mục Làm mới bài cũ.`);
   if (cad.open.length < IDEAS_MIN) out.push(`🟡 Hàng đợi ý tưởng chỉ còn ${cad.open.length} (nên ≥ ${IDEAS_MIN}): thêm vào \`src/data/content-ideas.ts\`.`);
   for (const p of cad.unpaired) out.push(`🟡 Bài "${safe(p.title)}" (${p.lang}) chưa có bản ${p.lang === 'vi' ? 'EN' : 'VI'}.`);
   if (!data) return out;
@@ -269,6 +272,13 @@ function render(data, cad, today, error, google = { errors: {} }) {
     `- Hàng đợi ý tưởng: ${cad.open.length} chưa viết, ${count('draft')} nháp, ${count('scheduled')} đã lên lịch, ${count('published')} đã đăng.`,
     ...cad.open.slice(0, IDEAS_SHOWN).map((i) => `  - \`${i.id}\` ${safe(i.title, 60)} (${i.source})`),
   );
+  // M2.5: only with traffic data (the API), so a failed API call does not look like "nothing to refresh".
+  if (cad.refresh?.length) {
+    L.push('', '## Làm mới bài cũ');
+    for (const r of cad.refresh.slice(0, REFRESH_SHOWN))
+      L.push(`- \`${r.slug}\`: ${r.reasons.join('; ')}.`, ...r.fixes.map((f) => `  - ${f}`));
+    if (cad.refresh.length > REFRESH_SHOWN) L.push(`- Còn ${cad.refresh.length - REFRESH_SHOWN} bài khác.`);
+  }
   return L.join('\n');
 }
 
@@ -334,6 +344,7 @@ async function main() {
   data = d;
   error = apiErr;
   const google = { gsc, ga, errors: { ...(gscErr && { 'Search Console': gscErr }), ...(gaErr && { GA4: gaErr }) } };
+  if (data?.blog_traffic) cad.refresh = refreshCandidates(data.blog_traffic, gsc?.lowCtr ?? [], today);
   const text = render(data, cad, today, error, google);
   const alertCount = alerts(data, cad, google).length;
   console.log(text);

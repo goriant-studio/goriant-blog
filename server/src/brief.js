@@ -15,6 +15,7 @@ import { emailEnabled, esc, sendEmails } from './notify.js';
 const env = process.env;
 const WINDOWS = [1, 7, 28];
 const TOP = 10;
+const BLOG_DAYS = 60; // M2.5: blog landings per post, this many days vs the same before
 
 const tokenOk = (c) => {
   const token = env.BRIEF_TOKEN;
@@ -74,7 +75,7 @@ const top7 = (cols, extra = '') =>
   );
 
 export async function buildBrief() {
-  const [windows, sources, landings, campaigns, channels, games, outreach, nudges, lifecycle, push, totals, posts] =
+  const [windows, sources, landings, campaigns, channels, games, outreach, nudges, lifecycle, push, totals, posts, blogTraffic] =
     await Promise.all([
       Promise.all(WINDOWS.map(windowTotals)),
       top7('source, medium'),
@@ -129,6 +130,16 @@ export async function buildBrief() {
          group by 1 order by players desc, signups desc, post limit ${TOP}`,
         [28],
       ),
+      // M2.5: visits that started on a blog post (both languages together), BLOG_DAYS vs the BLOG_DAYS before.
+      pool.query(
+        `select split_part(landing, '/', 4) as slug,
+                count(*) filter (where ${CUR('day')})::int as visits,
+                count(*) filter (where ${PREV('day')})::int as prev_visits
+         from site_visits
+         where landing ~ '^/(en|vi)/blog/[a-z0-9-]+/?$' and day >= current_date - 2 * $1::int and day < current_date
+         group by 1 order by visits desc, prev_visits desc limit 500`,
+        [BLOG_DAYS],
+      ),
     ]);
   const nudgesOut = {};
   for (const r of nudges.rows) (nudgesOut[r.id] ??= {})[r.action] = r.n;
@@ -148,6 +159,7 @@ export async function buildBrief() {
     lifecycle: lifecycle.rows,
     push: push.rows[0],
     posts: posts.rows,
+    blog_traffic: { days: BLOG_DAYS, posts: blogTraffic.rows },
   };
 }
 
