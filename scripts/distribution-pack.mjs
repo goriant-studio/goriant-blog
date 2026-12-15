@@ -260,7 +260,7 @@ const md = [
   ...(itch
     ? [
         `## itch.io devlog`,
-        `Post on ${game.stores.itch} (Edit game → Devlog → Create new post; type Update, or Tutorial for a tutorial).`,
+        `Post on ${game.stores.itch} (Edit game → Devlog → Create new post; type General update, or Tutorial for a tutorial; add the tags and the language).`,
         `Title:`,
         block(itch.title),
         `Summary:`,
