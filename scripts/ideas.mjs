@@ -2,11 +2,12 @@
 // Growth Engine M2.3: the post idea queue (src/data/content-ideas.ts) with each idea's status read from the blog.
 //
 //   node scripts/ideas.mjs            # list the queue: open ideas in order, then drafts, scheduled, published
+//   node scripts/ideas.mjs add-search "<query>" [--impressions N]   # M2.4: add a Search Console query (from the brief)
 //
 // Status: idea (no post file yet) → draft (src/content/blog-{en,vi}/<id>.md with draft: true) → scheduled (date in
 // the future) → published; `dropped: true` in the file → dropped. Also used by marketing-brief.mjs (next ideas),
 // new-devlog.mjs --idea and lint-content.mjs (checkIdeas).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ideas } from '../src/data/content-ideas.ts';
@@ -64,8 +65,54 @@ export function checkIdeas() {
   return out;
 }
 
+// Appends an idea for a search query to the end of content-ideas.ts (the lowest priority; move it up by hand).
+function addSearch(args) {
+  const i = args.indexOf('--impressions');
+  const impressions = i >= 0 ? Number(args.splice(i, 2)[1]) : null;
+  const query = args.join(' ').trim();
+  if (!query) throw new Error('usage: node scripts/ideas.mjs add-search "<query>" [--impressions N]');
+  const id = query
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60)
+    .replace(/-$/, '');
+  if (!id) throw new Error(`cannot make a slug from "${query}"`);
+  if (ideas.some((x) => x.id === id)) throw new Error(`idea "${id}" already exists`);
+  const vi = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(query);
+  const file = join(ROOT, 'src', 'data', 'content-ideas.ts');
+  const text = readFileSync(file, 'utf8');
+  const end = text.lastIndexOf('];');
+  if (end < 0) throw new Error('content-ideas.ts: no closing "];"');
+  const q = (v) => JSON.stringify(v);
+  const note = `Search Console query${impressions ? ` with ${impressions} impressions in 28 days` : ''} and no post answering it.`;
+  const entry = [
+    '  {',
+    `    id: ${q(id)},`,
+    `    title: ${q(query)},`,
+    '    source: "search",',
+    `    note: ${q(`"${query}": ${note}`)},`,
+    ...(vi ? ['    langs: ["vi"],'] : []),
+    `    added: ${q(todayVN())},`,
+    '  },',
+    '',
+  ].join('\n');
+  writeFileSync(file, text.slice(0, end) + entry + text.slice(end));
+  console.log(`added "${id}" to the end of src/data/content-ideas.ts${vi ? ' (Vietnamese only; edit langs if needed)' : ''}`);
+}
+
 // ---------------------------------------------------------------- CLI
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href && process.argv[2] === 'add-search') {
+  try {
+    addSearch(process.argv.slice(3));
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const all = loadIdeas();
   const label = { idea: 'Open (next first)', draft: 'Draft', scheduled: 'Scheduled', published: 'Published', dropped: 'Dropped' };
   for (const status of ['idea', 'draft', 'scheduled', 'published', 'dropped']) {

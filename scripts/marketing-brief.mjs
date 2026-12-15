@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M2.5 old posts, M3.2 Reddit turns, M3.5 channels): numbers from
+// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M2.4 search ideas, M2.5 old posts, M3.2 Reddit turns, M3.5 channels): numbers from
 // GET /api/admin/brief + the blog frontmatter, as Markdown, emailed to the owner (POST /api/admin/brief/email: the
 // server picks the recipient) and/or sent to a private Discord channel.
 //
@@ -18,6 +18,7 @@ import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './goo
 import { loadIdeas } from './ideas.mjs';
 import { redditDue } from './channels.mjs';
 import { REFRESH_SHOWN, refreshCandidates } from './refresh-posts.mjs';
+import { SEARCH_IDEAS_SHOWN, searchGaps } from './search-ideas.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -165,6 +166,16 @@ function renderGoogle(L, google) {
     if (gsc.pages.length) {
       L.push('- **Top trang:**');
       L.push(...gsc.pages.map((r) => `  - ${path(r.page)}: ${n(r.clicks)} click / ${n(r.impressions)} hiện, CTR ${pct(r.ctr)}, vị trí ${pos(r.position)}`));
+    }
+    // M2.4: queries with impressions and no post answering them
+    const gaps = searchGaps(gsc.pairs);
+    if (gaps.length) {
+      L.push('- **Ý tưởng từ truy vấn** (chưa có bài phù hợp; thêm bằng `node scripts/ideas.mjs add-search "<truy vấn>"`):');
+      L.push(
+        ...gaps
+          .slice(0, SEARCH_IDEAS_SHOWN)
+          .map((g) => `  - "${safe(g.query)}": ${n(g.impressions)} hiện, vị trí ${pos(g.position)}${g.page ? ` (${path(g.page)})` : ''}`),
+      );
     }
     if (gsc.lowCtr.length) {
       L.push('- **CTR thấp** (ứng viên sửa title/description):');
