@@ -107,6 +107,8 @@ export interface Game {
   screenshot?: string;
   /** Players per session, for structured data (`playMode`, `numberOfPlayers`). */
   players?: { min: number; max: number };
+  /** YouTube trailer: embedded on the detail page and sent as schema.org `trailer` (VideoObject). */
+  trailer?: { youtubeId: string; uploadDate: string; title: L; description: L };
 }
 
 export const games: Game[] = [

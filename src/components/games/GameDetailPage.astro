@@ -60,6 +60,19 @@ const jsonLd = {
   operatingSystem: "Any",
   inLanguage: lang,
   isAccessibleForFree: true,
+  ...(game.trailer
+    ? {
+        trailer: {
+          "@type": "VideoObject",
+          name: game.trailer.title[lang],
+          description: game.trailer.description[lang],
+          uploadDate: game.trailer.uploadDate,
+          thumbnailUrl: `https://i.ytimg.com/vi/${game.trailer.youtubeId}/hqdefault.jpg`,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${game.trailer.youtubeId}`,
+          contentUrl: `https://www.youtube.com/watch?v=${game.trailer.youtubeId}`,
+        },
+      }
+    : {}),
   offers: { "@type": "Offer", price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock" },
   author: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
   publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
@@ -198,6 +211,21 @@ const faqLd = faq.length
         </div>
       )}
     </section>
+    {game.trailer && (
+      <section id="trailer" class="mt-16 max-w-3xl scroll-mt-32">
+        <h2 class="text-2xl font-bold text-white">{game.trailer.title[lang]}</h2>
+        <div class="mt-4 overflow-hidden rounded-xl border border-white/10 bg-black">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${game.trailer.youtubeId}`}
+            title={game.trailer.title[lang]}
+            class="aspect-video w-full"
+            loading="lazy"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+        </div>
+      </section>
+    )}
     {guide.length > 0 && (
       <article class="mt-16 max-w-3xl space-y-12">
         {guide.map((sec) => (
