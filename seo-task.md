@@ -218,6 +218,19 @@ Mọi nơi đều dùng đúng tên **Neon Survivor** và link về `goriant.com
       nhúng vào trang game + schema `VideoObject` (`thumbnailUrl`, `uploadDate`, `embedUrl`).
 - [ ] **S4.5** Nhóm Facebook game Việt / Voz: post bản VI, link `/vi/games/neon-survivor/`.
 
+**Kết quả P4 (2026-12-15): phần code xong, phần đăng/upload là việc của anh.** Mọi nội dung copy sẵn ở
+`seo-distribution-kit.md` (mỗi link có UTM riêng):
+- S4.1: CrazyGames đã đủ build + ảnh + video + listing (`neon-survivor/store/crazygames/`), chỉ chờ anh điền payout và
+  submit. GameDistribution cần game id rồi build. Poki phải apply trước. **Newgrounds chưa có build** (cần build solo
+  không SDK cổng) → task cho repo game. Link nào lên thì thêm vào `stores`, tự vào `sameAs`.
+- S4.2: tên, tagline, 10 tag, mục multiplayer, link có UTM và đoạn mô tả mới cho trang itch.io.
+- S4.3: thêm r/playmygame vào `src/data/channels.ts`; bài launch cho r/WebGames và r/playmygame; bài theo từng blog
+  post vẫn lấy từ `distribution-pack.mjs`. Cần tạo tài khoản Reddit và điền `reddit.account` trước.
+- S4.4: dùng luôn `preview-landscape-1080p.mp4` (18,5 s) làm trailer; title/mô tả/tag YouTube có sẵn. Code đã hỗ trợ
+  field `trailer` trong `games.ts`: điền id YouTube là trang game tự nhúng video + schema `VideoObject`.
+- S4.5: bài tiếng Việt cho nhóm Facebook / Voz.
+- Các ô S4.x để mở cho tới khi anh đăng xong.
+
 ## P5 — Đo lường
 
 - [ ] **S5.1** Search Console → Performance, lọc page `/games/neon-survivor/`: ghi impressions, clicks, vị trí trung bình

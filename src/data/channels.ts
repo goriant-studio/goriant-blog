@@ -59,6 +59,16 @@ export const reddit: { account: string | null; subreddits: Subreddit[] } = {
       rulesUrl: "https://www.reddit.com/r/WebGames/about/rules",
     },
     {
+      // seo-task.md P4 (S4.3): players looking for games to try. Neon Survivor posts carry the "co-op" tag.
+      name: "playmygame",
+      voice: "play",
+      tags: ["co-op", "bullet-heaven"],
+      playable: true,
+      minDays: 30,
+      rules: "Not checked yet. A sub for sharing your own game with players: check the required post format (flair, title tags) first.",
+      rulesUrl: "https://www.reddit.com/r/playmygame/about/rules",
+    },
+    {
       name: "godot",
       voice: "lesson",
       tags: ["godot"],
