@@ -147,30 +147,41 @@ mọi biến thể "neon protocol" (đã bỏ tên).
 
 ## P1 — neon.goriant.com (repo neon-survivor)
 
-- [ ] **S1.1 Title:** `Neon Survivor — Free Co-op Bullet Heaven Game Online` (giống trang goriant.com là được; đây là
+- [x] **S1.1 Title:** `Neon Survivor — Free Co-op Bullet Heaven Game Online` (giống trang goriant.com là được; đây là
       trang chơi, không tranh nhau vì nội dung khác).
-- [ ] **S1.2** `og:image` tuyệt đối, JPG: `https://goriant.com/images/neon-survivor-og.jpg`; thêm `og:url`,
+- [x] **S1.2** `og:image` tuyệt đối, JPG: `https://goriant.com/images/neon-survivor-og.jpg`; thêm `og:url`,
       `og:site_name="Goriant"`, `twitter:card=summary_large_image`.
-- [ ] **S1.3** `<link rel="canonical" href="https://neon.goriant.com/">`.
-- [ ] **S1.4** JSON-LD `VideoGame` giống S0.4, `url` = neon.goriant.com, `sameAs` = trang goriant.com + itch.io + CrazyGames.
-- [ ] **S1.5** Một khối HTML thật (ngoài canvas, crawl được) dưới game hoặc trong `<noscript>`: 1 câu mô tả chứa
+- [x] **S1.3** `<link rel="canonical" href="https://neon.goriant.com/">`.
+- [x] **S1.4** JSON-LD `VideoGame` giống S0.4, `url` = neon.goriant.com, `sameAs` = trang goriant.com + itch.io + CrazyGames.
+- [x] **S1.5** Một khối HTML thật (ngoài canvas, crawl được) dưới game hoặc trong `<noscript>`: 1 câu mô tả chứa
       "Neon Survivor is a free co-op bullet heaven browser game" + link "About & devlog" → `goriant.com/en/games/neon-survivor/`.
 - [ ] **S1.6** Kiểm tra `neon.goriant.com` có trong Search Console (domain property `sc-domain:goriant.com` đã bao gồm subdomain).
+
+**Kết quả P1 (2026-12-15):** `index.html` có canonical, `og:url`, `og:site_name`, og/twitter image là JPG tuyệt đối
+trên goriant.com, JSON-LD `VideoGame` (`sameAs` → trang goriant.com + itch.io) và khối `<noscript>` có H1 + link
+"About Neon Survivor, guide & devlog". Canonical, JSON-LD và `<noscript>` nằm giữa `<!-- seo:start -->`/`<!-- seo:end -->`,
+`vite.config.js` xoá khối này khỏi bản cổng (CrazyGames cấm link ra ngoài). S1.6 còn mở: kiểm tra trong Search Console sau deploy.
 
 ## P2 — Nội dung trang game (tác động lớn nhất)
 
 Mục tiêu: 800–1200 từ mỗi ngôn ngữ. Thêm vào `games.ts` dạng section, hoặc tách MDX
 `src/content/game-pages/neon-survivor.{en,vi}.mdx` nếu dài. Mỗi mục là một H2, mỗi H2 chứa một từ khoá:
 
-- [ ] **S2.1** `How to play Neon Survivor` / `Cách chơi Neon Survivor` — bàn phím và cảm ứng.
-- [ ] **S2.2** `Neon Survivor co-op: play with friends online` / `Chơi Neon Survivor co-op với bạn bè` — tạo phòng,
+- [x] **S2.1** `How to play Neon Survivor` / `Cách chơi Neon Survivor` — bàn phím và cảm ứng.
+- [x] **S2.2** `Neon Survivor co-op: play with friends online` / `Chơi Neon Survivor co-op với bạn bè` — tạo phòng,
       nhập mã, Laser Tether. → tầng 1 `neon survivor co-op/multiplayer` + tầng 2 `co-op survivors-like browser game`.
-- [ ] **S2.3** `Weapons & elemental reactions` / `Vũ khí & phản ứng nguyên tố` — bảng Lửa / Băng / Điện + Overclock.
-- [ ] **S2.4** `Bosses` — tên, cách đánh.
-- [ ] **S2.5** `FAQ` (`<details>`; có thể thêm schema `FAQPage` nhưng đừng trông vào rich result):
+- [x] **S2.3** `Weapons & elemental reactions` / `Vũ khí & phản ứng nguyên tố` — bảng Lửa / Băng / Điện + Overclock.
+- [x] **S2.4** `Bosses` — tên, cách đánh.
+- [x] **S2.5** `FAQ` (`<details>`; có thể thêm schema `FAQPage` nhưng đừng trông vào rich result):
       Is Neon Survivor free? / Can I play Neon Survivor on mobile? / How do I play Neon Survivor with a friend? /
       Is there single player? (AI Wingman) / Do I need to download anything?
-- [ ] **S2.6** `A co-op game like Vampire Survivors` — 1 đoạn ngắn nêu điểm khác (co-op, tether, chạy trên web).
+- [x] **S2.6** `A co-op game like Vampire Survivors` — 1 đoạn ngắn nêu điểm khác (co-op, tether, chạy trên web).
+
+**Kết quả P2 (2026-12-15):** nội dung ở `src/data/guides/neon-survivor.ts` (EN + VI, đối chiếu với `gameData.js`,
+`en.js`, `en.data.js` của game), render bởi `GameDetailPage.astro` qua field mới `page.guide` (type `GuideSection`:
+H2 + đoạn + bảng + danh sách + FAQ). 8 mục: cách chơi + bảng điều khiển, co-op, lớp drone, phản ứng nguyên tố,
+vũ khí & tiến hoá, boss, so sánh Vampire Survivors, FAQ (6 câu, có schema `FAQPage`). Khoảng 1.100–1.300 từ mỗi
+ngôn ngữ. Khi game đổi số liệu (số người/phòng, hệ số phản ứng, boss) thì sửa file guide theo.
 
 ## P3 — Bài blog kéo traffic tầng 2–3
 
