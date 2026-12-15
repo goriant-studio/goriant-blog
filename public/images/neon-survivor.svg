@@ -311,10 +311,9 @@
   <rect width="1280" height="720" fill="url(#vignette)"/>
 
   <!-- ============ TITLE ============ -->
-  <rect x="240" y="676" width="800" height="2" fill="url(#titleBar)"/>
+  <rect x="240" y="694" width="800" height="2" fill="url(#titleBar)"/>
   <g font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900" text-anchor="middle">
-    <text x="640" y="652" font-size="96" letter-spacing="8" fill="#00f3ff" opacity="0.6" filter="url(#bigGlow)">NEON SURVIVOR</text>
-    <text x="640" y="652" font-size="96" letter-spacing="8" fill="url(#title)" stroke="#ffffff" stroke-width="1.5">NEON SURVIVOR</text>
-    <text x="640" y="704" font-size="20" letter-spacing="10" fill="#ff7ae8" filter="url(#glow)">NEON PROTOCOL: SWARM</text>
+    <text x="640" y="670" font-size="96" letter-spacing="8" fill="#00f3ff" opacity="0.6" filter="url(#bigGlow)">NEON SURVIVOR</text>
+    <text x="640" y="670" font-size="96" letter-spacing="8" fill="url(#title)" stroke="#ffffff" stroke-width="1.5">NEON SURVIVOR</text>
   </g>
 </svg>
