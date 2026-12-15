@@ -7,6 +7,9 @@
 // Errors:   internal link to a post / game / page that does not exist, image without alt text, missing local image.
 // Warnings: description missing or > 160 chars, seoTitle > 55 chars (or title > 55 with no seoTitle), public/ image > 500 KB
 //           (images under src/ are optimized by astro:assets).
+// Internal links (M2.6, warnings, only posts dated in the last NEW_DAYS days, scheduled or draft): a post with
+//           `game` should link to that game's page (/<lang>/games/<slug>/, its /play page or its own site), and a post
+//           with earlier posts in the same `series` (or, without series, the same `game`) should link to one of them.
 // Also checks the idea queue (src/data/content-ideas.ts, M2.3): ids, sources, game keys (errors).
 // Drafts are checked too (they will be published); in GitHub Actions problems show as annotations on the file.
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -14,12 +17,14 @@ import { existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkIdeas } from './ideas.mjs';
+import { games as GAMES } from '../src/data/games.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LANGS = ['en', 'vi'];
 const DESC_MAX = 160;
 const SEO_TITLE_MAX = 55;
 const IMAGE_MAX = 500 * 1024;
+const NEW_DAYS = 30; // M2.6 checks posts this recent (and scheduled / draft ones)
 const STRICT = process.argv.includes('--strict');
 const GH = !!process.env.GITHUB_ACTIONS;
 
@@ -50,6 +55,9 @@ async function listPosts() {
       const { data } = frontmatter(await readFile(post.file, 'utf8'));
       post.draft = data.draft === 'true' || data.draft === true;
       post.date = data.date ? new Date(data.date) : null;
+      post.game = data.game || null;
+      post.series = data.series || null;
+      post.unlisted = data.unlisted === 'true';
     }
   }
   return posts;
@@ -120,6 +128,34 @@ async function lintPost(post, ctx) {
     const msg = checkLink(href.split(/[?#]/)[0], ctx, post);
     if (msg) report('error', file, lineOf(text, at(i)), `broken link ${href}: ${msg}`);
   }
+  // Absolute links to the site count as internal for M2.6.
+  const absolute = [...body.matchAll(/https?:\/\/(?:www\.)?goriant\.com(\/[^)\s"'>]*)/g)].map((m) => m[1]);
+  checkInternalLinks(post, [...links.map(([, h]) => h), ...absolute].map((h) => h.split(/[?#]/)[0]), body, ctx);
+}
+
+// ---- M2.6: links to the game page and to the series
+function checkInternalLinks(post, paths, body, { all }) {
+  if (post.unlisted || !post.date) return;
+  const recent = post.draft || Date.now() - post.date.valueOf() <= NEW_DAYS * 86_400_000;
+  if (!recent) return;
+  const { lang, file } = post;
+  const norm = (p) => (p.endsWith('/') ? p : `${p}/`);
+  const linked = new Set(paths.map(norm));
+  const game = post.game && GAMES.find((g) => g.devlog?.key === post.game);
+  if (game) {
+    const page = `/${lang}/games/${game.slug}/`;
+    const external = game.playUrl && body.includes(game.playUrl.replace(/\/$/, ''));
+    if (!external && ![...linked].some((p) => p.startsWith(page)))
+      report('warning', file, 1, `no link to the game: add [${game.name[lang]}](${game.hasPage === false && game.playUrl ? game.playUrl : page})`);
+  }
+  const key = post.series ? ['series', post.series] : post.game ? ['game', post.game] : null;
+  if (!key) return;
+  const group = all[lang].filter((p) => p !== post && !p.unlisted && !p.draft && p[key[0]] === key[1] && p.date && p.date < post.date);
+  if (!group.length) return; // the first post of its series
+  if (!group.some((p) => linked.has(`/${lang}/blog/${p.slug}/`))) {
+    const prev = group.sort((a, b) => b.date - a.date)[0];
+    report('warning', file, 1, `no link to an earlier post of the ${key[0]} "${key[1]}": e.g. /${lang}/blog/${prev.slug}/`);
+  }
 }
 
 function checkLink(path, { posts, games, roots }, from) {
@@ -152,6 +188,7 @@ function checkLink(path, { posts, games, roots }, from) {
 async function main() {
   const all = await listPosts();
   const ctx = {
+    all,
     posts: Object.fromEntries(LANGS.map((l) => [l, new Map(all[l].map((p) => [p.slug, p]))])),
     games: await gameSlugs(),
     roots: Object.fromEntries(await Promise.all(LANGS.map(async (l) => [l, await pageRoots(l)]))),
