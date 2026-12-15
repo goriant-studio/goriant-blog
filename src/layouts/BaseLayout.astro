@@ -9,6 +9,8 @@ type Lang = "en" | "vi";
 interface Props {
   lang?: Lang;
   title?: string;
+  /** Append " | Goriant" to the title (default true). Off for SEO titles that already name the page fully. */
+  titleSuffix?: boolean;
   description?: string;
   /** Absolute or site-relative image used for social previews. */
   image?: string;
@@ -44,6 +46,7 @@ const lang: Lang = Astro.props.lang ?? (pathname.startsWith("/en") ? "en" : "vi"
 const DEFAULT_IMAGE = "/images/goriant-og.jpg";
 const {
   title,
+  titleSuffix = true,
   description = DEFAULT_DESC[lang],
   image,
   alternates = {},
@@ -56,7 +59,7 @@ const {
   modifiedTime,
 } = Astro.props;
 
-const fullTitle = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
+const fullTitle = title ? (titleSuffix ? `${title} | ${SITE_NAME}` : title) : DEFAULT_TITLE;
 const site = Astro.site ?? Astro.url;
 // trailingSlash: 'always' — every page URL ends with "/" (see astro.config.mjs).
 const withSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);

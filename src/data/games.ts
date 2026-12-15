@@ -10,7 +10,8 @@ export type Accent = "cyan" | "purple" | "violet" | "amber" | "orange" | "pink" 
 export type L = { en: string; vi: string };
 
 export type Preview =
-  | { kind: "image"; src: string; alt: L; label?: L }
+  /** `webp`: smaller animated copy of `src`, served first through <picture>. width/height: intrinsic size (no layout shift). */
+  | { kind: "image"; src: string; alt: L; label?: L; webp?: string; width?: number; height?: number }
   | { kind: "art"; emoji: string; title?: L; subtitle?: L; label?: L }
   | { kind: "iframe"; src: string; label?: L };
 
@@ -20,6 +21,12 @@ export interface GamePage {
   title?: L;
   /** Small pill next to the title. */
   pill?: L;
+  /** <title> for search results (≤ 60 chars, sent without " | Goriant"); defaults to `title`/`name`. */
+  seoTitle?: L;
+  /** Meta description (140–160 chars); defaults to `desc`. */
+  seoDesc?: L;
+  /** One line under the H1 with the main keyword. */
+  tagline?: L;
   intro: L;
   /** Heading above the feature list (default: "Key features & status"). */
   featuresTitle?: L;
@@ -78,6 +85,12 @@ export interface Game {
   stores?: Partial<Record<Store, string>>;
   /** In-game cosmetic shop (T1.4). `live: false` shows "coming soon" + follow. */
   shop?: { live: boolean; terms: string; items: L };
+  /** Raster social preview (1200×630 JPG/PNG); `image` is used on the site, and an SVG can't be a share image. */
+  ogImage?: string;
+  /** Gameplay screenshot (JPG/PNG) for structured data. */
+  screenshot?: string;
+  /** Players per session, for structured data (`playMode`, `numberOfPlayers`). */
+  players?: { min: number; max: number };
 }
 
 export const games: Game[] = [
@@ -222,11 +235,28 @@ export const games: Game[] = [
     accent: "cyan",
     // A splash on itch.io that sends players here (no game code on itch).
     stores: { itch: "https://mrkingdom75.itch.io/neon-survivor" },
+    // seo-task.md S0.3/S0.4: made by scripts/neon-seo-assets.mjs from the gameplay GIF.
+    ogImage: "/images/neon-survivor-og.jpg",
+    screenshot: "/images/neon-survivor-screenshot.jpg",
+    players: { min: 1, max: 4 },
     page: {
-      pill: { en: "NEON PROTOCOL: SWARM", vi: "NEON PROTOCOL: SWARM" },
+      pill: { en: "CO-OP BULLET HEAVEN", vi: "BẮN QUÁI CO-OP" },
+      // seo-task.md S0.1/S0.2: keywords "neon survivor co-op / online / browser game", "game bắn quái co-op online".
+      seoTitle: {
+        en: "Neon Survivor — Free Co-op Bullet Heaven Game Online",
+        vi: "Neon Survivor — Game Bắn Quái Co-op Online Miễn Phí",
+      },
+      seoDesc: {
+        en: "Play Neon Survivor online free: a co-op bullet heaven browser game. Link a laser tether with friends and shred endless cyber swarms. No download, works on mobile.",
+        vi: "Chơi Neon Survivor online miễn phí trên trình duyệt: game bắn quái sinh tồn co-op, nối tia laser cùng bạn bè càn quét bầy quái vô tận. Không cần tải, chơi được trên điện thoại.",
+      },
+      tagline: {
+        en: "Free online co-op bullet heaven — play in your browser",
+        vi: "Game bắn quái co-op online — chơi ngay trên trình duyệt",
+      },
       intro: {
-        en: "Neon Survivor (Neon Protocol: Swarm) is a fast-paced cyber action roguelite & bullet-heaven survival game built with Phaser 3. Battle endless waves of cyber swarms solo with an AI Wingman or team up in real-time Co-op!",
-        vi: "Neon Survivor (Neon Protocol: Swarm) là tựa game hành động sinh tồn phong cách Cyber Bullet-Heaven được xây dựng bằng Phaser 3. Chiến đấu chống lại bầy đàn quái vật không gian vô tận ở chế độ Solo (cùng AI Wingman) hoặc lập phòng Co-op thời gian thực cùng bạn bè!",
+        en: "Neon Survivor is a free co-op bullet heaven browser game: a fast-paced cyber roguelite where you survive endless swarms solo with an AI Wingman, or team up in real-time online co-op rooms of up to 4 players and link a Laser Tether to shred everything in between. No download, works on desktop and mobile.",
+        vi: "Neon Survivor là game bắn quái sinh tồn co-op chơi online miễn phí trên trình duyệt: roguelite phong cách cyber, chiến đấu với bầy quái vô tận ở chế độ Solo cùng AI Wingman, hoặc lập phòng co-op thời gian thực tối đa 4 người và nối tia Laser Tether càn quét kẻ địch. Không cần tải, chơi được trên máy tính và điện thoại.",
       },
       features: {
         en: [
@@ -248,9 +278,12 @@ export const games: Game[] = [
         kind: "image",
         label: { en: "Gameplay", vi: "Gameplay" },
         src: "/images/neon-survivor-gameplay.gif",
+        webp: "/images/neon-survivor-gameplay.webp",
+        width: 600,
+        height: 375,
         alt: {
-          en: "Neon Survivor gameplay: neon drones linked by a laser tether fight a swarm and a boss, with combo and reaction pop-ups",
-          vi: "Gameplay Neon Survivor: các drone neon nối tia laser chiến đấu với bầy quái và boss, kèm combo và phản ứng nguyên tố",
+          en: "Neon Survivor co-op gameplay: two players linked by a laser tether fight a cyber swarm in the browser, with level-up and elemental reaction pop-ups",
+          vi: "Gameplay Neon Survivor co-op: hai người chơi nối tia laser bắn quái trên trình duyệt, kèm hiệu ứng lên cấp và phản ứng nguyên tố",
         },
       },
     },
@@ -265,8 +298,8 @@ export const games: Game[] = [
     devlog: {
       key: "Neon Survivor",
       intro: {
-        en: "A dedicated development log for Neon Survivor (Neon Protocol: Swarm).",
-        vi: "Nhật ký phát triển riêng cho Neon Survivor (Neon Protocol: Swarm).",
+        en: "A dedicated development log for Neon Survivor.",
+        vi: "Nhật ký phát triển riêng cho Neon Survivor.",
       },
     },
     // Flip `live` to true once NeonShop is on Ronin mainnet with SHOP_ENABLED=1 (neon-survivor shop-task.md S6.4).
