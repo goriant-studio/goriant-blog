@@ -63,7 +63,8 @@ async function post(url, body, what) {
 export const googleConfigured = () => !!process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
 
 /**
- * → { start, end, totals, prev, queries: top 10, pages: top 10, lowCtr: [{ page, query, impressions, ctr, position }] }
+ * → { start, end, totals, prev, queries: top 10, pages: top 10, lowCtr: [{ page, query, impressions, ctr, position }],
+ *     pairs: every page + query row (up to 1000, for M2.4 search-ideas.mjs) }
  * Totals: { clicks, impressions, ctr, position }.
  */
 export async function searchConsole() {
@@ -100,6 +101,7 @@ export async function searchConsole() {
     queries: flat(queries).map(({ key, ...r }) => ({ query: key[0], ...r })),
     pages: flat(pages).map(({ key, ...r }) => ({ page: key[0], ...r })),
     lowCtr,
+    pairs: flat(pairs).map((r) => ({ page: r.key[0], query: r.key[1], clicks: r.clicks, impressions: r.impressions, position: r.position })),
   };
 }
 

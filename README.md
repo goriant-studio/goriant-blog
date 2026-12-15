@@ -106,6 +106,10 @@ optionally the game's devlog key and languages. Its status comes from the blog: 
 - `node scripts/new-devlog.mjs --idea <id>` creates the draft from an idea (title, slug, game, languages).
 - The daily brief shows the next ideas, suggests them when no post has gone up for 14 days, and warns when fewer
   than 5 ideas are left. `lint-content.mjs` checks the file (slug ids, sources, game keys).
+- Search ideas (M2.4, `scripts/search-ideas.mjs`): the brief's Google section lists queries with 10+ impressions in
+  28 days that no post answers (no blog page in the top 10 whose title or slug has 60% of the query's words, not
+  the brand, not already covered by an idea). `node scripts/ideas.mjs add-search "<query>" [--impressions N]` adds
+  one to the end of the queue with `source: "search"`.
 
 ## Scheduling posts
 
