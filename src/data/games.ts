@@ -362,6 +362,7 @@ export const games: Game[] = [
     playable: true,
     date: "2026-03-15",
     accent: "green",
+    stores: { itch: "https://mrkingdom75.itch.io/snake-3d" },
     page: {
       title: { en: "Snake3D", vi: "Snake3D" },
       intro: {

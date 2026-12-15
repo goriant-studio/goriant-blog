@@ -42,7 +42,9 @@ The code for Phase 0–2 is done. Every money feature is **off until you fill in
       In AdSense → Privacy & messaging, turn on the Google consent message (certified CMP) for EEA/UK/CH.
 - [ ] **AdSense H5 game ads** (optional, T2.3): apply, then set `adsense.inGame = true` (keep `inGameTest` true until approved).
 - [ ] **itch.io:** create pages and upload `dist-portal/Snake3D-itch.zip` and Neon Survivor's `npm run zip:itch`.
-      Then add the URLs to `stores` in `src/data/games.ts`.
+      Then add the URLs to `stores` in `src/data/games.ts`. Snake 3D done 2026-12-15:
+      https://mrkingdom75.itch.io/snake-3d (free, no payments until payouts are set up; AI disclosure: code, graphics).
+      Neon Survivor still to do (its build is on an unpushed branch of goriant-tasty-twin).
 - [ ] **Portals:** sign up on CrazyGames / Poki (apply) / GameDistribution and upload the zips (see T2.2). Add each
       live URL to `stores`.
 - [ ] **Steam (T2.4):** pay the Steam Direct fee, create the store page for Hearth or Echoes of Memory, put the URL in
