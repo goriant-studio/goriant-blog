@@ -60,6 +60,7 @@ browser (goriant.com, *.goriant.com) → Cloudflare (HTTPS) → star nginx :80 a
 | POST | `/api/track` | public; `{ ref?, url, lang? }` (JSON, may be `text/plain` for `sendBeacon`) → `204`; records one visit (landing) with source/medium/campaign from `utm_*`, ad click ids or the referrer host; same visitor + source + campaign within 30 min is merged; bots ignored; visits older than 1 year are deleted (1 min after start, then daily); `X-Counted: 1\|0` |
 | GET | `/api/admin/traffic?days=&source=&medium=` | admin; traffic sources report: totals (+ previous period), daily series, top sources, mediums, campaigns, referrers, landing pages, countries, devices, langs, 50 latest visits (days 1–365, default 30) |
 | GET | `/api/admin/brief` | `Authorization: Bearer $BRIEF_TOKEN` (or admin session); daily marketing brief numbers, aggregates only: visits/visitors/plays/signups/email subscribers for yesterday, 7 and 28 days (each vs the period before), top sources, landing pages and UTM campaigns (7 days), source → visitors who played (28 days), plays per game, outreach per campaign, nudges, push, lifecycle, blog post → players / new accounts (28 days) |
+| POST | `/api/admin/brief/email` | Same auth; `{ subject, markdown }` (≤ 60k chars): emails the brief, rendered to HTML, to `BRIEF_EMAIL_TO` (comma list) or else `COMMENT_ADMIN_EMAILS`; the caller cannot choose the recipient. 503 without Resend or a recipient |
 | POST | `/api/funnel/signup` | signed in; `{source_post, lang?}` → `204`; credits a new account (< 30 min old) to the blog post read before it, once (`signup.from_post` event) |
 | GET | `/health` | |
 
@@ -82,6 +83,7 @@ In-app notifications work without any of this. For email, add to `/etc/goriant-a
 blog cadence from the frontmatter and fixed-rule alerts, and posts it to a private Discord channel. Set:
 
 - `BRIEF_TOKEN` — long random string in `/etc/goriant-api.env` and the same value as the `BRIEF_TOKEN` repo secret
+- `BRIEF_EMAIL_TO` — optional: who gets the daily brief email (comma list); defaults to `COMMENT_ADMIN_EMAILS`
 - `DISCORD_BRIEF_WEBHOOK` — repo secret, a webhook of a **private** channel (the brief has admin numbers)
 
 Search Console and GA4 in the brief (optional, `scripts/google-data.mjs`; each part is skipped until set):

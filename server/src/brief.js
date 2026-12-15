@@ -1,13 +1,16 @@
 // Daily marketing brief (Growth Engine M1.1): aggregate numbers only, no emails, user ids or player names.
 // GET /api/admin/brief   (Authorization: Bearer $BRIEF_TOKEN, or an admin session)
 // Read by scripts/marketing-brief.mjs (cron 07:00 Vietnam time), which adds the blog cadence and sends it.
+// POST /api/admin/brief/email  { subject, markdown }   (same auth): emails the rendered brief to the owner,
+// BRIEF_EMAIL_TO (comma list) or else COMMENT_ADMIN_EMAILS. The caller never chooses the recipient.
 //
 // Windows are whole days ending yesterday (the cron runs just after midnight UTC), each compared with the
 // window right before it: 1 = yesterday vs the day before, 7 = last 7 days vs the 7 before, 28 likewise.
 import { Hono } from 'hono';
 import { timingSafeEqual } from 'node:crypto';
 import { pool } from './db.js';
-import { isAdmin, sessionOf } from './util.js';
+import { ADMIN_EMAILS, isAdmin, sessionOf } from './util.js';
+import { emailEnabled, esc, sendEmails } from './notify.js';
 
 const env = process.env;
 const WINDOWS = [1, 7, 28];
@@ -150,12 +153,78 @@ export async function buildBrief() {
 
 export const brief = new Hono();
 
+// Bearer BRIEF_TOKEN or an admin session; returns a response to send back, or null when allowed.
+const denied = async (c) => {
+  if (tokenOk(c)) return null;
+  const user = (await sessionOf(c))?.user;
+  if (!user) return c.json({ error: 'unauthorized' }, 401);
+  if (!isAdmin(user)) return c.json({ error: 'forbidden' }, 403);
+  return null;
+};
+
 brief.get('/', async (c) => {
-  if (!tokenOk(c)) {
-    const user = (await sessionOf(c))?.user;
-    if (!user) return c.json({ error: 'unauthorized' }, 401);
-    if (!isAdmin(user)) return c.json({ error: 'forbidden' }, 403);
-  }
+  const no = await denied(c);
+  if (no) return no;
   c.header('Cache-Control', 'no-store');
   return c.json(await buildBrief());
+});
+
+// ---- email delivery
+const MAX_MARKDOWN = 60_000;
+const briefRecipients = () => {
+  const list = (env.BRIEF_EMAIL_TO || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return list.length ? list : [...ADMIN_EMAILS];
+};
+
+// The brief's small Markdown subset (# / ## headings, "- " and "  - " bullets, **bold**, `code`, \-escapes) → HTML.
+export function briefHtml(markdown) {
+  const inline = (s) =>
+    esc(s.replace(/\\([\\`*_~|])/g, '$1'))
+      .replace(/`([^`]+)`/g, '<code style="background:#f2f2f2;padding:0 3px;border-radius:3px">$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const out = [];
+  let list = 0; // open <ul> depth
+  const close = (to) => {
+    while (list > to) {
+      out.push('</ul>');
+      list--;
+    }
+  };
+  for (const line of markdown.split('\n')) {
+    const h = /^(#{1,3})\s+(.*)$/.exec(line);
+    const li = /^(\s*)- (.*)$/.exec(line);
+    if (h) {
+      close(0);
+      const size = h[1].length === 1 ? 20 : 16;
+      out.push(`<h${h[1].length} style="font-size:${size}px;margin:18px 0 6px">${inline(h[2])}</h${h[1].length}>`);
+    } else if (li) {
+      const depth = li[1].length >= 2 ? 2 : 1;
+      close(depth);
+      while (list < depth) {
+        out.push('<ul style="margin:4px 0;padding-left:20px">');
+        list++;
+      }
+      out.push(`<li>${inline(li[2])}</li>`);
+    } else if (line.trim()) {
+      close(0);
+      out.push(`<p style="margin:6px 0">${inline(line)}</p>`);
+    } else close(0);
+  }
+  close(0);
+  return `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5;color:#1a1a1a;max-width:680px">${out.join('\n')}</div>`;
+}
+
+brief.post('/email', async (c) => {
+  const no = await denied(c);
+  if (no) return no;
+  const body = await c.req.json().catch(() => null);
+  const markdown = typeof body?.markdown === 'string' ? body.markdown : '';
+  const subject = typeof body?.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim().slice(0, 150) : '';
+  if (!markdown.trim() || !subject) return c.json({ error: 'subject and markdown are required' }, 400);
+  if (markdown.length > MAX_MARKDOWN) return c.json({ error: `markdown is longer than ${MAX_MARKDOWN} characters` }, 413);
+  const to = briefRecipients();
+  if (!emailEnabled() || !to.length) return c.json({ error: 'email is not configured' }, 503);
+  const sent = await sendEmails([{ to, subject, html: briefHtml(markdown), text: markdown }]);
+  if (!sent) return c.json({ error: 'email provider rejected the message' }, 502);
+  return c.json({ emailed: to.length });
 });
