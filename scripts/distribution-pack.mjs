@@ -4,7 +4,8 @@
 //   node scripts/distribution-pack.mjs <slug> [--out <dir>]
 //
 // Writes <dir>/<slug>.md (default dist-pack/, gitignored) with drafts for Facebook, Discord, X, Threads, Reddit
-// (one per subreddit that fits the post's tags), and YouTube (title, description, 30–60 s Shorts outline).
+// (one per subreddit that fits the post's tags), YouTube (title, description, 30–60 s Shorts outline), and an itch.io
+// devlog when the post's game has an itch.io page (`stores.itch` in src/data/games.ts).
 // Every link has its own UTM tags (README "UTM conventions": the "Posted by hand" row).
 // Facebook and Discord are already posted automatically by publish-posts.mjs; their drafts are for a re-share or
 // a group post.
@@ -61,12 +62,17 @@ for (const [lang, dir] of Object.entries(DIRS)) {
   const { fm, body } = parse(readFileSync(file, 'utf8'));
   const headings = [...body.matchAll(/^##\s+(.+)$/gm)].map((h) => plain(h[1]).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ""));
   // First real paragraph: the hook for Reddit and the Shorts intro.
-  const lead = body
+  const paragraphs = body
     .replace(/```[\s\S]*?```/g, '')
     .split(/\r?\n\s*\r?\n/)
     .map((b) => b.trim())
-    .find((b) => b && !/^(#|!\[|<|import |>|[-*] |\||👉|---)/.test(b));
-  posts[lang] = { lang, fm, headings, lead: lead ? plain(lead) : '' };
+    .filter((b) => b && !/^(#|!\[|<|import |>|[-*] |\||👉|---)/.test(b));
+  const lead = paragraphs[0];
+  // Posts with one `##` title heading keep their sections under `###`.
+  const sections = headings.length > 1 ? headings : [...body.matchAll(/^###\s+(.+)$/gm)].map((h) => plain(h[1]).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ''));
+  // The opening for a longer post (itch.io devlog): the first two paragraphs that say something, not a greeting.
+  const intro = paragraphs.map(plain).filter((b) => b.length >= 40).slice(0, 2);
+  posts[lang] = { lang, fm, headings, sections, intro, lead: lead ? plain(lead) : '' };
 }
 if (!posts.en && !posts.vi) {
   console.error(`no post "${slug}" in ${DIRS.en} or ${DIRS.vi}`);
@@ -188,6 +194,24 @@ const youtube = () => {
   return { title, description, shorts: lines.join('\n') };
 };
 
+// ---------------------------------------------------------------- itch.io devlog
+// Posted on the game's itch.io page (Edit game → Devlog → Create new post): followers of the game get it in their
+// feed. The game is already embedded there, so the links go to the full devlog and the other games, not to play.
+const itchDevlog = () => {
+  const title = clip(plain(en.fm.title), (t) => t.length <= 100);
+  const inside = en.sections.filter((h) => !/^(thanks|cảm ơn)/i.test(h)).slice(0, 8).map((h) => `- ${h}`).join('\n');
+  const body = [
+    ...(en.intro.length ? en.intro : [en.fm.description]),
+    inside && `In this update:\n\n${inside}`,
+    `Full devlog with screenshots: ${postUrl('en', 'itch', 'devlog')}`,
+    `Bản tiếng Việt: ${postUrl('vi', 'itch', 'devlog')}`,
+    `More free browser games: ${utm(`${SITE}/en/games/`, 'itch', 'devlog')}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return { title, summary: clip(plain(en.fm.description ?? en.lead), (t) => t.length <= 140), body };
+};
+
 // ---------------------------------------------------------------- write the pack
 const block = (s) => `\`\`\`text\n${s}\n\`\`\``;
 const fbText = (p, link) => [plain(p.fm.title), p.fm.description, `👉 ${link}`, hashtags(p.fm.tags, 5)].filter(Boolean).join('\n\n');
@@ -198,6 +222,7 @@ const thVi = shortPost(vi, postUrl('vi', 'threads'), THREADS_MAX, (s) => [...s].
 const subs = subredditsFor({ slug, tags: en.fm.tags, playable: !!game?.playable });
 const today = new Date().toISOString().slice(0, 10);
 const yt = youtube();
+const itch = game?.stores?.itch ? itchDevlog() : null;
 
 const md = [
   `# Distribution pack: ${plain(en.fm.title)}`,
@@ -232,6 +257,18 @@ const md = [
   block(yt.description),
   `Shorts outline (30–60 s, vertical 1080×1920):`,
   yt.shorts,
+  ...(itch
+    ? [
+        `## itch.io devlog`,
+        `Post on ${game.stores.itch} (Edit game → Devlog → Create new post; type Update, or Tutorial for a tutorial).`,
+        `Title:`,
+        block(itch.title),
+        `Summary:`,
+        block(itch.summary),
+        `Body:`,
+        block(itch.body),
+      ]
+    : []),
 ]
   .filter(Boolean)
   .join('\n\n');

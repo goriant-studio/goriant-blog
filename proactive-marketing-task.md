@@ -115,7 +115,7 @@ Mục tiêu: mỗi devlog đi tới nhiều kênh mà không tốn thêm nhiều
       Brief nhắc khi đến lượt, không tự đăng. (Tóm tắt luật chưa đối chiếu với Reddit: Reddit chặn đọc tự động;
       OWNER đọc trang luật trước lần đăng đầu.)
 - [ ] **M3.3 YouTube:** quy trình quay clip gameplay từ bản build → Shorts; link mô tả về bài/game có UTM.
-- [ ] **M3.4 Portal / itch.io devlog:** khi có trang itch.io (Phase 2 `MONETIZATION_TASKS.md`), gói phân phối sinh luôn
+- [x] **M3.4 Portal / itch.io devlog:** khi có trang itch.io (Phase 2 `MONETIZATION_TASKS.md`), gói phân phối sinh luôn
       bản devlog itch.io.
 - [x] **M3.5 Báo cáo theo kênh** trong brief: người vào và người chơi game theo nguồn, 28 ngày (đăng ký theo nguồn
       chưa có vì tài khoản không gắn visitor).
