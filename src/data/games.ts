@@ -1,3 +1,5 @@
+import { neonSurvivorGuide } from "./guides/neon-survivor";
+
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
 export type Badge = "new" | "hot" | "wip" | "archived";
@@ -14,6 +16,18 @@ export type Preview =
   | { kind: "image"; src: string; alt: L; label?: L; webp?: string; width?: number; height?: number }
   | { kind: "art"; emoji: string; title?: L; subtitle?: L; label?: L }
   | { kind: "iframe"; src: string; label?: L };
+
+/** One H2 section of a game's guide (seo-task.md P2). Plain text: rendered escaped. */
+export interface GuideSection {
+  /** Anchor id, the same in both languages. */
+  id: string;
+  h2: string;
+  body?: string[];
+  list?: string[];
+  table?: { head: string[]; rows: string[][] };
+  /** Also emitted as schema.org FAQPage. */
+  faq?: { q: string; a: string }[];
+}
 
 /** Content of the /{lang}/games/{slug} detail page. */
 export interface GamePage {
@@ -38,6 +52,8 @@ export interface GamePage {
   extraLink?: { href: string; label: L };
   /** Small print under the buttons. */
   footnote?: L;
+  /** Long-form guide under the preview: how to play, modes, FAQ… */
+  guide?: { en: GuideSection[]; vi: GuideSection[] };
 }
 
 /** Content of the /{lang}/games/{slug}/play page. */
@@ -250,6 +266,7 @@ export const games: Game[] = [
         en: "Play Neon Survivor online free: a co-op bullet heaven browser game. Link a laser tether with friends and shred endless cyber swarms. No download, works on mobile.",
         vi: "Chơi Neon Survivor online miễn phí trên trình duyệt: game bắn quái sinh tồn co-op, nối tia laser cùng bạn bè càn quét bầy quái vô tận. Không cần tải, chơi được trên điện thoại.",
       },
+      guide: neonSurvivorGuide,
       tagline: {
         en: "Free online co-op bullet heaven — play in your browser",
         vi: "Game bắn quái co-op online — chơi ngay trên trình duyệt",
