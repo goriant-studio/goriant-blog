@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M3.2 Reddit turns, M3.5 channels): numbers from
-// GET /api/admin/brief + the blog frontmatter, as Markdown, sent to a private Discord channel.
+// GET /api/admin/brief + the blog frontmatter, as Markdown, emailed to the owner (POST /api/admin/brief/email: the
+// server picks the recipient) and/or sent to a private Discord channel.
 //
 //   BRIEF_TOKEN=... DISCORD_BRIEF_WEBHOOK=... node scripts/marketing-brief.mjs
 //   node scripts/marketing-brief.mjs --dry-run          # print only
 //
-// Env: BRIEF_API (default https://api.goriant.com), BRIEF_TOKEN (same as the server's), DISCORD_BRIEF_WEBHOOK.
+// Env: BRIEF_API (default https://api.goriant.com), BRIEF_TOKEN (same as the server's; also needed for email),
+// DISCORD_BRIEF_WEBHOOK (optional).
 // Optional (M1.3, M1.4): GOOGLE_SERVICE_ACCOUNT_JSON, GSC_SITE, GA4_PROPERTY_ID — see scripts/google-data.mjs.
 // The API failing is never silent: a short brief (blog cadence + the error) is still sent, then the run fails.
 // Alerts are fixed rules (no AI): see `alerts()`.
@@ -297,6 +299,21 @@ async function sendDiscord(text) {
   }
 }
 
+// Email through the API (Resend on the server). Returns the number of recipients; throws with the HTTP status.
+async function sendEmail(text, alertCount) {
+  const date = /^# .*?(\d{4}-\d{2}-\d{2})/.exec(text)?.[1] ?? todayVN();
+  const subject = `Goriant brief ${date}${alertCount ? ` · ${alertCount} cần chú ý` : ''}`;
+  const res = await fetch(`${API}/api/admin/brief/email`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subject, markdown: text }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(`email HTTP ${res.status} ${json.error ?? ''}`.trim()), { status: res.status });
+  return json.emailed;
+}
+
 async function fetchBrief() {
   if (!TOKEN) throw new Error('BRIEF_TOKEN chưa đặt');
   const res = await fetch(`${API}/api/admin/brief`, {
@@ -318,19 +335,36 @@ async function main() {
   error = apiErr;
   const google = { gsc, ga, errors: { ...(gscErr && { 'Search Console': gscErr }), ...(gaErr && { GA4: gaErr }) } };
   const text = render(data, cad, today, error, google);
+  const alertCount = alerts(data, cad, google).length;
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
 
   // A secret that was never set is setup still to do, not a failure: warn and stay green so the daily
   // cron does not go red until the owner configures it. Errors from a configured service still fail.
   const warn = (msg) => console.log(process.env.GITHUB_ACTIONS ? `::warning title=Marketing brief::${msg}` : `warning: ${msg}`);
+  let delivered = 0;
   if (DRY) {
     console.log('\n(dry run: not sent)');
-  } else if (!WEBHOOK) {
-    warn('DISCORD_BRIEF_WEBHOOK is not set: the brief was not sent.');
   } else {
-    await sendDiscord(text);
-    console.log('\nsent to Discord');
+    if (TOKEN) {
+      try {
+        console.log(`\nemailed to ${await sendEmail(text, alertCount)} recipient(s)`);
+        delivered++;
+      } catch (err) {
+        // 503 = the server has no email provider or recipient yet: setup, not a failure.
+        if (err.status === 503) warn(`email not sent: ${err.message}`);
+        else {
+          console.error(`email failed: ${err.message}`);
+          process.exitCode = 1;
+        }
+      }
+    }
+    if (WEBHOOK) {
+      await sendDiscord(text);
+      console.log('sent to Discord');
+      delivered++;
+    }
+    if (!delivered && !process.exitCode) warn('the brief was not sent anywhere: email needs BRIEF_TOKEN and email on the server; or set DISCORD_BRIEF_WEBHOOK.');
   }
   if (error && !TOKEN) {
     warn('BRIEF_TOKEN is not set: the brief has the blog section only.');

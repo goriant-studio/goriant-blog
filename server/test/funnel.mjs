@@ -101,5 +101,15 @@ const line = brief.posts.find((p) => p.post === post);
 assert.ok(line, `post in brief: ${JSON.stringify(brief.posts)}`);
 assert.deepEqual({ ...line }, { post, players: 2, embed_plays: 1, plays: 2, signups: 1 });
 
+// ---- brief by email: auth, validation; CI has no email provider → 503 (never a 500)
+const mail = (headers, body) =>
+  fetch(`${B}/api/admin/brief/email`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+const bearer = { Authorization: `Bearer ${process.env.BRIEF_TOKEN}` };
+assert.equal((await mail({}, { subject: 's', markdown: 'm' })).status, 401, 'brief email without token');
+assert.equal((await mail({ Authorization: 'Bearer wrong' }, { subject: 's', markdown: 'm' })).status, 401, 'brief email bad token');
+assert.equal((await mail(bearer, { subject: 's' })).status, 400, 'brief email without markdown');
+assert.equal((await mail(bearer, { subject: 's', markdown: 'x'.repeat(60_001) })).status, 413, 'brief email too long');
+assert.equal((await mail(bearer, { subject: 'Goriant brief', markdown: '# Brief\n- ok' })).status, 503, 'brief email without provider');
+
 await pool.end();
 console.log('funnel test passed');
