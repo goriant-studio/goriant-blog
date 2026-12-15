@@ -1,6 +1,6 @@
 ---
 title: "Neon Survivor Devlog #1: A Family, an AI, and Zero Game Assets ⚡"
-description: "How Neon Survivor was built with Gemini and not a single art file, with boss designs from Andy and player skills from Louis. Plus the ideas we're cooking up next."
+description: "How Neon Survivor was built with Gemini and zero art files, with boss designs from Andy and player skills from Louis. Plus the ideas we're cooking up next."
 date: 2026-12-08
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
@@ -18,7 +18,7 @@ Every glowing ship, every enemy in the Swarm, every laser, spark and explosion y
 
 And I didn't write that code alone. I built the game together with **Gemini**, Google's AI, as my coding partner.
 
-👉 **[Play Neon Survivor at neon.goriant.com](https://neon.goriant.com)**
+👉 **[Play Neon Survivor at neon.goriant.com](https://neon.goriant.com)** · Guide & co-op tips: **[Neon Survivor, a free co-op bullet heaven browser game](/en/games/neon-survivor/)**
 
 ## 🤖 Building a game with an AI partner
 

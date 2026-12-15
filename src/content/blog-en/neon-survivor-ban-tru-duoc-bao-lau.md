@@ -1,6 +1,6 @@
 ---
 title: "Neon Survivor: How Long Can You Last Against the Swarm? ⚡"
-description: "A cyber survival game you can play right in your browser: Laser Tether, elemental reactions, bosses and real-time co-op with friends. No install, just click and fight."
+description: "Neon Survivor is a free co-op bullet heaven in your browser: Laser Tether, elemental reactions, bosses and real-time co-op with friends. No install needed."
 date: 2026-12-07
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
@@ -14,9 +14,9 @@ Then they show up.
 
 A few at first. Then dozens. Then hundreds. At some point you stop counting, because you're too busy dodging.
 
-That's the first ten seconds of **Neon Survivor: Protocol Swarm**, a cyber survival game I've spent a lot of late nights building. There's only one rule: **survive**. The longer you last, the bigger the swarm, the brighter the screen, and the stronger you get. The question is whether you power up faster than the Swarm grows.
+That's the first ten seconds of **Neon Survivor**, a cyber survival game I've spent a lot of late nights building. There's only one rule: **survive**. The longer you last, the bigger the swarm, the brighter the screen, and the stronger you get. The question is whether you power up faster than the Swarm grows.
 
-👉 **[Play now at neon.goriant.com](https://neon.goriant.com)** (desktop and mobile, nothing to install)
+👉 **[Play now at neon.goriant.com](https://neon.goriant.com)** (desktop and mobile, nothing to install) · Guide & co-op tips: **[Neon Survivor, a free co-op bullet heaven browser game](/en/games/neon-survivor/)**
 
 ## ⚡ Laser Tether: two players, one beam
 

@@ -14,7 +14,7 @@ Họ ở trên các cổng game như **CrazyGames**.
 
 Nên tuần này tụi mình làm một việc: **đưa Neon Survivor lên CrazyGames.** Hôm nay, 15/12/2026, bản build đã được nộp và đang chờ CrazyGames duyệt. Bài này kể lại mọi thứ phải làm để tới được nút Submit.
 
-👉 **[Chơi bản đầy đủ tại neon.goriant.com](https://neon.goriant.com)**
+👉 **[Chơi bản đầy đủ tại neon.goriant.com](https://neon.goriant.com)** · Cách chơi & mẹo co-op: **[Neon Survivor, game bắn quái co-op online miễn phí](/vi/games/neon-survivor/)**
 
 ## 🔀 Một game, hai bản build
 
