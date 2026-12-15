@@ -103,8 +103,9 @@ Mục tiêu: mỗi devlog đi tới nhiều kênh mà không tốn thêm nhiều
       X/Threads, Reddit (title + body đúng giọng subreddit), YouTube (tiêu đề, mô tả, dàn ý Shorts 30–60s).
       Tất cả có UTM riêng. Chỉ xuất file, không đăng. X đăng tay (2026-12-14: đã thử tự đăng qua X API rồi gỡ, vì API
       tính $0.20 mỗi bài có link; đăng tay qua web/app thì không mất phí).
-- [ ] **M3.2 Danh sách subreddit** `src/data/channels.ts`: tên, luật tự quảng bá, ngày được phép post, lần post gần nhất.
-      Brief nhắc khi đến lượt, không tự đăng.
+- [x] **M3.2 Danh sách subreddit** `src/data/channels.ts`: tên, luật tự quảng bá, ngày được phép post, lần post gần nhất.
+      Brief nhắc khi đến lượt, không tự đăng. (Tóm tắt luật chưa đối chiếu với Reddit: Reddit chặn đọc tự động;
+      OWNER đọc trang luật trước lần đăng đầu.)
 - [ ] **M3.3 YouTube:** quy trình quay clip gameplay từ bản build → Shorts; link mô tả về bài/game có UTM.
 - [ ] **M3.4 Portal / itch.io devlog:** khi có trang itch.io (Phase 2 `MONETIZATION_TASKS.md`), gói phân phối sinh luôn
       bản devlog itch.io.

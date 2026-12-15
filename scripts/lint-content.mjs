@@ -10,13 +10,15 @@
 // Internal links (M2.6, warnings, only posts dated in the last NEW_DAYS days, scheduled or draft): a post with
 //           `game` should link to that game's page (/<lang>/games/<slug>/, its /play page or its own site), and a post
 //           with earlier posts in the same `series` (or, without series, the same `game`) should link to one of them.
-// Also checks the idea queue (src/data/content-ideas.ts, M2.3): ids, sources, game keys (errors).
+// Also checks the idea queue (src/data/content-ideas.ts, M2.3: ids, sources, game keys) and the hand-posting
+// channels (src/data/channels.ts, M3.2: subreddit names, voices, dates) as errors.
 // Drafts are checked too (they will be published); in GitHub Actions problems show as annotations on the file.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkIdeas } from './ideas.mjs';
+import { checkChannels } from './channels.mjs';
 import { games as GAMES } from '../src/data/games.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -199,6 +201,12 @@ async function main() {
   for (const p of checkIdeas()) {
     const at = ideasText.indexOf(`id: "${p.id}"`);
     report('error', ideasFile, at >= 0 ? lineOf(ideasText, at) : 1, `idea ${p.id}: ${p.msg}`);
+  }
+  const channelsFile = join(ROOT, 'src', 'data', 'channels.ts');
+  const channelsText = await readFile(channelsFile, 'utf8');
+  for (const p of checkChannels()) {
+    const at = channelsText.indexOf(`name: "${p.name}"`);
+    report('error', channelsFile, at >= 0 ? lineOf(channelsText, at) : 1, `r/${p.name}: ${p.msg}`);
   }
 
   const errors = problems.filter((p) => p.level === 'error');

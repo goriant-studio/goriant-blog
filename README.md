@@ -147,5 +147,16 @@ No App Review or business verification is needed: the app only posts to a Page i
 post for the channels we post to by hand: X and Threads (EN + VI, fitted to 280 / 500 characters), Reddit (one
 draft per subreddit that fits the tags, each in that subreddit's voice), YouTube (title, description, a 30–60 s
 Shorts outline), plus Facebook and Discord drafts for groups and other servers. Built from the frontmatter and the
-`##` headings with fixed templates; every link has its own UTM tags. It posts nothing. The subreddit list is in the
-script; check each subreddit's self-promotion rules before posting.
+`##` headings with fixed templates; every link has its own UTM tags. It posts nothing.
+
+### Subreddits
+
+`src/data/channels.ts` lists the subreddits: the voice of each draft (`lesson`, `show`, `play`), which posts fit
+(kind, tags, playable game), how many days to wait between posts (`minDays`), allowed weekdays, a summary of the
+self-promotion rules with a link, and `lastPosted`. The rule summaries were not checked against Reddit yet: read
+the rules page before the first post and update the summary.
+
+- `node scripts/channels.mjs` shows each subreddit's last post and the next day it is open.
+- Once `reddit.account` is set, the daily brief suggests one subreddit a day whose turn it is, with the newest
+  fitting post from the last 14 days. After posting, set `lastPosted` and push.
+- `lint-content.mjs` checks the file.

@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { games } from '../src/data/games.ts';
+import { nextAllowed, subredditsFor } from './channels.mjs';
 
 const SITE = 'https://goriant.com';
 const DIRS = { en: 'src/content/blog-en', vi: 'src/content/blog-vi' };
@@ -123,23 +124,15 @@ const shortPost = (p, link, max, length) => {
 };
 
 // ---------------------------------------------------------------- Reddit
-// Subreddits by tag. Each has its own voice: r/gamedev wants the lesson (no "play my game"), r/WebGames wants a
-// direct play link, engine subs want the technical part. Check each subreddit's self-promotion rules first.
-const SUBREDDITS = [
-  { name: 'gamedev', when: () => true, kind: 'lesson' },
-  { name: 'IndieDev', when: () => campaign === 'devlog', kind: 'show' },
-  { name: 'WebGames', when: () => campaign === 'devlog' && !!game?.playable, kind: 'play' },
-  { name: 'godot', when: (t) => t.includes('godot'), kind: 'lesson' },
-  { name: 'threejs', when: (t) => t.includes('threejs') || t.includes('three-js'), kind: 'lesson' },
-  { name: 'roningaming', when: (t) => t.includes('ronin'), kind: 'show' },
-];
+// Subreddits come from src/data/channels.ts (M3.2): which posts fit each one and its voice. r/gamedev wants the
+// lesson (no "play my game"), r/WebGames wants a direct play link, engine subs want the technical part.
 const redditPost = (sub) => {
   const tags = en.fm.tags.map((t) => t.toLowerCase());
   const link = postUrl('en', 'reddit', 'social', sub.name.toLowerCase());
   const play = playUrl('en', 'reddit', 'social', sub.name.toLowerCase());
   const inside = en.headings.slice(0, 6).map((h) => `- ${h}`).join('\n');
   const title = plain(en.fm.title).replace(/\s*[\p{Extended_Pictographic}️]+\s*$/u, '');
-  if (sub.kind === 'play') {
+  if (sub.voice === 'play') {
     return {
       title: `${game.name.en} – ${plain(game.desc.en)}`.slice(0, 300),
       body: [`Free, runs in the browser, no download or sign-up.`, play && `Play: ${play}`, `Latest devlog: ${link}`, `Feedback on difficulty and controls is very welcome.`]
@@ -147,7 +140,7 @@ const redditPost = (sub) => {
         .join('\n\n'),
     };
   }
-  if (sub.kind === 'lesson') {
+  if (sub.voice === 'lesson') {
     return {
       title: en.headings[0] && campaign === 'devlog' ? `${en.headings[0]} (${title.split(':')[0]})`.slice(0, 300) : title.slice(0, 300),
       body: [
@@ -202,7 +195,8 @@ const xEn = shortPost(en, postUrl('en', 'x'), X_MAX, xLength);
 const xVi = shortPost(vi, postUrl('vi', 'x'), X_MAX, xLength);
 const thEn = shortPost(en, postUrl('en', 'threads'), THREADS_MAX, (s) => [...s].length);
 const thVi = shortPost(vi, postUrl('vi', 'threads'), THREADS_MAX, (s) => [...s].length);
-const subs = SUBREDDITS.filter((s) => s.when(en.fm.tags.map((t) => t.toLowerCase())));
+const subs = subredditsFor({ slug, tags: en.fm.tags, playable: !!game?.playable });
+const today = new Date().toISOString().slice(0, 10);
 const yt = youtube();
 
 const md = [
@@ -224,10 +218,12 @@ const md = [
   `Tiếng Việt, ${[...thVi].length}/${THREADS_MAX}:`,
   block(thVi),
   `## Reddit`,
-  `Read each subreddit's self-promotion rules first, and post to one subreddit a day at most.`,
+  `Read each subreddit's self-promotion rules first, and post to one subreddit a day at most. After posting, set \`lastPosted\` in src/data/channels.ts.`,
   ...subs.flatMap((s) => {
     const r = redditPost(s);
-    return [`### r/${s.name}`, `Title:`, block(r.title), `Body:`, block(r.body)];
+    const next = nextAllowed(s, today);
+    const when = `Last posted ${s.lastPosted ?? 'never'}; ${next <= today ? 'open now' : `wait until ${next}`} (every ${s.minDays}+ days).`;
+    return [`### r/${s.name}`, `${when} Rules: ${s.rules} ${s.rulesUrl}`, `Title:`, block(r.title), `Body:`, block(r.body)];
   }),
   `## YouTube`,
   `Title (${yt.title.length}/100):`,
