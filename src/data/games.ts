@@ -220,6 +220,8 @@ export const games: Game[] = [
     playable: true,
     date: "2026-11-07T14:20",
     accent: "cyan",
+    // A splash on itch.io that sends players here (no game code on itch).
+    stores: { itch: "https://mrkingdom75.itch.io/neon-survivor" },
     page: {
       pill: { en: "NEON PROTOCOL: SWARM", vi: "NEON PROTOCOL: SWARM" },
       intro: {
