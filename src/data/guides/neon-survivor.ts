@@ -2,7 +2,7 @@
 // Facts come from the game repo (goriant-tasty-twin/neon-survivor): src/config/gameData.js, src/i18n/en.js,
 // en.data.js, server/index.js (MAX_PLAYERS_PER_ROOM = 4). Update this file when those change.
 // Each H2 carries one target keyword: "how to play neon survivor", "neon survivor co-op", "game giống vampire survivors"…
-import type { GuideSection } from "../games";
+import type { GuideSection } from "../games.ts";
 
 const en: GuideSection[] = [
   {

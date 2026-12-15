@@ -1,4 +1,4 @@
-import { neonSurvivorGuide } from "./guides/neon-survivor";
+import { neonSurvivorGuide } from "./guides/neon-survivor.ts";
 
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
