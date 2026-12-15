@@ -45,10 +45,17 @@ Kiếm tiền đã có kế hoạch riêng trong `MONETIZATION_TASKS.md`, trải
 
 ## Việc chỉ anh làm được [OWNER]
 
-- [ ] **Search Console:** xác minh goriant.com, submit `https://goriant.com/sitemap-index.xml` (trùng việc trong
+- [x] **Search Console:** xác minh goriant.com, submit `https://goriant.com/sitemap-index.xml` (trùng việc trong
       `MONETIZATION_TASKS.md`). Tạo service account, cấp quyền đọc property.
-- [ ] **GA4 Data API:** cấp quyền Viewer cho cùng service account trên property GA4.
-- [ ] **Secrets:** thêm credential service account (JSON) vào GitHub Actions secrets và/hoặc server env.
+      (2026-12-15: đã xác minh `sc-domain:goriant.com`, bật Search Console API, service account đọc được. Giao diện
+      SC báo "email not found" với service account mới, nên thêm qua Site Verification API `webResource.update`
+      (service account thành **owner**), rồi service account tự gọi `sites.add`. Sitemap đã submit qua API ngày 2026-12-15.)
+- [x] **GA4 Data API:** cấp quyền Viewer cho cùng service account trên property GA4. (2026-12-15: service account
+      `goriant-brief@goriant-452602.iam.gserviceaccount.com`, GA4 property ID `491233743`. Giao diện GA4 từ chối
+      service account mới ("doesn't match a Google Account", lỗi UI của Google), nên cấp qua Admin API
+      `properties.accessBindings.create` trên API Explorer. Search Console có thể gặp lỗi tương tự.)
+- [x] **Secrets:** thêm credential service account (JSON) vào GitHub Actions secrets và/hoặc server env.
+      (2026-12-15: secret `GOOGLE_SERVICE_ACCOUNT_JSON` + variable `GA4_PROPERTY_ID=491233743`; dry-run brief xanh.)
 - [ ] **Brief:** tạo Discord channel **riêng tư** + webhook → secret `DISCORD_BRIEF_WEBHOOK`; tạo chuỗi ngẫu nhiên dài
       → `BRIEF_TOKEN` trong `/etc/goriant-api.env` trên star **và** secret `BRIEF_TOKEN` cùng giá trị.
 - [ ] **YouTube channel** + **tài khoản Reddit** cá nhân (đăng tay, theo luật từng subreddit).

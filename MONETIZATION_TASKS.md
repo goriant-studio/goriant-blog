@@ -31,8 +31,11 @@ The code for Phase 0–2 is done. Every money feature is **off until you fill in
 
 ### What only you can do [OWNER]
 
-- [ ] **Search Console:** verify goriant.com, submit `https://goriant.com/sitemap-index.xml`.
-- [ ] **GA4:** mark `sign_up`, `support_click` (and later `shop_purchase`) as key events in GA4 → Admin → Events.
+- [x] **Search Console:** verify goriant.com, submit `https://goriant.com/sitemap-index.xml`. (2026-12-15: `sc-domain:goriant.com`
+      verified, sitemap submitted via the API.)
+- [x] **GA4:** mark `sign_up`, `support_click` (and later `shop_purchase`) as key events in GA4 → Admin → Events.
+      (2026-12-15: `sign_up` and `support_click` created via Admin API `keyEvents.create`, once per event.
+      `shop_purchase` is still to do when the shop goes live.)
 - [ ] **Tips:** create a Ko-fi page; make a VietQR image (put it in `public/images/support/`) and/or a MoMo link;
       fill `support` in `src/data/monetization.ts`. The Support box then shows on posts, play pages and `/support`.
 - [ ] **AdSense:** apply with goriant.com; when approved, fill `adsense.client` + the 3 slot ids. `/ads.txt` is generated.
