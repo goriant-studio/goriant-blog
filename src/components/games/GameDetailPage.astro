@@ -37,6 +37,8 @@ const description = page.seoDesc?.[lang] ?? game.desc[lang];
 const abs = (p: string) => new URL(p, site).href;
 const shareImage = game.ogImage ?? game.image;
 const sameAs = Object.values(game.stores ?? {}).filter(Boolean);
+const guide = page.guide?.[lang] ?? [];
+const faq = guide.flatMap((sec) => sec.faq ?? []);
 const jsonLd = {
   "@type": "VideoGame",
   "@id": new URL(`${base}/#game`, site).href,
@@ -63,6 +65,13 @@ const jsonLd = {
   publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
   ...(sameAs.length ? { sameAs } : {}),
 };
+const faqLd = faq.length
+  ? {
+      "@type": "FAQPage",
+      "@id": new URL(`${base}/#faq`, site).href,
+      mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    }
+  : null;
 ---
 
 <BaseLayout
@@ -73,7 +82,7 @@ const jsonLd = {
   image={shareImage}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}` : null }}
   fallbackPath="/games"
-  jsonLd={jsonLd}
+  jsonLd={faqLd ? [jsonLd, faqLd] : jsonLd}
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28" data-pagefind-body>
     <a href={`/${lang}/games/`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
@@ -189,6 +198,48 @@ const jsonLd = {
         </div>
       )}
     </section>
+    {guide.length > 0 && (
+      <article class="mt-16 max-w-3xl space-y-12">
+        {guide.map((sec) => (
+          <section id={sec.id} class="scroll-mt-32">
+            <h2 class="text-2xl font-bold text-white">{sec.h2}</h2>
+            {sec.body?.map((p) => <p class="mt-3 leading-relaxed text-white/75">{p}</p>)}
+            {sec.table && (
+              <div class="mt-4 overflow-x-auto rounded-xl border border-white/10">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-white/5 text-white">
+                    <tr>{sec.table.head.map((h) => <th class="px-4 py-2.5 font-semibold">{h}</th>)}</tr>
+                  </thead>
+                  <tbody class="divide-y divide-white/10 text-white/75">
+                    {sec.table.rows.map((r) => <tr>{r.map((c) => <td class="px-4 py-2.5 align-top">{c}</td>)}</tr>)}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {sec.list && (
+              <ul class="mt-3 list-disc space-y-1.5 pl-5 text-white/75 marker:text-white/40">
+                {sec.list.map((li) => <li>{li}</li>)}
+              </ul>
+            )}
+            {sec.faq && (
+              <div class="mt-4 space-y-3">
+                {sec.faq.map((f) => (
+                  <details class="group rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                    <summary class="cursor-pointer font-medium text-white">{f.q}</summary>
+                    <p class="mt-2 leading-relaxed text-white/75">{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
+        {game.play && (
+          <a href={`${base}/play/`} class={`inline-block rounded-full px-6 py-3 text-sm font-semibold text-white transition ${a.button}`}>
+            {t.play}
+          </a>
+        )}
+      </article>
+    )}
     <GameProgress game={game} lang={lang} />
     <AdSlot slot="gamePage" />
     <SupportersCredits lang={lang} />
