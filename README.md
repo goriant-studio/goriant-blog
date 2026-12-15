@@ -107,6 +107,8 @@ GitHub sometimes starts it later), which publishes it. A bare date (`date: 2026-
 post goes up with that morning's rebuild. `npm run dev` shows scheduled posts so you can preview them.
 
 - `node scripts/lint-content.mjs` fails a post that links to a draft, or to a post scheduled after it goes live.
+- It also warns when a post from the last 30 days (or a scheduled or draft one) with `game` has no link to that
+  game's page, or no link to an earlier post of its `series` (or of the same game when there is no series).
 - `/admin` counts scheduled posts next to drafts; the daily brief lists them and warns when nothing is scheduled.
 
 ## Sharing new posts (followers, Facebook, Discord)

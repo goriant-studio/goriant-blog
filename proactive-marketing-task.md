@@ -91,7 +91,7 @@ Mục tiêu: không bao giờ có khoảng trống 7 tháng nữa; ý tưởng b
 - [ ] **M2.4 Gợi ý từ truy vấn:** truy vấn có impression nhưng chưa có bài phù hợp → thêm vào hàng đợi.
 - [ ] **M2.5 Làm mới bài cũ:** bài > 6 tháng có traffic giảm hoặc CTR thấp → đề xuất cập nhật, thêm link nội bộ tới
       game và bài mới.
-- [ ] **M2.6 Kiểm tra liên kết nội bộ:** bài mới thiếu link tới trang game / bài cùng series → cảnh báo trong lint.
+- [x] **M2.6 Kiểm tra liên kết nội bộ:** bài mới thiếu link tới trang game / bài cùng series → cảnh báo trong lint.
 
 **Xong khi:** lịch có ít nhất 4 tuần bài lên sẵn, hàng đợi có ≥ 10 ý tưởng có nguồn dữ liệu.
 
