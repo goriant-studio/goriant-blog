@@ -8,6 +8,8 @@ on:
       - "src/data/games.ts"
       - "src/data/content-ideas.ts"
       - "scripts/ideas.mjs"
+      - "src/data/channels.ts"
+      - "scripts/channels.mjs"
       - "public/images/**"
       - "scripts/lint-content.mjs"
 

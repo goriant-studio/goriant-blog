@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M3.5 channels): numbers from
+// Daily marketing brief (Growth Engine M1.1 + M1.2, M2.2 cadence, M2.3 idea queue, M3.2 Reddit turns, M3.5 channels): numbers from
 // GET /api/admin/brief + the blog frontmatter, as Markdown, sent to a private Discord channel.
 //
 //   BRIEF_TOKEN=... DISCORD_BRIEF_WEBHOOK=... node scripts/marketing-brief.mjs
@@ -14,6 +14,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './google-data.mjs';
 import { loadIdeas } from './ideas.mjs';
+import { redditDue } from './channels.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = (process.env.BRIEF_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -82,7 +83,7 @@ function cadence(posts, today) {
     (p) => dayDiff(today, p.date) < 30 && !p.canonicalTo && LANGS.some((l) => l !== p.lang && !slugs[l].has(p.slug)),
   );
   const ideas = loadIdeas(today);
-  return { per, scheduled, unpaired, ideas, open: ideas.filter((i) => i.status === 'idea') };
+  return { per, scheduled, unpaired, ideas, open: ideas.filter((i) => i.status === 'idea'), reddit: redditDue(today) };
 }
 
 // ---------------------------------------------------------------- formatting
@@ -112,6 +113,12 @@ function alerts(data, cad, google = {}) {
   if (!cad.scheduled.length && worst > NUDGE_DAYS / 2) out.push('🟡 Chưa có bài nào lên lịch sẵn.');
   if (worst > NUDGE_DAYS && cad.open.length)
     out.push(`💡 Viết tiếp: ${cad.open.slice(0, IDEAS_SHOWN).map((i) => `\`${i.id}\``).join(', ')} (\`node scripts/new-devlog.mjs --idea <id>\`).`);
+  // One subreddit a day (in channels.ts order); the rest wait for the next brief.
+  if (cad.reddit.length) {
+    const [{ sub, post }] = cad.reddit;
+    const more = cad.reddit.length > 1 ? ` Còn ${cad.reddit.length - 1} subreddit khác đến lượt, để ngày sau.` : '';
+    out.push(`💡 Hôm nay đăng r/${sub.name}: \`${post.slug}\` (\`node scripts/distribution-pack.mjs ${post.slug}\`), xong thì cập nhật \`lastPosted\`.${more}`);
+  }
   if (cad.open.length < IDEAS_MIN) out.push(`🟡 Hàng đợi ý tưởng chỉ còn ${cad.open.length} (nên ≥ ${IDEAS_MIN}): thêm vào \`src/data/content-ideas.ts\`.`);
   for (const p of cad.unpaired) out.push(`🟡 Bài "${safe(p.title)}" (${p.lang}) chưa có bản ${p.lang === 'vi' ? 'EN' : 'VI'}.`);
   if (!data) return out;
