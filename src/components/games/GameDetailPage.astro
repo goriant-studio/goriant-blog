@@ -33,30 +33,44 @@ const other: Lang = lang === "en" ? "vi" : "en";
 // schema.org VideoGame for this game's page.
 const site = Astro.site!;
 const GENRES: Record<string, string> = { action: "Action", puzzle: "Puzzle", strategy: "Strategy", rpg: "Role-playing" };
+const description = page.seoDesc?.[lang] ?? game.desc[lang];
+const abs = (p: string) => new URL(p, site).href;
+const shareImage = game.ogImage ?? game.image;
+const sameAs = Object.values(game.stores ?? {}).filter(Boolean);
 const jsonLd = {
   "@type": "VideoGame",
   "@id": new URL(`${base}/#game`, site).href,
   name: game.name[lang],
-  description: game.desc[lang],
+  description,
   url: new URL(`${base}/`, site).href,
-  ...(game.image ? { image: new URL(game.image, site).href } : {}),
+  ...(shareImage ? { image: abs(shareImage) } : {}),
+  ...(game.screenshot ? { screenshot: abs(game.screenshot) } : {}),
+  ...(game.date ? { datePublished: game.date.slice(0, 10) } : {}),
   genre: game.categories.map((c) => GENRES[c] ?? c),
+  ...(game.players
+    ? {
+        playMode: game.players.max > 1 ? (game.players.min > 1 ? ["CoOp"] : ["SinglePlayer", "CoOp"]) : ["SinglePlayer"],
+        numberOfPlayers: { "@type": "QuantitativeValue", minValue: game.players.min, maxValue: game.players.max },
+      }
+    : {}),
   gamePlatform: "Web browser",
   applicationCategory: "Game",
   operatingSystem: "Any",
   inLanguage: lang,
   isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock" },
   author: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
   publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
-  ...(game.stores?.steam || game.stores?.itch ? { sameAs: [game.stores?.steam, game.stores?.itch].filter(Boolean) } : {}),
+  ...(sameAs.length ? { sameAs } : {}),
 };
 ---
 
 <BaseLayout
   lang={lang}
-  title={title}
-  description={game.desc[lang]}
-  image={game.image}
+  title={page.seoTitle?.[lang] ?? title}
+  titleSuffix={!page.seoTitle}
+  description={description}
+  image={shareImage}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}` : null }}
   fallbackPath="/games"
   jsonLd={jsonLd}
@@ -73,6 +87,7 @@ const jsonLd = {
           </span>
         )}
       </div>
+      {page.tagline && <p class={`mt-2 text-lg font-medium ${a.text}`}>{page.tagline[lang]}</p>}
       <p class="mt-3 max-w-2xl text-white/70">{page.intro[lang]}</p>
       <div class="mt-4"><GameSocial lang={lang} slug={game.slug} /></div>
     </header>
@@ -148,12 +163,18 @@ const jsonLd = {
           )}
           {previewLabel}
           {preview.kind === "image" ? (
-            <img
-              src={preview.src}
-              alt={preview.alt[lang]}
-              class={`mt-2 mb-2 aspect-video w-full rounded-xl object-cover border ${a.border}`}
-              loading="lazy"
-            />
+            <picture>
+              {preview.webp && <source srcset={preview.webp} type="image/webp" />}
+              <img
+                src={preview.src}
+                alt={preview.alt[lang]}
+                width={preview.width}
+                height={preview.height}
+                class={`mt-2 mb-2 aspect-video w-full rounded-xl object-cover border ${a.border}`}
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           ) : (
             <div
               class={`mt-2 mb-2 aspect-video w-full rounded-xl flex flex-col items-center justify-center bg-gradient-to-br border text-center p-6 ${a.art} ${a.border}`}

@@ -1,6 +1,6 @@
 ---
 /**
- * Điều khoản mua hàng của cửa hàng NEON PROTOCOL: SWARM (neon-survivor shop-task.md S6.1).
+ * Điều khoản mua hàng của cửa hàng Neon Survivor (neon-survivor shop-task.md S6.1).
  * Nội dung theo web3-ronin-phase2.md mục 10. Game link tới trang này từ hộp điều khoản trong cửa hàng.
  */
 type Lang = "en" | "vi";
@@ -16,10 +16,10 @@ type Section = { title: string; items: string[] };
 
 const content: Record<Lang, { title: string; updated: string; intro: string; sections: Section[]; contact: string }> = {
   en: {
-    title: "NEON PROTOCOL: SWARM — Purchase Terms",
+    title: "Neon Survivor — Purchase Terms",
     updated: "Last updated: December 9, 2026",
     intro:
-      "These terms apply when you buy items in the NEON PROTOCOL: SWARM shop. By ticking the box before your first purchase, you agree to them.",
+      "These terms apply when you buy items in the Neon Survivor shop. By ticking the box before your first purchase, you agree to them.",
     sections: [
       {
         title: "1. What you buy",
@@ -79,10 +79,10 @@ const content: Record<Lang, { title: string; updated: string; intro: string; sec
     contact: "Questions or problems with a purchase: message us on the Goriant Facebook page.",
   },
   vi: {
-    title: "NEON PROTOCOL: SWARM — Điều khoản mua hàng",
+    title: "Neon Survivor — Điều khoản mua hàng",
     updated: "Cập nhật lần cuối: 9/12/2026",
     intro:
-      "Điều khoản này áp dụng khi bạn mua vật phẩm trong cửa hàng NEON PROTOCOL: SWARM. Khi tick ô đồng ý trước lần mua đầu tiên, bạn chấp nhận các điều khoản này.",
+      "Điều khoản này áp dụng khi bạn mua vật phẩm trong cửa hàng Neon Survivor. Khi tick ô đồng ý trước lần mua đầu tiên, bạn chấp nhận các điều khoản này.",
     sections: [
       {
         title: "1. Bạn mua gì",
@@ -147,7 +147,7 @@ const c = content[lang];
 ---
 
 <article class="mx-auto max-w-3xl px-4 py-12 text-white/80">
-  <a href={GAME_URL} class="text-sm text-white/60 hover:text-white transition">← NEON PROTOCOL: SWARM</a>
+  <a href={GAME_URL} class="text-sm text-white/60 hover:text-white transition">← Neon Survivor</a>
   <h1 class="mt-4 text-3xl sm:text-4xl font-extrabold text-white">{c.title}</h1>
   <p class="mt-3 text-sm text-white/50">{c.updated}</p>
   <p class="mt-6 leading-relaxed">{c.intro}</p>
