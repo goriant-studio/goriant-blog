@@ -245,10 +245,13 @@ export const games: Game[] = [
         ],
       },
       preview: {
-        kind: "art",
-        emoji: "⚡",
-        title: { en: "NEON PROTOCOL: SWARM", vi: "NEON PROTOCOL: SWARM" },
-        subtitle: { en: "Co-op Cyber Survivor", vi: "Co-op Cyber Survivor" },
+        kind: "image",
+        label: { en: "Gameplay", vi: "Gameplay" },
+        src: "/images/neon-survivor-gameplay.gif",
+        alt: {
+          en: "Neon Survivor gameplay: neon drones linked by a laser tether fight a swarm and a boss, with combo and reaction pop-ups",
+          vi: "Gameplay Neon Survivor: các drone neon nối tia laser chiến đấu với bầy quái và boss, kèm combo và phản ứng nguyên tố",
+        },
       },
     },
     play: {
@@ -385,11 +388,12 @@ export const games: Game[] = [
         ],
       },
       preview: {
-        kind: "art",
-        emoji: "🐍",
-        label: {
-          en: "Gameplay preview (images / GIFs / video coming soon)",
-          vi: "Preview gameplay (ảnh / gif / video sau)",
+        kind: "image",
+        label: { en: "Gameplay", vi: "Gameplay" },
+        src: "/images/snake-3d-gameplay.gif",
+        alt: {
+          en: "Snake 3D gameplay: a pink block snake grows as it eats glowing food on a neon 3D grid",
+          vi: "Gameplay Snake 3D: con rắn khối hồng lớn dần khi ăn mồi phát sáng trên lưới 3D neon",
         },
       },
     },
