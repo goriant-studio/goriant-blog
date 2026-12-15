@@ -14,9 +14,9 @@ Rồi chúng xuất hiện.
 
 Lúc đầu chỉ vài con. Rồi hàng chục. Rồi hàng trăm. Đến một lúc nào đó bạn thôi đếm, vì còn bận né.
 
-Đó là mười giây đầu tiên của **Neon Survivor: Protocol Swarm**, game sinh tồn phong cách cyber mà mình đã dành rất nhiều đêm để làm. Luật chơi chỉ có một: **sống sót**. Càng trụ lâu, quái càng đông, màn hình càng rực, và bạn càng mạnh. Câu hỏi là bạn mạnh lên nhanh hơn, hay bầy Swarm đông lên nhanh hơn?
+Đó là mười giây đầu tiên của **Neon Survivor**, game sinh tồn phong cách cyber mà mình đã dành rất nhiều đêm để làm. Luật chơi chỉ có một: **sống sót**. Càng trụ lâu, quái càng đông, màn hình càng rực, và bạn càng mạnh. Câu hỏi là bạn mạnh lên nhanh hơn, hay bầy Swarm đông lên nhanh hơn?
 
-👉 **[Chơi ngay tại neon.goriant.com](https://neon.goriant.com)** (máy tính và điện thoại, không cần cài đặt)
+👉 **[Chơi ngay tại neon.goriant.com](https://neon.goriant.com)** (máy tính và điện thoại, không cần cài đặt) · Cách chơi & mẹo co-op: **[Neon Survivor, game bắn quái co-op online miễn phí](/vi/games/neon-survivor/)**
 
 ## ⚡ Laser Tether: hai người, một sợi dây
 

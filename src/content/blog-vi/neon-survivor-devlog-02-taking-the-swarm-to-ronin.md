@@ -1,6 +1,6 @@
 ---
 title: "Neon Survivor Devlog #2: Đưa bầy Swarm lên Ronin 🔗"
-description: "Đăng nhập bằng ví Ronin, nhận huy hiệu soulbound và mua trang phục bằng RON. Tất cả đã chạy trên testnet Saigon của Ronin. Cách mọi thứ hoạt động, những gì tụi mình học được và chặng đường lên mainnet."
+description: "Neon Survivor trên Ronin: đăng nhập bằng ví, huy hiệu soulbound, mua trang phục bằng RON, đã chạy trên testnet Saigon. Cách hoạt động và đường lên mainnet."
 date: 2026-12-14
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
@@ -16,7 +16,7 @@ Phá đảo Level 10 đâu có dễ. Khi bạn làm được, chiến tích đó
 
 Nên tụi mình nối game với **[Ronin](https://roninchain.com)**, blockchain làm riêng cho game. Từ ngày 9/12/2026, toàn bộ vòng chơi đã chạy trọn vẹn trên **testnet Saigon** của Ronin.
 
-👉 **[Chơi Neon Survivor tại neon.goriant.com](https://neon.goriant.com)**
+👉 **[Chơi Neon Survivor tại neon.goriant.com](https://neon.goriant.com)** · Cách chơi & mẹo co-op: **[Neon Survivor, game bắn quái co-op online miễn phí](/vi/games/neon-survivor/)**
 
 ## 🧭 Luật chơi của tụi mình với web3
 

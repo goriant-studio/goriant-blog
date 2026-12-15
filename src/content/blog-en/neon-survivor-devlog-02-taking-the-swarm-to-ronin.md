@@ -1,6 +1,6 @@
 ---
 title: "Neon Survivor Devlog #2: Taking the Swarm to Ronin 🔗"
-description: "Sign in with a Ronin wallet, earn soulbound badges and buy cosmetics with RON. Everything already runs on Ronin's Saigon testnet. Here's how it works, what we learned, and the road to mainnet."
+description: "Neon Survivor on Ronin: wallet sign-in, soulbound badges and cosmetics paid in RON, already live on the Saigon testnet. How it works and the road to mainnet."
 date: 2026-12-14
 game: "Neon Survivor"
 heroImage: "../../assets/neon-survivor-cover.jpg"
@@ -16,7 +16,7 @@ Clearing Level 10 is hard. When you finally do it, that trophy should belong to 
 
 So we connected the game to **[Ronin](https://roninchain.com)**, the blockchain built for games. As of December 9, 2026, the whole loop runs end to end on Ronin's **Saigon testnet**.
 
-👉 **[Play Neon Survivor at neon.goriant.com](https://neon.goriant.com)**
+👉 **[Play Neon Survivor at neon.goriant.com](https://neon.goriant.com)** · Guide & co-op tips: **[Neon Survivor, a free co-op bullet heaven browser game](/en/games/neon-survivor/)**
 
 ## 🧭 Our rules for web3
 

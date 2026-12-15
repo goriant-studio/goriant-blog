@@ -14,7 +14,7 @@ They're on game portals like **CrazyGames**.
 
 So this week we did one thing: **we took Neon Survivor to CrazyGames.** Today, December 15, 2026, the build is submitted and waiting for review. This post covers everything it took to reach the Submit button.
 
-👉 **[Play the full game at neon.goriant.com](https://neon.goriant.com)**
+👉 **[Play the full game at neon.goriant.com](https://neon.goriant.com)** · Guide & co-op tips: **[Neon Survivor, a free co-op bullet heaven browser game](/en/games/neon-survivor/)**
 
 ## 🔀 One game, two builds
 

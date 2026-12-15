@@ -18,7 +18,7 @@ Mọi con tàu phát sáng, mọi con quái trong bầy Swarm, mọi tia laser, 
 
 Và mình không viết code một mình. Mình làm game cùng **Gemini**, AI của Google, như một người bạn đồng hành lập trình.
 
-👉 **[Chơi Neon Survivor tại neon.goriant.com](https://neon.goriant.com)**
+👉 **[Chơi Neon Survivor tại neon.goriant.com](https://neon.goriant.com)** · Cách chơi & mẹo co-op: **[Neon Survivor, game bắn quái co-op online miễn phí](/vi/games/neon-survivor/)**
 
 ## 🤖 Làm game cùng AI
 

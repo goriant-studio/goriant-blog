@@ -188,12 +188,23 @@ ngôn ngữ. Khi game đổi số liệu (số người/phòng, hệ số phản
 Mỗi bài link về trang game, anchor chứa từ khoá tầng 1 (vd "Neon Survivor, a co-op bullet heaven"), không dùng
 "click here" / "chơi ngay" trơn.
 
-- [ ] **S3.1** EN: `Best free co-op browser games to play with friends (2026)` — liệt kê cả game khác, Neon Survivor ở đầu.
-- [ ] **S3.2** VI: `Top game chơi với bạn bè trên trình duyệt, không cần tải (2026)`.
-- [ ] **S3.3** EN: `Games like Vampire Survivors you can play in your browser`.
-- [ ] **S3.4** EN+VI: `Neon Survivor elemental reactions guide` / `Hướng dẫn phản ứng nguyên tố Neon Survivor`.
-- [ ] **S3.5** Sửa 4 bài devlog (`neon-survivor-devlog-01..03`, `neon-survivor-ban-tru-duoc-bao-lau`, EN+VI):
+- [x] **S3.1** EN: `Best free co-op browser games to play with friends (2026)` — liệt kê cả game khác, Neon Survivor ở đầu.
+- [x] **S3.2** VI: `Top game chơi với bạn bè trên trình duyệt, không cần tải (2026)`.
+- [x] **S3.3** EN: `Games like Vampire Survivors you can play in your browser`.
+- [x] **S3.4** EN+VI: `Neon Survivor elemental reactions guide` / `Hướng dẫn phản ứng nguyên tố Neon Survivor`.
+- [x] **S3.5** Sửa 4 bài devlog (`neon-survivor-devlog-01..03`, `neon-survivor-ban-tru-duoc-bao-lau`, EN+VI):
       link đầu tiên về trang game có anchor kiểu "co-op bullet heaven Neon Survivor" / "game bắn quái co-op Neon Survivor".
+
+**Kết quả P3 (2026-12-15), 3 bài song ngữ hẹn giờ, mỗi tuần một bài (deploy hằng ngày tự đăng):**
+- 16/12 `neon-survivor-elemental-reactions-guide` (S3.3).
+- 23/12 `free-browser-games-to-play-with-friends` (S3.1 + S3.2 gộp thành một cặp EN/VI): Neon Survivor, Gartic Phone,
+  skribbl.io, Codenames, Smash Karts.
+- 30/12 `games-like-vampire-survivors-in-browser` (S3.4, thêm bản VI cho `game giống vampire survivors`): Neon Survivor,
+  bản trình duyệt Vampire Survivors trên itch.io, Void Descent, trang tag itch.io.
+- Bài sau chỉ link về bài trước (không link tới bài chưa lên). Lúc đăng, `publish-posts.mjs` sẽ báo follower và đăng Facebook/Discord như thường lệ.
+- S3.5: dòng 👉 đầu tiên trong 4 bài Neon (EN+VI) có thêm link về trang game, anchor chứa từ khoá; sửa "Neon Survivor:
+  Protocol Swarm" còn sót trong bài "bắn trụ được bao lâu"; rút gọn description quá 160 ký tự của các bài Neon.
+- Bài 16/12 có link `#co-op` tới mục co-op của trang game: cần PR P2 (goriant-blog#65) merge trước ngày đó.
 
 ## P4 — Backlink & phân phối
 
