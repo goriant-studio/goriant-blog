@@ -19,23 +19,47 @@ const t = (lang === "en" ? en : vi).gamePage;
 const name = devlog.title?.[lang] ?? game.page?.title?.[lang] ?? game.name[lang];
 const posts = (await getPosts(lang)).filter((p) => p.data.game === devlog.key);
 const other: Lang = lang === "en" ? "vi" : "en";
+// Game name first: people search "<game> devlog".
+const heading = lang === "en" ? `${name} Devlog` : `Devlog ${name}`;
+// web-seo-task.md W1.7: Home › Games › <game> › Devlog.
+const site = Astro.site!;
+const crumbs = [
+  { name: (lang === "en" ? en : vi).blog.home, href: `/${lang}/` },
+  { name: t.breadcrumbGames, href: `/${lang}/games/` },
+  { name, href: `/${lang}/games/${game.slug}/` },
+  { name: t.devlogTitle, href: `/${lang}/games/${game.slug}/devlog/` },
+];
+const breadcrumbLd = {
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: new URL(c.href, site).href })),
+};
 ---
 
 <BaseLayout
   lang={lang}
-  title={`${t.devlogTitle} – ${name}`}
+  title={heading}
   description={devlog.intro[lang]}
-  image={game.image}
+  image={game.ogImage ?? game.image}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}/devlog` : null }}
   fallbackPath="/blog"
+  jsonLd={breadcrumbLd}
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28">
-    <a href={`/${lang}/games/${game.slug}/`} class="text-sm text-white/60 hover:text-white">
-      {t.backTo} {name}
-    </a>
+    <nav aria-label="Breadcrumb" class="text-sm text-white/60">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        {crumbs.map((c, i) => (
+          <li class="flex items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true" class="text-white/30">›</span>}
+            {i < crumbs.length - 1
+              ? <a href={c.href} class="hover:text-white">{c.name}</a>
+              : <span aria-current="page" class="text-white/80">{c.name}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
 
     <header class="mt-6 mb-8">
-      <h1 class="text-2xl font-bold text-primary-pink">{t.devlogTitle} – {name}</h1>
+      <h1 class="text-2xl font-bold text-primary-pink">{heading}</h1>
       <p class="mt-2 text-white/70 text-sm">{devlog.intro[lang]}</p>
       <div class="mt-4"><FollowButton lang={lang} topic={`game:${game.slug}`} showHint /></div>
     </header>

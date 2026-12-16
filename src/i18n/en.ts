@@ -102,6 +102,9 @@ export default {
     discord: "Join our Discord",
   },
   gamePage: {
+    breadcrumbGames: "Games",
+    behindTitle: "From the devlog",
+    allDevlogs: "All devlog posts →",
     backToGames: "← Back to Games",
     backTo: "← Back to",
     featuresTitle: "Key features & status",

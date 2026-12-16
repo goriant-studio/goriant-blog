@@ -1,4 +1,8 @@
 import { neonSurvivorGuide } from "./guides/neon-survivor.ts";
+import { snake3dGuide } from "./guides/snake-3d.ts";
+import { mazeEscapeGuide } from "./guides/maze-escape.ts";
+import { alchecodeGuide } from "./guides/alchecode-td.ts";
+import { juiceFruitGuide } from "./guides/juice-fruit.ts";
 
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
@@ -144,6 +148,18 @@ export const games: Game[] = [
     accent: "amber",
     page: {
       pill: { en: "STRATEGY · BUILD & BATTLE", vi: "CHIẾN THUẬT · XÂY DỰNG & CHIẾN ĐẤU" },
+      seoTitle: {
+        en: "Hearth — Kingdom Building Strategy Game in Your Browser",
+        vi: "Hearth — Game Chiến Thuật Xây Vương Quốc Trên Trình Duyệt",
+      },
+      seoDesc: {
+        en: "Play Hearth free in your browser: a kingdom-building strategy game. Build around the hearth fire, farm, train soldiers and archers, and fight off raiders.",
+        vi: "Chơi Hearth miễn phí trên trình duyệt: game chiến thuật xây dựng vương quốc. Dựng nhà quanh ngọn lửa, làm nông trại, luyện lính, cung thủ và đánh lũ cướp.",
+      },
+      tagline: {
+        en: "Free kingdom-building strategy game — play in your browser",
+        vi: "Game chiến thuật xây vương quốc — chơi miễn phí trên trình duyệt",
+      },
       intro: {
         en: "Hearth is a kingdom-building strategy game. Raise houses around the hearth fire, plant farms to feed your people, train soldiers and archers, then lead your army into battle against the raiders threatening your land.",
         vi: "Hearth là game chiến thuật xây dựng vương quốc. Dựng nhà quanh ngọn lửa quê hương, làm nông trại nuôi dân, huấn luyện lính giáo và cung thủ, rồi dẫn quân ra trận chống lại lũ cướp đang đe dọa vùng đất của bạn.",
@@ -199,6 +215,18 @@ export const games: Game[] = [
     accent: "violet",
     page: {
       pill: { en: "RPG · RECOVER THE PAST", vi: "RPG · TÌM LẠI KÝ ỨC" },
+      seoTitle: {
+        en: "Echoes of Memory — Free Story RPG in Your Browser",
+        vi: "Echoes of Memory — Game Nhập Vai Cốt Truyện Miễn Phí",
+      },
+      seoDesc: {
+        en: "Play Echoes of Memory free in your browser: a story-driven RPG with turn-based combat. Explore a dreamlike world and collect memory fragments to uncover your past.",
+        vi: "Chơi Echoes of Memory miễn phí trên trình duyệt: game nhập vai cốt truyện, đánh theo lượt. Khám phá thế giới như mơ, thu thập mảnh ký ức để tìm lại quá khứ.",
+      },
+      tagline: {
+        en: "Free story-driven RPG — play in your browser",
+        vi: "Game nhập vai cốt truyện — chơi miễn phí trên trình duyệt",
+      },
       intro: {
         en: "Echoes of Memory is a role-playing game about rediscovering what was lost. Wander through a dreamlike world, speak with the people you once knew, and piece together forgotten memories one fragment at a time.",
         vi: "Echoes of Memory là game nhập vai về hành trình tìm lại những điều đã mất. Lang thang qua một thế giới như trong mơ, trò chuyện với những người bạn từng quen biết và ghép lại từng mảnh ký ức đã bị lãng quên.",
@@ -327,8 +355,8 @@ export const games: Game[] = [
     devlog: {
       key: "Neon Survivor",
       intro: {
-        en: "A dedicated development log for Neon Survivor.",
-        vi: "Nhật ký phát triển riêng cho Neon Survivor.",
+        en: "Neon Survivor devlog: how a free co-op bullet heaven browser game is built, from Phaser 3 and online co-op rooms to the trailer and shipping on game portals.",
+        vi: "Devlog Neon Survivor: hành trình làm game bắn quái co-op chơi trên trình duyệt, từ Phaser 3, phòng co-op online tới trailer và đưa game lên các cổng game.",
       },
     },
     // Flip `live` to true once NeonShop is on Ronin mainnet with SHOP_ENABLED=1 (neon-survivor shop-task.md S6.4).
@@ -360,6 +388,19 @@ export const games: Game[] = [
     page: {
       title: { en: "AlcheCode TD (The Alchemist)", vi: "Nhà Giả Kim (AlcheCode TD)" },
       pill: { en: "TOWER DEFENSE & GLOBAL CODEX", vi: "TOWER DEFENSE & GLOBAL CODEX" },
+      seoTitle: {
+        en: "AlcheCode TD — Alchemy Tower Defense Game Online Free",
+        vi: "Nhà Giả Kim — Game Thủ Thành Giả Kim Online Miễn Phí",
+      },
+      seoDesc: {
+        en: "Play AlcheCode TD free in your browser: an alchemy tower defense game. Fuse 2–3 elements into mutated towers, fight as the Alchemist and claim recipes in the Global Codex.",
+        vi: "Chơi Nhà Giả Kim (AlcheCode TD) miễn phí trên trình duyệt: game thủ thành giả kim. Hợp nhất 2–3 nguyên tố thành tháp đột biến, điều khiển tướng và ghi tên vào Sách Đồ Giám.",
+      },
+      tagline: {
+        en: "Free alchemy tower defense — play in your browser",
+        vi: "Game thủ thành giả kim — chơi miễn phí trên trình duyệt",
+      },
+      guide: alchecodeGuide,
       intro: {
         en: "AlcheCode TD (Nhà Giả Kim) is an Alchemy Tower Defense & Action RPG hybrid built with Phaser 3 & Cloudflare Workers. Fuse 2–3 base elements in the Alchemy Cauldron to craft mutated towers, control your Alchemist hero on the battlefield, and immortalize your discoveries in the Global Codex!",
         vi: "Nhà Giả Kim (AlcheCode TD) là tựa game Thủ Thành kết hợp Giả Kim Thuật và điều khiển Tướng trực tiếp (Action RPG + Tower Defense) được xây dựng bằng Phaser 3 & Cloudflare Workers. Pha chế 2–3 nguyên tố trong Lò Giả Kim để đúc ra hàng chục Tháp Đột Biến và ghi danh vào Sách Đồ Giám Toàn Cầu!",
@@ -410,8 +451,8 @@ export const games: Game[] = [
       key: "AlcheCode TD",
       title: { en: "AlcheCode TD (The Alchemist)", vi: "Nhà Giả Kim (AlcheCode TD)" },
       intro: {
-        en: "A dedicated development log for AlcheCode TD — Alchemy Tower Defense & Global Codex.",
-        vi: "Nhật ký phát triển riêng cho Nhà Giả Kim — Lò Giả Kim Thủ Thành & Sách Đồ Giám Toàn Cầu.",
+        en: "AlcheCode TD devlog: building an alchemy tower defense game in Phaser 3, with elemental tower fusion, a playable hero and a Global Codex on Cloudflare Workers.",
+        vi: "Devlog Nhà Giả Kim (AlcheCode TD): làm game thủ thành giả kim bằng Phaser 3, với lò hợp nhất nguyên tố, tướng điều khiển trực tiếp và Sách Đồ Giám trên Cloudflare Workers.",
       },
     },
   },
@@ -430,12 +471,30 @@ export const games: Game[] = [
     date: "2026-03-15",
     accent: "green",
     stores: { itch: "https://mrkingdom75.itch.io/snake-3d" },
+    // web-seo-task.md W1.6: made by scripts/game-seo-assets.mjs from the gameplay GIF.
+    ogImage: "/images/snake-3d-og.jpg",
+    screenshot: "/images/snake-3d-screenshot.jpg",
+    players: { min: 1, max: 1 },
     page: {
-      title: { en: "Snake3D", vi: "Snake3D" },
-      intro: {
-        en: "Snake3D is a modern 3D twist on the classic snake game, built with Three.js. Navigate a 3D environment, eat food, grow longer, and try not to crash!",
-        vi: "Snake3D là phiên bản 3D hiện đại của game rắn săn mồi kinh điển, xây dựng bằng Three.js. Di chuyển trong không gian 3D, ăn mồi, lớn dần và đừng để đâm vào chính mình!",
+      title: { en: "Snake 3D", vi: "Snake 3D" },
+      pill: { en: "ARCADE · CLASSIC SNAKE IN 3D", vi: "ARCADE · RẮN SĂN MỒI 3D" },
+      seoTitle: {
+        en: "Snake 3D — Play the Classic Snake Game in 3D Online Free",
+        vi: "Snake 3D — Game Rắn Săn Mồi 3D Chơi Online Miễn Phí",
       },
+      seoDesc: {
+        en: "Play Snake 3D online free: the classic snake game on a neon 3D board. Eat, grow and beat your high score in your browser. No download, works on mobile with swipe.",
+        vi: "Chơi Snake 3D online miễn phí: game rắn săn mồi kinh điển trên bàn chơi 3D neon. Ăn mồi, lớn dần, phá kỷ lục ngay trên trình duyệt. Không cần tải, chơi được trên điện thoại.",
+      },
+      tagline: {
+        en: "The classic snake game in 3D — free in your browser",
+        vi: "Game rắn săn mồi kinh điển phiên bản 3D — chơi miễn phí trên trình duyệt",
+      },
+      intro: {
+        en: "Snake 3D is a free 3D snake game you play in your browser: the classic rules on a glowing neon board, built with Three.js. Steer with the arrow keys, WASD or a swipe, eat the food, grow longer and try not to crash into the walls or your own tail. No download, works on desktop and mobile.",
+        vi: "Snake 3D là game rắn săn mồi 3D chơi miễn phí trên trình duyệt: luật chơi kinh điển trên bàn chơi neon phát sáng, làm bằng Three.js. Điều khiển bằng phím mũi tên, WASD hoặc vuốt màn hình, ăn mồi, lớn dần và đừng đâm vào tường hay vào chính đuôi mình. Không cần tải, chơi được trên máy tính và điện thoại.",
+      },
+      guide: snake3dGuide,
       featuresTitle: { en: "Current status", vi: "Trạng thái hiện tại" },
       features: {
         en: [
@@ -453,6 +512,9 @@ export const games: Game[] = [
         kind: "image",
         label: { en: "Gameplay", vi: "Gameplay" },
         src: "/images/snake-3d-gameplay.gif",
+        webp: "/images/snake-3d-gameplay.webp",
+        width: 600,
+        height: 338,
         alt: {
           en: "Snake 3D gameplay: a pink block snake grows as it eats glowing food on a neon 3D grid",
           vi: "Gameplay Snake 3D: con rắn khối hồng lớn dần khi ăn mồi phát sáng trên lưới 3D neon",
@@ -461,7 +523,7 @@ export const games: Game[] = [
     },
     play: {
       src: "/games/Snake3D/index.html",
-      title: { en: "Play Snake3D (Web Prototype)", vi: "Chơi Snake3D (Web Prototype)" },
+      title: { en: "Play Snake 3D Online", vi: "Chơi Snake 3D Online" },
       intro: {
         en: "This is the web version built with Three.js. Desktop is recommended for the best experience.",
         vi: "Đây là bản build Web bằng Three.js. Khuyến nghị chơi trên desktop để có trải nghiệm tốt nhất.",
@@ -469,10 +531,10 @@ export const games: Game[] = [
     },
     devlog: {
       key: "Snake3D",
-      title: { en: "Snake3D", vi: "Snake3D" },
+      title: { en: "Snake 3D", vi: "Snake 3D" },
       intro: {
-        en: "A dedicated development log for Snake3D.",
-        vi: "Nhật ký phát triển riêng cho Snake3D.",
+        en: "Snake 3D devlog: building a 3D snake game in Three.js, from the first prototype to adding sound and a camera that frames the whole board on every screen.",
+        vi: "Devlog Snake 3D: làm game rắn săn mồi 3D bằng Three.js, từ bản prototype đầu tiên tới thêm âm thanh và camera tự canh trọn bàn chơi trên mọi màn hình.",
       },
     },
   },
@@ -489,7 +551,24 @@ export const games: Game[] = [
     playable: true,
     date: "2026-11-06",
     accent: "pink",
+    ogImage: "/images/juice-fruit-og.jpg",
+    screenshot: "/images/juice-fruit-screenshot.jpg",
+    players: { min: 1, max: 1 },
     page: {
+      pill: { en: "PUZZLE · MEMORY MATCH", vi: "GIẢI ĐỐ · LẬT HÌNH" },
+      seoTitle: {
+        en: "Juice Fruit — Free Memory Card Matching Game Online",
+        vi: "Juice Fruit — Game Lật Hình Luyện Trí Nhớ Miễn Phí",
+      },
+      seoDesc: {
+        en: "Play Juice Fruit online free: a card-flip memory matching game. Find the fruit and fish pairs before the timer runs out. No download, works on phones and tablets.",
+        vi: "Chơi Juice Fruit online miễn phí: game lật hình luyện trí nhớ. Tìm các cặp trái cây và cá giống nhau trước khi hết giờ. Không cần tải, chơi được trên điện thoại.",
+      },
+      tagline: {
+        en: "Free memory matching game — play in your browser",
+        vi: "Game lật hình luyện trí nhớ — chơi miễn phí trên trình duyệt",
+      },
+      guide: juiceFruitGuide,
       intro: {
         en: "Juice Fruit is a fun memory-matching game built with Phaser 3. Flip card pairs, match fruits and fishes, and test your memory skills!",
         vi: "Juice Fruit là game lật thẻ luyện trí nhớ vui nhộn được xây dựng bằng Phaser 3. Lật tìm các cặp hình trái cây và cá giống nhau trước khi hết giờ!",
@@ -510,7 +589,10 @@ export const games: Game[] = [
       preview: {
         kind: "image",
         src: "/images/juice-fruit-game.jpg",
-        alt: { en: "Juice Fruit gameplay", vi: "Juice Fruit gameplay" },
+        alt: {
+          en: "Juice Fruit gameplay: a grid of face-down cards with matched fruit pairs turned up, in a memory matching game",
+          vi: "Gameplay Juice Fruit: lưới thẻ úp với các cặp trái cây đã lật trúng, game lật hình luyện trí nhớ",
+        },
       },
     },
     play: {
@@ -524,8 +606,8 @@ export const games: Game[] = [
     devlog: {
       key: "Juice Fruit",
       intro: {
-        en: "A dedicated development log for Juice Fruit.",
-        vi: "Nhật ký phát triển riêng cho Juice Fruit.",
+        en: "Juice Fruit devlog: making a simple card-flip memory matching game with Phaser 3, with fruit and fish card sets, levels and a countdown timer.",
+        vi: "Devlog Juice Fruit: làm game lật hình luyện trí nhớ đơn giản bằng Phaser 3, với bộ thẻ trái cây và cá, nhiều màn chơi và đồng hồ đếm ngược.",
       },
     },
   },
@@ -542,12 +624,29 @@ export const games: Game[] = [
     playable: true,
     date: "2025-12-13",
     accent: "purple",
+    ogImage: "/images/maze-escape-og.jpg",
+    screenshot: "/images/maze-escape-screenshot.jpg",
+    players: { min: 1, max: 1 },
     page: {
-      title: { en: "MazeEscape", vi: "MazeEscape" },
-      intro: {
-        en: "MazeEscape is a top-down maze game. The current focus is on core gameplay: movement, enemy avoidance, and level structure.",
-        vi: "MazeEscape là một game mê cung góc nhìn từ trên xuống. Trọng tâm hiện tại là gameplay cốt lõi: di chuyển, né tránh kẻ địch và cấu trúc bản đồ.",
+      title: { en: "Maze Escape", vi: "Maze Escape" },
+      pill: { en: "MAZE · TOP-DOWN", vi: "MÊ CUNG · GÓC NHÌN TRÊN XUỐNG" },
+      seoTitle: {
+        en: "Maze Escape — Free Online Maze Game in Your Browser",
+        vi: "Maze Escape — Game Mê Cung Online Miễn Phí",
       },
+      seoDesc: {
+        en: "Play Maze Escape online free: a top-down maze game made in Godot. Dodge patrolling enemies, find the treasure, survive the Fog of War and escape. No download.",
+        vi: "Chơi Maze Escape online miễn phí: game mê cung góc nhìn từ trên xuống làm bằng Godot. Né kẻ địch tuần tra, tìm kho báu, vượt sương mù Fog of War và thoát ra.",
+      },
+      tagline: {
+        en: "Free top-down maze game — play in your browser",
+        vi: "Game mê cung góc nhìn từ trên xuống — chơi miễn phí trên trình duyệt",
+      },
+      intro: {
+        en: "Maze Escape is a free top-down maze game you play in your browser. Explore each maze, time your moves around patrolling enemies, find the treasure and get out before you run out of lives. Later levels hide the maze under a Fog of War, and Difficult mode raises the stakes.",
+        vi: "Maze Escape là game mê cung góc nhìn từ trên xuống, chơi miễn phí trên trình duyệt. Khám phá từng mê cung, canh thời điểm để né kẻ địch đang tuần tra, tìm kho báu và thoát ra trước khi hết mạng. Các màn sau che mê cung bằng sương mù Fog of War, còn chế độ Khó thì thử thách hơn nhiều.",
+      },
+      guide: mazeEscapeGuide,
       featuresTitle: { en: "Current status", vi: "Trạng thái hiện tại" },
       features: {
         en: [
@@ -563,17 +662,17 @@ export const games: Game[] = [
       },
       preview: {
         kind: "image",
-        label: {
-          en: "Gameplay preview (images / GIFs / video coming soon)",
-          vi: "Preview gameplay (ảnh / gif / video sau)",
-        },
+        label: { en: "Gameplay", vi: "Gameplay" },
         src: "/images/maze-escape.png",
-        alt: { en: "MazeEscape gameplay", vi: "MazeEscape gameplay" },
+        alt: {
+          en: "Maze Escape gameplay: a top-down maze built from tiles, with the player, patrolling enemies and the treasure",
+          vi: "Gameplay Maze Escape: mê cung nhìn từ trên xuống dựng bằng tile, có người chơi, kẻ địch tuần tra và kho báu",
+        },
       },
     },
     play: {
       src: "/games/Maze/index.html",
-      title: { en: "Play MazeEscape (Web Prototype)", vi: "Chơi MazeEscape (Web Prototype)" },
+      title: { en: "Play Maze Escape Online", vi: "Chơi Maze Escape Online" },
       intro: {
         en: "This is the Web build exported from Godot (HTML5). Desktop is recommended. Mobile browsers may be unstable.",
         vi: "Đây là bản build Web từ Godot (HTML5). Khuyến nghị chơi trên desktop. Mobile browser có thể không ổn định.",
@@ -581,10 +680,10 @@ export const games: Game[] = [
     },
     devlog: {
       key: "Maze Escape",
-      title: { en: "MazeEscape", vi: "MazeEscape" },
+      title: { en: "Maze Escape", vi: "Maze Escape" },
       intro: {
-        en: "A dedicated development log for MazeEscape.",
-        vi: "Nhật ký phát triển riêng cho MazeEscape.",
+        en: "Maze Escape devlog: building a top-down maze game in Godot 4 from scratch, from the first prototype to TileMap levels, Fog of War, Difficult mode and the HUD.",
+        vi: "Devlog Maze Escape: tự làm game mê cung góc nhìn từ trên xuống bằng Godot 4 từ con số 0, từ prototype đầu tiên tới màn chơi TileMap, Fog of War, chế độ Khó và HUD.",
       },
     },
   },
@@ -682,18 +781,19 @@ export const games: Game[] = [
     devlog: {
       key: "Sprint Hero",
       intro: {
-        en: "The story of the developer behind Sprint Hero.",
-        vi: "Câu truyện của tác giả game Sprint Hero.",
+        en: "Sprint Hero dev story: how an indie developer built a fast-paced reflex game from scratch, with no engine, and what finishing it taught them about gameplay depth.",
+        vi: "Câu chuyện làm Sprint Hero: một bạn indie tự làm game phản xạ tốc độ cao từ con số 0, không dùng engine, và bài học về chiều sâu gameplay sau khi hoàn thành game.",
       },
     },
   },
 ];
 
-export const categories: { id: Category; icon: string; en: string; vi: string }[] = [
-  { id: "action", icon: "⚔️", en: "Action", vi: "Hành động" },
-  { id: "puzzle", icon: "🧩", en: "Puzzle", vi: "Giải đố" },
-  { id: "strategy", icon: "🏰", en: "Strategy", vi: "Chiến thuật" },
-  { id: "rpg", icon: "📖", en: "RPG", vi: "Nhập vai" },
+/** `h2`: row heading on the games hub, worded the way people search (web-seo-task.md W1.1). */
+export const categories: { id: Category; icon: string; en: string; vi: string; h2: L }[] = [
+  { id: "action", icon: "⚔️", en: "Action", vi: "Hành động", h2: { en: "Action games", vi: "Game hành động" } },
+  { id: "puzzle", icon: "🧩", en: "Puzzle", vi: "Giải đố", h2: { en: "Puzzle games", vi: "Game giải đố" } },
+  { id: "strategy", icon: "🏰", en: "Strategy", vi: "Chiến thuật", h2: { en: "Strategy & tower defense games", vi: "Game chiến thuật & thủ thành" } },
+  { id: "rpg", icon: "📖", en: "RPG", vi: "Nhập vai", h2: { en: "RPG games", vi: "Game nhập vai" } },
 ];
 
 /**

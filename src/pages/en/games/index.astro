@@ -1,8 +1,17 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import GamesPortal from "../../../components/games/GamesPortal.astro";
+import { gamesHubJsonLd, gamesHubMeta } from "../../../lib/games-seo";
+
+const meta = gamesHubMeta.en;
 ---
 
-<BaseLayout lang="en" title="Games" description="Play Goriant indie web games: action, puzzle, strategy and RPG prototypes built in public.">
+<BaseLayout
+  lang="en"
+  title={meta.title}
+  titleSuffix={false}
+  description={meta.description}
+  jsonLd={gamesHubJsonLd("en", Astro.site!)}
+>
   <GamesPortal lang="en" />
 </BaseLayout>

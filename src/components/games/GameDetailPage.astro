@@ -12,6 +12,7 @@ import { community } from "../../data/monetization";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
 import { accents, gameSandbox, hasLang, type Game, type Lang } from "../../data/games";
+import { getPosts, postUrl } from "../../lib/blog";
 
 interface Props {
   game: Game;
@@ -78,6 +79,20 @@ const jsonLd = {
   publisher: { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant" },
   ...(sameAs.length ? { sameAs } : {}),
 };
+// web-seo-task.md W1.7: Home › Games › <game>, in the page and as BreadcrumbList.
+const crumbs = [
+  { name: i18n.blog.home, href: `/${lang}/` },
+  { name: t.breadcrumbGames, href: `/${lang}/games/` },
+  { name: title, href: `${base}/` },
+];
+const breadcrumbLd = {
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: abs(c.href) })),
+};
+// W1.2/W3.1: latest devlog posts and tutorials about this game, linked from its page.
+const related = game.devlog ? (await getPosts(lang)).filter((p) => p.data.game === game.devlog!.key).slice(0, 4) : [];
+// W1.5: nothing to play yet → keep the page out of the index (and the sitemap, see astro.config.mjs).
+const noindex = !game.playable;
 const faqLd = faq.length
   ? {
       "@type": "FAQPage",
@@ -95,10 +110,22 @@ const faqLd = faq.length
   image={shareImage}
   alternates={{ [other]: hasLang(game, other) ? `/${other}/games/${game.slug}` : null }}
   fallbackPath="/games"
-  jsonLd={faqLd ? [jsonLd, faqLd] : jsonLd}
+  jsonLd={faqLd ? [jsonLd, breadcrumbLd, faqLd] : [jsonLd, breadcrumbLd]}
+  noindex={noindex}
 >
   <main class="mx-auto max-w-7xl px-6 pt-40 pb-28" data-pagefind-body>
-    <a href={`/${lang}/games/`} class="text-sm text-white/60 hover:text-white">{t.backToGames}</a>
+    <nav aria-label="Breadcrumb" class="text-sm text-white/60">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        {crumbs.map((c, i) => (
+          <li class="flex items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true" class="text-white/30">›</span>}
+            {i < crumbs.length - 1
+              ? <a href={c.href} class="hover:text-white">{c.name}</a>
+              : <span aria-current="page" class="text-white/80">{c.name}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
 
     <header class="mt-6">
       <div class="flex flex-wrap items-center gap-3">
@@ -267,6 +294,22 @@ const faqLd = faq.length
           </a>
         )}
       </article>
+    )}
+    {related.length > 0 && (
+      <section id="devlog" class="mt-16 max-w-3xl scroll-mt-32">
+        <h2 class="text-2xl font-bold text-white">{t.behindTitle}: {title}</h2>
+        <ul class="mt-4 space-y-3">
+          {related.map((p) => (
+            <li>
+              <a href={postUrl(lang, p)} class="group block rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition hover:bg-white/10">
+                <span class="font-medium text-white group-hover:underline">{p.data.title}</span>
+                {p.data.description && <span class="mt-1 block text-sm text-white/60">{p.data.description}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href={`${base}/devlog/`} class={`mt-4 inline-block text-sm font-medium ${a.text} hover:underline`}>{t.allDevlogs}</a>
+      </section>
     )}
     <GameProgress game={game} lang={lang} />
     <AdSlot slot="gamePage" />
