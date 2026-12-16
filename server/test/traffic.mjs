@@ -107,11 +107,18 @@ r = await pvBeacon(bua, { t: 'view', pv: pvA, sid, cid, path: `${postPath}?utm_s
 assert.equal(r.status, 204);
 assert.equal(r.counted, '1');
 assert.equal((await pvBeacon(bua, { t: 'view', pv: pvA, sid, cid, path: postPath })).counted, '0', 'same pv twice');
-assert.equal((await pvBeacon(bua, { t: 'leave', pv: pvA, ms: 42_000, scroll: 80 })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'leave', pv: pvA, ms: 42_000, scroll: 80, vitals: { lcp: 1800, inp: 120, cls: 0.05, fcp: 900, ttfb: 300 } })).counted, '1');
 assert.equal((await pvBeacon(bua, { t: 'leave', pv: pvA, ms: 5_000, scroll: 30 })).counted, '1', 'smaller values never lower');
 assert.equal((await pvBeacon(bua, { t: 'click', pv: pvA, kind: 'outbound', target: 'https://www.youtube.com/watch/?v=secret' })).counted, '1');
 assert.equal((await pvBeacon(bua, { t: 'click', pv: pvA, kind: 'cta', target: `play-${RUN}` })).counted, '1');
 assert.equal((await pvBeacon(bua, { t: 'view', pv: pvB, sid, cid, path: '/vi/games/maze-escape/', prev: postPath, lang: 'vi' })).counted, '1');
+// Funnel events: a play and a signup count once per session; searches keep their result count.
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvB, kind: 'play', target: 'maze-escape' })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvB, kind: 'play', target: 'maze-escape' })).counted, '0', 'one play per session');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvB, kind: 'signup', target: 'email' })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvA, kind: 'search', target: `  CI ${RUN}  Query `, value: 0 })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvA, kind: 'signup', target: 'hacker' })).status, 400);
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvA, kind: 'play', target: '../x' })).status, 400);
 // Another browser cannot touch this page view; bad bodies are refused.
 assert.equal((await pvBeacon(ua('other'), { t: 'leave', pv: pvA, ms: 999_999, scroll: 100 })).counted, '0');
 assert.equal((await pvBeacon(bua, { t: 'view', pv: 'short', sid, cid, path: '/' })).status, 400);
@@ -149,5 +156,40 @@ assert.equal(b.journeys[0].pages.map((p) => p.path).join(' '), `${postPath} /vi/
 assert.equal(b.hours.reduce((a, h) => a + h.sessions, 0), 1);
 const g = (await req('GET', '/api/admin/traffic/behavior?days=1&source=google')).json;
 assert.ok(g.journeys.some((j) => j.returning && j.pages[0].path === '/en/'), 'second session is returning');
+
+// Funnel, games, searches, vitals
+assert.deepEqual(
+  [b.funnel[0].sessions, b.funnel[0].read_post, b.funnel[0].saw_game, b.funnel[0].played, b.funnel[0].signed_up, b.funnel[0].subscribed],
+  [1, 1, 1, 1, 1, 0], JSON.stringify(b.funnel),
+);
+assert.deepEqual(b.games, [{ game: 'maze-escape', sessions: 1, after_post: 1 }]);
+assert.ok(b.searches.some((x) => x.query === `ci ${RUN} query` && x.zero === 1), JSON.stringify(b.searches));
+const all = b.vitals.find((v) => v.device === 'all');
+assert.deepEqual([all.n, all.lcp, all.inp, all.cls, all.fcp, all.ttfb], [1, 1800, 120, 0.05, 900, 300]);
+assert.ok(b.vitalPages.some((v) => v.path === postPath));
+assert.ok(b.journeys[0].events.some((e) => e.kind === 'play' && e.target === 'maze-escape'));
+
+// Live: the sessions above were active a moment ago.
+const live = await req('GET', '/api/admin/traffic/live');
+assert.equal(live.status, 200, live.text);
+assert.ok(live.json.online >= 2);
+assert.equal(live.json.minutes.length, 30);
+assert.ok(live.json.sessions.some((x) => x.path === '/vi/games/maze-escape/'));
+
+// Retention: this browser's first week has two sessions in week 0.
+assert.equal((await req('GET', '/api/admin/traffic/retention?weeks=2')).status, 400);
+const ret = await req('GET', `/api/admin/traffic/retention?weeks=8&source=ci-${RUN}`);
+assert.equal(ret.status, 200, ret.text);
+assert.equal(ret.json.cohorts.length, 1);
+assert.equal(ret.json.cohorts[0].size, 1);
+
+// Chart notes
+assert.equal((await req('POST', '/api/admin/traffic/notes', { day: 'nope', text: 'x' })).status, 400);
+const today = new Date().toISOString().slice(0, 10);
+const note = await req('POST', '/api/admin/traffic/notes', { day: today, text: `ci note ${RUN}` });
+assert.equal(note.status, 200, note.text);
+assert.ok((await req('GET', '/api/admin/traffic/notes?days=7')).json.notes.some((n) => n.id === note.json.note.id));
+assert.equal((await req('DELETE', `/api/admin/traffic/notes/${note.json.note.id}`)).status, 204);
+assert.ok(!(await req('GET', '/api/admin/traffic/notes?days=7')).json.notes.some((n) => n.id === note.json.note.id));
 
 console.log('traffic test passed');

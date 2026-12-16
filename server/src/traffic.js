@@ -125,7 +125,7 @@ track.post('/', bodyLimit({ maxSize: 4096, onError: (c) => c.body(null, 413) }),
   return c.body(null, 204);
 });
 
-// ---- behaviour: page views, engagement and clicks ----
+// ---- behaviour: page views, engagement, events, web vitals ----
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/;
 const id = (s) => (typeof s === 'string' && ID_RE.test(s) ? s : null);
 /** Internal path only (no query: it may carry tokens), or null. */
@@ -138,15 +138,53 @@ const pathOf = (s) => {
   }
 };
 const MAX_ENGAGED_MS = 4 * 60 * 60 * 1000;
-const CLICK_KINDS = new Set(['outbound', 'cta']);
 const MAX_VIEWS_PER_SESSION = 500;
-const MAX_CLICKS_PER_VIEW = 50;
+const MAX_EVENTS_PER_VIEW = 50;
+/** Whole milliseconds in 0..max, or null. */
+const msOf = (v, max = 120_000) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : null);
+const SIGNUP_METHODS = new Set(['email', 'github', 'google', 'wallet', 'other']);
+/** Events counted once per session and target (a reload must not double a play or a signup). */
+const ONCE_PER_SESSION = new Set(['play', 'signup', 'subscribe']);
+
+/** { target, value } for an event, or null when it is not valid. */
+export const eventOf = (kind, target, value) => {
+  if (typeof target !== 'string') return null;
+  switch (kind) {
+    case 'outbound': {
+      // Host + path only, like referrers.
+      try {
+        const u = new URL(target);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+        return { target: clip(u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, ''), 200), value: null };
+      } catch {
+        return null;
+      }
+    }
+    case 'cta':
+      return clip(target, 100) ? { target: clip(target, 100), value: null } : null;
+    case 'play':
+      return /^[a-z0-9-]{1,60}$/.test(target) ? { target, value: null } : null;
+    case 'signup':
+      return SIGNUP_METHODS.has(target) ? { target, value: null } : null;
+    case 'subscribe':
+      return /^[a-z0-9_-]{1,40}$/.test(target) ? { target, value: null } : null;
+    case 'search': {
+      const q = target.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 100);
+      const n = Number(value);
+      return q.length >= 2 ? { target: q, value: Number.isFinite(n) && n >= 0 ? Math.min(10_000, Math.round(n)) : null } : null;
+    }
+    default:
+      return null;
+  }
+};
 
 /**
  * POST /api/track/pv  body (JSON as text/plain), one of:
- *   { t: 'view',  pv, sid, cid, path, prev?, ref?, lang? }  a page was opened (prev = our previous page in this tab)
- *   { t: 'leave', pv, ms, scroll }                           cumulative engaged time and max scroll %, sent when hidden
- *   { t: 'click', pv, kind: 'outbound'|'cta', target }       a link to another site, or an element with data-track
+ *   { t: 'view',  pv, sid, cid, path, prev?, ref?, lang? }   a page was opened (prev = our previous page in this tab)
+ *   { t: 'leave', pv, ms, scroll, vitals? }                    cumulative engaged time, max scroll %, and web vitals
+ *       { lcp, inp, cls, fcp, ttfb }; sent when the tab is hidden and every minute while in use (marks it online)
+ *   { t: 'event', pv, kind, target, value? }                   outbound link, data-track element, game play, signup,
+ *       newsletter subscribe, or site search (target = query, value = result count)
  * → 204. The first view of a session carries its source (same rules as /api/track).
  */
 track.post('/pv', bodyLimit({ maxSize: 4096, onError: (c) => c.body(null, 413) }), async (c) => {
@@ -179,54 +217,51 @@ track.post('/pv', bodyLimit({ maxSize: 4096, onError: (c) => c.body(null, 413) }
     const src = classify(params, hostOf(refRaw));
     const country = /^[A-Z]{2}$/.test(c.req.header('cf-ipcountry') || '') ? c.req.header('cf-ipcountry') : null;
     const lang = b.lang === 'en' || b.lang === 'vi' ? b.lang : null;
-    // The session's first view keeps its source; returning = this browser had an earlier session.
+    // The session's first view keeps its source; is_return = this browser had an earlier session.
     const { rowCount } = await pool.query(
       `with e as (select not exists (select 1 from page_views where sid = $2) as is_entry)
-       insert into page_views (pv, sid, cid, visitor, path, prev_path, entry, is_return, source, medium, lang, country, device)
+       insert into page_views (pv, sid, cid, visitor, path, prev_path, entry, is_return, source, medium, campaign, lang, country, device)
        select $1, $2, $3, $4, $5, $6, f.is_entry,
               exists (select 1 from page_views where cid = $3 and sid <> $2 and created_at < now()),
-              case when f.is_entry then $7 end, case when f.is_entry then $8 end, $9, $10, $11
+              case when f.is_entry then $7 end, case when f.is_entry then $8 end, case when f.is_entry then $9 end, $10, $11, $12
        from e f
        where (select count(*) from page_views where sid = $2) < ${MAX_VIEWS_PER_SESSION}
        on conflict (pv) do nothing`,
-      [pv, sid, cid, visitor, path, prev, src.source, src.medium, lang, country, deviceOf(ua)],
+      [pv, sid, cid, visitor, path, prev, src.source, src.medium, src.campaign, lang, country, deviceOf(ua)],
     );
     c.header('X-Counted', rowCount ? '1' : '0');
     return c.body(null, 204);
   }
 
   if (b.t === 'leave') {
-    const ms = Math.min(MAX_ENGAGED_MS, Math.max(0, Math.round(Number(b.ms) || 0)));
+    const ms = msOf(Number(b.ms), MAX_ENGAGED_MS) ?? 0;
     const scroll = Math.min(100, Math.max(0, Math.round(Number(b.scroll) || 0)));
+    const v = b.vitals && typeof b.vitals === 'object' ? b.vitals : {};
+    const cls = Number.isFinite(v.cls) && v.cls >= 0 ? Math.min(10, v.cls) : null;
     const { rowCount } = await pool.query(
-      `update page_views set engaged_ms = greatest(engaged_ms, $3), scroll = greatest(scroll, $4)
+      `update page_views set engaged_ms = greatest(engaged_ms, $3), scroll = greatest(scroll, $4), seen_at = now(),
+              lcp_ms = coalesce($5, lcp_ms), inp_ms = coalesce($6, inp_ms), cls = coalesce($7, cls),
+              fcp_ms = coalesce($8, fcp_ms), ttfb_ms = coalesce($9, ttfb_ms)
        where pv = $1 and visitor = $2 and created_at > now() - interval '1 day'`,
-      [pv, visitor, ms, scroll],
+      [pv, visitor, ms, scroll, msOf(v.lcp), msOf(v.inp), cls, msOf(v.fcp), msOf(v.ttfb)],
     );
     c.header('X-Counted', rowCount ? '1' : '0');
     return c.body(null, 204);
   }
 
-  if (b.t === 'click') {
-    const kind = CLICK_KINDS.has(b.kind) ? b.kind : null;
-    let target = clip(b.target, 200);
-    if (!kind || !target) return c.json({ error: 'invalid click' }, 400);
-    if (kind === 'outbound') {
-      // Host + path only, like referrers.
-      try {
-        const u = new URL(target);
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') return c.json({ error: 'invalid click' }, 400);
-        target = clip(u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, ''), 200);
-      } catch {
-        return c.json({ error: 'invalid click' }, 400);
-      }
-    }
+  if (b.t === 'event' || b.t === 'click') {
+    const ev = eventOf(b.kind, b.target, b.value);
+    if (!ev) return c.json({ error: 'invalid event' }, 400);
+    const once = ONCE_PER_SESSION.has(b.kind);
     const { rowCount } = await pool.query(
-      `insert into page_clicks (pv, sid, path, kind, target)
-       select v.pv, v.sid, v.path, $3, $4 from page_views v
+      `insert into page_events (pv, sid, path, kind, target, value)
+       select v.pv, v.sid, v.path, $3, $4, $5 from page_views v
        where v.pv = $1 and v.visitor = $2 and v.created_at > now() - interval '1 day'
-         and (select count(*) from page_clicks where pv = $1) < ${MAX_CLICKS_PER_VIEW}`,
-      [pv, visitor, kind, target],
+         and (select count(*) from page_events where pv = $1) < ${MAX_EVENTS_PER_VIEW}
+         and not exists (
+           select 1 from page_events e
+           where e.kind = $3 and e.target = $4 and (case when $6::boolean then e.sid = v.sid else e.pv = v.pv and $3 = 'search' end))`,
+      [pv, visitor, b.kind, ev.target, ev.value, once],
     );
     c.header('X-Counted', rowCount ? '1' : '0');
     return c.body(null, 204);
@@ -256,7 +291,7 @@ async function pruneTable(table) {
 /** Deletes visits, page views and clicks older than one year. Returns the count. */
 export async function pruneOldVisits() {
   let total = 0;
-  for (const table of ['site_visits', 'page_views', 'page_clicks']) total += await pruneTable(table);
+  for (const table of ['site_visits', 'page_views', 'page_events']) total += await pruneTable(table);
   return total;
 }
 
@@ -351,6 +386,7 @@ adminTraffic.get('/', async (c) => {
 
 const CUR = 'day > current_date - $1::int';
 const PREV = 'day > current_date - 2 * $1::int and day <= current_date - $1::int';
+const VN = "'Asia/Ho_Chi_Minh'";
 /** Sessions (s) and their page views (fv) in a period, filtered by the session's source / medium ($2 / $3). */
 const sessions = (period) => `
   with v as (select * from page_views where ${period}),
@@ -375,65 +411,204 @@ const kpiSql = (period) => `${sessions(period)}
          coalesce(round(100.0 * avg(is_return::int)), 0)::int as returning_pct,
          (select coalesce(round(avg(scroll)), 0) from fv)::int as avg_scroll
   from s`;
+/** p75 of each web vital over the rows of `from`. */
+const P75 = ['lcp_ms', 'inp_ms', 'cls', 'fcp_ms', 'ttfb_ms']
+  .map((col) => `round((percentile_cont(0.75) within group (order by ${col}))::numeric, ${col === 'cls' ? 3 : 0})::float as ${col.replace('_ms', '')}`)
+  .join(', ');
+
+const parseDays = (c) => {
+  const raw = c.req.query('days');
+  const days = raw === undefined || raw === '' ? 30 : /^\d{1,3}$/.test(raw) ? Number(raw) : 0;
+  return days >= 1 && days <= 365 ? days : null;
+};
 
 /**
  * GET /api/admin/traffic/behavior?days=1..365 (default 30)&source=&medium=
- * What visitors do once here: per-session and per-page engagement, paths between pages, clicks, busy hours.
- * The source / medium filter applies to the session's first page view.
+ * What visitors do once here: per-session and per-page engagement, paths between pages, clicks, busy hours,
+ * the blog → game → account funnel, site searches and web vitals. source / medium apply to the session's first view.
  */
 adminTraffic.get('/behavior', async (c) => {
-  const rawDays = c.req.query('days');
-  const days = rawDays === undefined || rawDays === '' ? 30 : /^\d{1,3}$/.test(rawDays) ? Number(rawDays) : 0;
-  if (days < 1 || days > 365) return c.json({ error: 'days must be 1-365' }, 400);
+  const days = parseDays(c);
+  if (!days) return c.json({ error: 'days must be 1-365' }, 400);
   const args = [days, lowerClip(c.req.query('source'), 60), lowerClip(c.req.query('medium'), 40)];
   const q = (sql) => pool.query(sql, args).then((r) => r.rows);
   const S = sessions(CUR);
+  const E = `${S}, ev as (select e.* from page_events e join s using (sid) where e.${CUR})`;
 
-  const [kpi, previous, pages, flows, hours, durations, depth, bySource, scroll, clicks, journeys] = await Promise.all([
-    q(kpiSql(CUR)),
-    q(kpiSql(PREV)),
-    q(`${S}, r as (select fv.*, row_number() over (partition by sid order by created_at desc, id desc) as from_end from fv)
-       select path, count(*)::int as views, count(distinct cid)::int as visitors,
-              round(avg(engaged_ms) / 1000.0)::int as avg_sec, round(avg(scroll))::int as avg_scroll,
-              count(*) filter (where entry)::int as entries, count(*) filter (where from_end = 1)::int as exits
-       from r group by path order by views desc, path limit ${TOP}`),
-    q(`${S}, t as (select lag(path) over (partition by sid order by created_at, id) as from_path, path as to_path from fv)
-       select from_path, to_path, count(*)::int as n from t
-       where from_path is not null and from_path <> to_path
-       group by from_path, to_path order by n desc, from_path limit ${TOP}`),
-    q(`${S}
-       select extract(isodow from started at time zone 'Asia/Ho_Chi_Minh')::int as dow,
-              extract(hour from started at time zone 'Asia/Ho_Chi_Minh')::int as hour, count(*)::int as sessions
-       from s group by 1, 2`),
-    q(`${S}
-       select case when ms < 10000 then 0 when ms < 30000 then 1 when ms < 60000 then 2
-                   when ms < 180000 then 3 when ms < 600000 then 4 else 5 end as bucket, count(*)::int as sessions
-       from s group by 1 order by 1`),
-    q(`${S} select least(views, 6) as pages, count(*)::int as sessions from s group by 1 order by 1`),
-    q(`${S}
-       select coalesce(source, '?') as source, coalesce(medium, '?') as medium, count(*)::int as sessions,
-              round(avg(views), 1)::float as pages_per_session, round(avg(ms) / 1000.0)::int as avg_sec,
-              round(100.0 * avg(bounced::int))::int as bounce_pct, round(100.0 * avg(is_return::int))::int as returning_pct
-       from s group by 1, 2 order by sessions desc, source limit 20`),
-    q(`${S}
-       select count(*)::int as views, count(*) filter (where scroll >= 25)::int as p25,
-              count(*) filter (where scroll >= 50)::int as p50, count(*) filter (where scroll >= 75)::int as p75,
-              count(*) filter (where scroll >= 90)::int as p90
-       from fv where path ~ '/blog/[^/]+'`),
-    q(`${S}
-       select k.kind, k.target, count(*)::int as clicks, count(distinct k.sid)::int as sessions
-       from page_clicks k join s using (sid) where k.${CUR}
-       group by k.kind, k.target order by clicks desc, k.target limit ${TOP}`),
-    q(`${S}
-       select s.started, s.views, (s.ms / 1000)::int as sec, s.source, s.medium, s.device, s.country, s.is_return as returning,
-              (select json_agg(json_build_object('path', x.path, 'sec', x.engaged_ms / 1000, 'scroll', x.scroll) order by x.created_at, x.id)
-               from (select * from fv where fv.sid = s.sid order by created_at, id limit 30) x) as pages
-       from s order by s.started desc limit 25`),
-  ]);
+  const [kpi, previous, pages, flows, hours, durations, depth, bySource, scroll, clicks, journeys, funnel, games, searches, vitals, vitalPages] =
+    await Promise.all([
+      q(kpiSql(CUR)),
+      q(kpiSql(PREV)),
+      q(`${S}, r as (select fv.*, row_number() over (partition by sid order by created_at desc, id desc) as from_end from fv)
+         select path, count(*)::int as views, count(distinct cid)::int as visitors,
+                round(avg(engaged_ms) / 1000.0)::int as avg_sec, round(avg(scroll))::int as avg_scroll,
+                count(*) filter (where entry)::int as entries, count(*) filter (where from_end = 1)::int as exits
+         from r group by path order by views desc, path limit ${TOP}`),
+      q(`${S}, t as (select lag(path) over (partition by sid order by created_at, id) as from_path, path as to_path from fv)
+         select from_path, to_path, count(*)::int as n from t
+         where from_path is not null and from_path <> to_path
+         group by from_path, to_path order by n desc, from_path limit ${TOP}`),
+      q(`${S}
+         select extract(isodow from started at time zone ${VN})::int as dow,
+                extract(hour from started at time zone ${VN})::int as hour, count(*)::int as sessions
+         from s group by 1, 2`),
+      q(`${S}
+         select case when ms < 10000 then 0 when ms < 30000 then 1 when ms < 60000 then 2
+                     when ms < 180000 then 3 when ms < 600000 then 4 else 5 end as bucket, count(*)::int as sessions
+         from s group by 1 order by 1`),
+      q(`${S} select least(views, 6) as pages, count(*)::int as sessions from s group by 1 order by 1`),
+      q(`${S}
+         select coalesce(source, '?') as source, coalesce(medium, '?') as medium, count(*)::int as sessions,
+                round(avg(views), 1)::float as pages_per_session, round(avg(ms) / 1000.0)::int as avg_sec,
+                round(100.0 * avg(bounced::int))::int as bounce_pct, round(100.0 * avg(is_return::int))::int as returning_pct
+         from s group by 1, 2 order by sessions desc, source limit 20`),
+      q(`${S}
+         select count(*)::int as views, count(*) filter (where scroll >= 25)::int as p25,
+                count(*) filter (where scroll >= 50)::int as p50, count(*) filter (where scroll >= 75)::int as p75,
+                count(*) filter (where scroll >= 90)::int as p90
+         from fv where path ~ '/blog/[^/]+'`),
+      q(`${E}
+         select kind, target, count(*)::int as clicks, count(distinct sid)::int as sessions
+         from ev where kind in ('outbound', 'cta')
+         group by kind, target order by clicks desc, target limit ${TOP}`),
+      q(`${S}
+         select s.started, s.views, (s.ms / 1000)::int as sec, s.source, s.medium, s.device, s.country, s.is_return as returning,
+                (select json_agg(json_build_object('path', x.path, 'sec', x.engaged_ms / 1000, 'scroll', x.scroll) order by x.created_at, x.id)
+                 from (select * from fv where fv.sid = s.sid order by created_at, id limit 30) x) as pages,
+                (select json_agg(json_build_object('kind', e.kind, 'target', e.target) order by e.created_at)
+                 from page_events e where e.sid = s.sid and e.kind in ('play', 'signup', 'subscribe')) as events
+         from s order by s.started desc limit 25`),
+      // Funnel per source: read a post → opened a game page → started a game → made an account / subscribed.
+      q(`${E},
+         g as (select sid, bool_or(path ~ '/blog/[^/]+') as post, bool_or(path ~ '^/(vi|en)/games/[^/]+') as game from fv group by sid),
+         x as (select sid, bool_or(kind = 'play') as played, bool_or(kind = 'signup') as signed, bool_or(kind = 'subscribe') as subbed
+               from ev group by sid)
+         select coalesce(s.source, '?') as source, coalesce(s.medium, '?') as medium, count(*)::int as sessions,
+                count(*) filter (where g.post)::int as read_post, count(*) filter (where g.game)::int as saw_game,
+                count(*) filter (where x.played)::int as played, count(*) filter (where x.signed)::int as signed_up,
+                count(*) filter (where x.subbed)::int as subscribed
+         from s join g using (sid) left join x using (sid)
+         group by 1, 2 order by sessions desc, source limit 20`),
+      q(`${E}
+         select target as game, count(distinct sid)::int as sessions,
+                count(distinct sid) filter (where exists (
+                  select 1 from page_views p where p.sid = ev.sid and p.path ~ '/blog/[^/]+' and p.created_at < ev.created_at))::int as after_post
+         from ev where kind = 'play' group by target order by sessions desc, target limit 20`),
+      q(`${E}
+         select target as query, count(*)::int as n, count(distinct sid)::int as sessions,
+                round(avg(value))::int as avg_results, count(*) filter (where value = 0)::int as zero
+         from ev where kind = 'search' group by target order by n desc, target limit 50`),
+      q(`${S} select coalesce(device, 'all') as device, count(lcp_ms)::int as n, ${P75}
+         from fv group by rollup(device) order by device nulls first`),
+      q(`${S} select path, count(lcp_ms)::int as n, ${P75}
+         from fv group by path having count(lcp_ms) > 0 order by count(*) desc, path limit 20`),
+    ]);
 
   return c.json({
     days,
     filter: { source: args[1], medium: args[2] },
     kpi: kpi[0], previous: previous[0], pages, flows, hours, durations, depth, bySource, scroll: scroll[0], clicks, journeys,
+    funnel, games, searches, vitals, vitalPages,
   });
+});
+
+/**
+ * GET /api/admin/traffic/retention?weeks=4..12 (default 8)&source=&medium=
+ * Weekly cohorts by the week (VN time) a browser (cid) was first seen: how many came back in each later week.
+ * source / medium filter on the browser's first session.
+ */
+adminTraffic.get('/retention', async (c) => {
+  const raw = c.req.query('weeks');
+  const weeks = raw === undefined || raw === '' ? 8 : /^\d{1,2}$/.test(raw) ? Number(raw) : 0;
+  if (weeks < 4 || weeks > 12) return c.json({ error: 'weeks must be 4-12' }, 400);
+  const { rows } = await pool.query(
+    `with a as (select cid, date_trunc('week', created_at at time zone ${VN})::date as wk from page_views group by 1, 2),
+     first as (select cid, min(wk) as w0 from a group by cid),
+     src as (select distinct on (cid) cid, source, medium from page_views where entry order by cid, created_at),
+     c as (
+       select f.cid, f.w0 from first f left join src using (cid)
+       where f.w0 > date_trunc('week', now() at time zone ${VN})::date - 7 * $1::int
+         and ($2::text is null or coalesce(src.source, '?') = $2) and ($3::text is null or coalesce(src.medium, '?') = $3)
+     )
+     select to_char(c.w0, 'YYYY-MM-DD') as week, ((a.wk - c.w0) / 7)::int as week_offset, count(*)::int as browsers
+     from c join a using (cid) group by c.w0, a.wk order by c.w0, a.wk`,
+    [weeks, lowerClip(c.req.query('source'), 60), lowerClip(c.req.query('medium'), 40)],
+  );
+  const cohorts = new Map();
+  for (const r of rows) {
+    if (!cohorts.has(r.week)) cohorts.set(r.week, { week: r.week, size: 0, weeks: [] });
+    const co = cohorts.get(r.week);
+    if (r.week_offset === 0) co.size = r.browsers;
+    co.weeks[r.week_offset] = r.browsers;
+  }
+  const list = [...cohorts.values()].map((co) => ({ ...co, weeks: Array.from(co.weeks, (n) => n ?? 0) }));
+  return c.json({ weeks, cohorts: list });
+});
+
+/**
+ * GET /api/admin/traffic/live → who is on the site now: sessions with a page opened or in use in the last 5 minutes,
+ * and page views per minute over the last 30 minutes.
+ */
+adminTraffic.get('/live', async (c) => {
+  const [now, minutes] = await Promise.all([
+    pool.query(
+      `select v.path, v.created_at as opened, greatest(v.created_at, coalesce(v.seen_at, v.created_at)) as last_at,
+              v.device, v.country, v.lang, x.views, x.started, x.source, x.medium, x.is_return as returning
+       from (select distinct on (sid) * from page_views where created_at > now() - interval '4 hours' order by sid, created_at desc) v
+       cross join lateral (
+         select count(*)::int as views, min(created_at) as started, max(source) as source, max(medium) as medium, bool_or(is_return) as is_return
+         from page_views p where p.sid = v.sid
+       ) x
+       where greatest(v.created_at, coalesce(v.seen_at, v.created_at)) > now() - interval '5 minutes'
+       order by last_at desc limit 100`,
+    ),
+    pool.query(
+      `select to_char(m at time zone ${VN}, 'HH24:MI') as minute, count(v.id)::int as views
+       from generate_series(date_trunc('minute', now()) - interval '29 minutes', date_trunc('minute', now()), interval '1 minute') m
+       left join page_views v on v.created_at >= m and v.created_at < m + interval '1 minute'
+       group by m order by m`,
+    ),
+  ]);
+  return c.json({ online: now.rows.length, sessions: now.rows, minutes: minutes.rows });
+});
+
+// ---- chart notes ----
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// GET /api/admin/traffic/notes?days=1..365 → { notes: [{ id, day, text }] } in the period
+adminTraffic.get('/notes', async (c) => {
+  const days = parseDays(c);
+  if (!days) return c.json({ error: 'days must be 1-365' }, 400);
+  const { rows } = await pool.query(
+    `select id::int, to_char(day, 'YYYY-MM-DD') as day, text from traffic_notes
+     where day > current_date - $1::int order by day, id`,
+    [days],
+  );
+  return c.json({ notes: rows });
+});
+
+// POST /api/admin/traffic/notes { day: 'YYYY-MM-DD', text } → { note }
+adminTraffic.post('/notes', async (c) => {
+  let b;
+  try {
+    b = await c.req.json();
+  } catch {
+    return c.json({ error: 'invalid json' }, 400);
+  }
+  const text = clip(b?.text, 200);
+  if (!DAY_RE.test(b?.day ?? '') || Number.isNaN(Date.parse(b.day)) || !text) return c.json({ error: 'day and text required' }, 400);
+  const { rows } = await pool.query(
+    `insert into traffic_notes (day, text, created_by) values ($1::date, $2, $3)
+     returning id::int, to_char(day, 'YYYY-MM-DD') as day, text`,
+    [b.day, text, c.get('user')?.email ?? null],
+  );
+  return c.json({ note: rows[0] });
+});
+
+// DELETE /api/admin/traffic/notes/:id → 204
+adminTraffic.delete('/notes/:id', async (c) => {
+  const nid = c.req.param('id');
+  if (!/^\d{1,18}$/.test(nid)) return c.json({ error: 'invalid id' }, 400);
+  await pool.query('delete from traffic_notes where id = $1', [nid]);
+  return c.body(null, 204);
 });

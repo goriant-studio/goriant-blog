@@ -1,15 +1,25 @@
 ---
 // Nguồn truy cập: khách đến từ đâu (referrer + UTM). Mỗi lượt vào site là một dòng, không phải mỗi trang.
 // Hành vi: mỗi lượt xem trang (thời gian, độ cuộn, trang trước, click ra ngoài) — GET /api/admin/traffic/behavior.
+// Phễu, tìm kiếm, tốc độ trang cũng ở /behavior; giữ chân: /retention; đang online: /live; ghi chú biểu đồ: /notes.
 // Dữ liệu: GET /api/admin/traffic (server/src/traffic.js), ghi bởi components/TrafficBeacon.astro.
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getCollection } from "astro:content";
+import { isLive } from "../../lib/blog";
+
+// Ngày đăng bài (giờ VN) tự hiện trên biểu đồ như ghi chú. Lấy lúc build.
+const vnDay = (d: Date) => new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+const postNotes = [...(await getCollection("blog-vi")), ...(await getCollection("blog-en"))]
+  .filter((p) => isLive(p) && !/privacy/.test(p.id))
+  .map((p) => ({ day: vnDay(p.data.date), text: `${p.data.title}`, lang: p.collection === "blog-en" ? "en" : "vi" }));
+const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
 ---
 
 <AdminLayout title="Nguồn truy cập & hành vi">
   <div class="space-y-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold">Nguồn truy cập</h1>
+        <h1 class="text-2xl font-bold">Nguồn truy cập & hành vi</h1>
         <p class="mt-1 max-w-2xl text-sm text-neutral-400">
           Mỗi lượt vào site tính một lần (đi giữa các trang trong site không tính thêm). Nguồn lấy từ UTM trên link nếu có,
           không thì từ referrer. "direct" là không biết nguồn: gõ thẳng địa chỉ, bookmark, hoặc mở trong app như Zalo hay Messenger.
@@ -24,6 +34,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
           <option value="90">90 ngày</option>
           <option value="365">365 ngày</option>
         </select>
+        <button type="button" id="tr-ignore" class="rounded bg-white/5 px-2 py-1.5 text-xs text-neutral-300 hover:bg-white/10"></button>
         <span id="tr-filter" hidden class="flex items-center gap-2 rounded bg-pink-500/20 px-2 py-1">
           <span id="tr-filter-label"></span>
           <button type="button" id="tr-clear" class="text-pink-200 hover:text-white" title="Bỏ lọc">✕</button>
@@ -31,9 +42,41 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       </div>
     </div>
 
+    <nav class="sticky top-0 z-10 -mx-2 flex flex-wrap gap-1 bg-neutral-950/90 px-2 py-2 text-xs backdrop-blur">
+      <a href="#tr-live" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Đang online</a>
+      <a href="#tr-body" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Nguồn</a>
+      <a href="#bh-body" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Hành vi</a>
+      <a href="#fn-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Phễu</a>
+      <a href="#rt-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Giữ chân</a>
+      <a href="#sr-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Tìm kiếm</a>
+      <a href="#wv-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Tốc độ trang</a>
+      <a href="#bh-journeys-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Hành trình</a>
+    </nav>
+
+    <section id="tr-live" class="scroll-mt-12 rounded border border-white/10 p-4">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-semibold">Đang online</h2>
+          <p class="text-xs text-neutral-500">Phiên mở trang hoặc còn thao tác trong 5 phút qua. Tự cập nhật mỗi 15 giây.</p>
+        </div>
+        <div class="flex items-end gap-6">
+          <div class="text-right"><div id="lv-count" class="text-4xl font-bold text-emerald-300">–</div><div class="text-xs text-neutral-500">người</div></div>
+          <div>
+            <div id="lv-minutes" class="flex h-12 w-60 items-end gap-px"></div>
+            <div class="flex justify-between text-[10px] text-neutral-500"><span>30 phút trước</span><span>lượt xem / phút</span><span>bây giờ</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 max-h-60 overflow-auto">
+        <table class="w-full text-left text-sm">
+          <tbody id="lv-sessions"></tbody>
+        </table>
+      </div>
+    </section>
+
     <p id="tr-status" class="text-sm text-neutral-400">Đang tải…</p>
 
-    <div id="tr-body" hidden class="space-y-8">
+    <div id="tr-body" hidden class="scroll-mt-12 space-y-8">
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded border border-white/10 p-4">
           <div class="text-sm text-neutral-400">Lượt vào</div>
@@ -56,6 +99,19 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <h2 class="mb-3 text-lg font-semibold">Theo ngày</h2>
         <div id="tr-chart" class="flex h-40 items-end gap-px rounded border border-white/10 p-2"></div>
         <div id="tr-chart-axis" class="mt-1 flex justify-between text-xs text-neutral-500"></div>
+        <div class="mt-3 space-y-2">
+          <p class="text-xs text-neutral-500">
+            Vạch dọc trên biểu đồ: <span class="text-sky-300">xanh</span> = ngày đăng bài (tự động),
+            <span class="text-amber-300">vàng</span> = ghi chú của anh (share group, chạy ads…). Rê chuột để xem.
+          </p>
+          <div id="tr-notes" class="flex flex-wrap gap-1 text-xs"></div>
+          <form id="tr-note-form" class="flex flex-wrap items-center gap-2 text-sm">
+            <input name="day" type="date" required class="rounded bg-white/5 px-2 py-1" />
+            <input name="text" required maxlength="200" placeholder="VD: share bài Neon vào group Unity VN" class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1" />
+            <button class="rounded bg-amber-500/80 px-3 py-1 font-semibold text-black hover:bg-amber-400">Thêm ghi chú</button>
+          </form>
+        </div>
+        <script type="application/json" id="tr-posts" set:html={postNotesJson}></script>
       </section>
 
       <div class="grid gap-8 lg:grid-cols-2">
@@ -102,7 +158,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 
     <!-- ---- Hành vi: khách làm gì sau khi vào (GET /api/admin/traffic/behavior) ---- -->
     <p id="bh-status" class="text-sm text-red-300"></p>
-    <div id="bh-body" hidden class="space-y-8 border-t border-white/10 pt-8">
+    <div id="bh-body" hidden class="scroll-mt-12 space-y-8 border-t border-white/10 pt-8">
       <div>
         <h2 class="text-2xl font-bold">Hành vi</h2>
         <p class="mt-1 max-w-3xl text-sm text-neutral-400">
@@ -114,6 +170,29 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       </div>
 
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6" id="bh-kpis"></div>
+
+      <section id="fn-sec" class="scroll-mt-12 space-y-4">
+        <div>
+          <h3 class="text-lg font-semibold">Phễu: từ lượt vào tới người chơi</h3>
+          <p class="text-xs text-neutral-500">
+            Trong các phiên: bao nhiêu đọc bài blog, mở trang game, bấm chơi, rồi tạo tài khoản hoặc đăng ký nhận bản tin.
+            Bảng dưới tách theo nguồn: kênh nào mang về <b>người chơi thật</b>, không chỉ lượt xem.
+          </p>
+        </div>
+        <div id="fn-bars"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="whitespace-nowrap text-neutral-400">
+              <tr><th class="py-1 pr-3">Nguồn</th><th class="pr-3 text-right">Phiên</th><th class="pr-3 text-right">Đọc bài</th><th class="pr-3 text-right">Mở trang game</th><th class="pr-3 text-right">Chơi</th><th class="pr-3 text-right">Tạo tài khoản</th><th class="text-right">Nhận bản tin</th></tr>
+            </thead>
+            <tbody id="fn-sources"></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 class="mb-2 text-sm font-semibold">Game được bấm chơi</h4>
+          <div id="fn-games"></div>
+        </div>
+      </section>
 
       <div class="grid gap-8 lg:grid-cols-2">
         <section>
@@ -177,12 +256,59 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         </div>
       </section>
 
-      <section>
+      <section id="sr-sec" class="scroll-mt-12">
+        <h3 class="mb-1 text-lg font-semibold">Khách tìm gì trên site</h3>
+        <p class="mb-3 text-xs text-neutral-500">
+          Từ khoá gõ vào ô tìm kiếm (ghi khi ngừng gõ 2 giây). Từ khoá <span class="text-red-300">không ra kết quả</span> là gợi ý bài nên viết.
+        </p>
+        <div class="grid gap-8 lg:grid-cols-2">
+          <div><h4 class="mb-2 text-sm font-semibold">Tìm nhiều nhất</h4><div id="sr-top"></div></div>
+          <div><h4 class="mb-2 text-sm font-semibold">Không ra kết quả</h4><div id="sr-zero"></div></div>
+        </div>
+      </section>
+
+      <section id="wv-sec" class="scroll-mt-12">
+        <h3 class="mb-1 text-lg font-semibold">Tốc độ trang (Core Web Vitals)</h3>
+        <p class="mb-3 text-xs text-neutral-500">
+          Đo trên máy khách thật, lấy mức p75 (75% lượt xem nhanh hơn số này), giống cách Google chấm cho SEO.
+          <span class="text-emerald-300">Xanh</span> = tốt, <span class="text-amber-300">vàng</span> = cần cải thiện, <span class="text-red-300">đỏ</span> = kém.
+          LCP: nội dung chính hiện ra · INP: phản hồi khi bấm (lần chậm nhất) · CLS: trang bị xô lệch · FCP: chữ đầu tiên hiện · TTFB: server trả lời.
+        </p>
+        <div id="wv-cards" class="grid grid-cols-2 gap-4 sm:grid-cols-5"></div>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="whitespace-nowrap text-neutral-400">
+              <tr><th class="py-1 pr-3">Trang / thiết bị</th><th class="pr-3 text-right">Mẫu</th><th class="pr-3 text-right">LCP</th><th class="pr-3 text-right">INP</th><th class="pr-3 text-right">CLS</th><th class="pr-3 text-right">FCP</th><th class="text-right">TTFB</th></tr>
+            </thead>
+            <tbody id="wv-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="bh-journeys-sec" class="scroll-mt-12">
         <h3 class="mb-1 text-lg font-semibold">25 phiên gần nhất</h3>
-        <p class="mb-3 text-xs text-neutral-500">Hành trình từng khách: trang đã xem theo thứ tự, thời gian và độ cuộn trên mỗi trang.</p>
+        <p class="mb-3 text-xs text-neutral-500">Hành trình từng khách: trang đã xem theo thứ tự, thời gian và độ cuộn trên mỗi trang; 🎮 chơi game, ✅ tạo tài khoản, ✉ nhận bản tin.</p>
         <div id="bh-journeys" class="space-y-2"></div>
       </section>
     </div>
+
+    <section id="rt-sec" class="scroll-mt-12 space-y-3 border-t border-white/10 pt-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold">Giữ chân khách</h2>
+          <p class="mt-1 max-w-3xl text-sm text-neutral-400">
+            Mỗi dòng là nhóm khách vào lần đầu trong một tuần (theo trình duyệt). Các cột: bao nhiêu % trong nhóm đó quay lại ở tuần
+            thứ 1, 2, 3… sau đó. Số càng cao thì blog/game càng giữ được người. Bộ lọc nguồn áp dụng theo phiên đầu tiên của khách.
+          </p>
+        </div>
+        <select id="rt-weeks" class="rounded bg-white/5 px-2 py-1.5 text-sm">
+          <option value="8" selected>8 tuần</option>
+          <option value="12">12 tuần</option>
+        </select>
+      </div>
+      <p id="rt-status" class="text-sm text-red-300"></p>
+      <div class="overflow-x-auto"><table class="w-full text-sm"><tbody id="rt-table"></tbody></table></div>
+    </section>
 
     <section class="rounded border border-white/10 p-4">
       <h2 class="text-lg font-semibold">Tạo link có UTM</h2>
@@ -282,16 +408,36 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     }
   }
 
+  // ---- chart notes: posts (from the build) + the admin's own notes ----
+  type Note = { id?: number; day: string; text: string; lang?: string };
+  const postNotes: Note[] = JSON.parse(document.getElementById("tr-posts")?.textContent || "[]");
+  let notes: Note[] = [];
+  let lastDaily: Report["daily"] = [];
+
   function chart(daily: Report["daily"]) {
+    lastDaily = daily;
     const box = $("tr-chart");
     box.replaceChildren();
     const max = Math.max(1, ...daily.map((d) => d.visits));
     for (const d of daily) {
+      const slot = document.createElement("div");
+      slot.className = "relative flex h-full flex-1 items-end";
       const col = document.createElement("div");
-      col.className = "flex-1 rounded-t bg-pink-500/70 hover:bg-pink-400";
+      col.className = "w-full rounded-t bg-pink-500/70 hover:bg-pink-400";
       col.style.height = `${Math.max(d.visits ? 2 : 0, (d.visits / max) * 100)}%`;
       col.title = `${d.day}: ${d.visits} lượt vào, ${d.visitors} khách`;
-      box.append(col);
+      slot.append(col);
+      const posts = postNotes.filter((n) => n.day === d.day);
+      const mine = notes.filter((n) => n.day === d.day);
+      if (posts.length || mine.length) {
+        const mark = document.createElement("div");
+        mark.className = `absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 ${mine.length ? "bg-amber-300/70" : "bg-sky-300/60"}`;
+        const dot = document.createElement("div");
+        dot.className = `absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full ${mine.length ? "bg-amber-300" : "bg-sky-300"}`;
+        slot.title = [`${d.day}: ${d.visits} lượt vào`, ...posts.map((n) => `📝 ${n.text} (${n.lang})`), ...mine.map((n) => `📌 ${n.text}`)].join("\n");
+        slot.append(mark, dot);
+      }
+      box.append(slot);
     }
     $("tr-chart-axis").innerHTML = "";
     for (const d of [daily[0], daily[daily.length - 1]]) {
@@ -313,6 +459,8 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     const status = $("tr-status");
     status.textContent = "Đang tải…";
     loadBehavior();
+    loadRetention();
+    loadNotes();
     const q = new URLSearchParams({ days: daysSel.value });
     if (filter.source) q.set("source", filter.source);
     if (filter.medium) q.set("medium", filter.medium);
@@ -329,6 +477,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       $("tr-topsrc-share").textContent = top && r.totals.visits ? `${Math.round((top.visits / r.totals.visits) * 100)}% lượt vào` : "";
 
       chart(r.daily);
+      renderNotes();
       list("tr-sources", r.sources, (x) => `${x.source} / ${x.medium}`, (x) => setFilter(String(x.source), null));
       list("tr-mediums", r.mediums, (x) => String(x.medium), (x) => setFilter(filter.source, String(x.medium)));
       list("tr-campaigns", r.campaigns, (x) => `${x.campaign} (${x.source} / ${x.medium})`);
@@ -375,8 +524,14 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     bySource: { source: string; medium: string; sessions: number; pages_per_session: number; avg_sec: number; bounce_pct: number; returning_pct: number }[];
     scroll: { views: number; p25: number; p50: number; p75: number; p90: number };
     clicks: { kind: string; target: string; clicks: number; sessions: number }[];
-    journeys: { started: string; views: number; sec: number; source: string | null; medium: string | null; device: string | null; country: string | null; returning: boolean; pages: { path: string; sec: number; scroll: number }[] }[];
+    journeys: { started: string; views: number; sec: number; source: string | null; medium: string | null; device: string | null; country: string | null; returning: boolean; pages: { path: string; sec: number; scroll: number }[]; events: { kind: string; target: string }[] | null }[];
+    funnel: { source: string; medium: string; sessions: number; read_post: number; saw_game: number; played: number; signed_up: number; subscribed: number }[];
+    games: { game: string; sessions: number; after_post: number }[];
+    searches: { query: string; n: number; sessions: number; avg_results: number | null; zero: number }[];
+    vitals: Vital[];
+    vitalPages: (Vital & { path: string })[];
   };
+  type Vital = { device?: string; n: number; lcp: number | null; inp: number | null; cls: number | null; fcp: number | null; ttfb: number | null };
 
   const dur = (s: number) => (s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
   const el = (tag: string, cls = "", text?: string) => {
@@ -531,6 +686,10 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         path.append(chip);
       });
       if (j.views > j.pages.length) path.append(el("span", "text-xs text-neutral-500", `+${j.views - j.pages.length} trang`));
+      for (const e of j.events ?? []) {
+        const icon = e.kind === "play" ? "🎮" : e.kind === "signup" ? "✅" : "✉";
+        path.append(el("span", "rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300", `${icon} ${e.kind === "play" ? e.target : e.kind === "signup" ? `tài khoản (${e.target})` : "bản tin"}`));
+      }
       card.append(meta, path);
       box.append(card);
     }
@@ -566,7 +725,245 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     }
     if (!b.bySource.length) tbody.innerHTML = '<tr><td colspan="6" class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
     journeys(b.journeys);
+    funnelView(b);
+    searchView(b.searches);
+    vitalsView(b.vitals, b.vitalPages);
   }
+
+  const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "–");
+
+  function funnelView(b: Behavior) {
+    const t = b.funnel.reduce(
+      (a, r) => ({ sessions: a.sessions + r.sessions, read_post: a.read_post + r.read_post, saw_game: a.saw_game + r.saw_game, played: a.played + r.played, signed_up: a.signed_up + r.signed_up, subscribed: a.subscribed + r.subscribed }),
+      { sessions: 0, read_post: 0, saw_game: 0, played: 0, signed_up: 0, subscribed: 0 },
+    );
+    bars("fn-bars", t.sessions ? ([
+      ["Phiên", t.sessions], ["Đọc bài blog", t.read_post], ["Mở trang game", t.saw_game],
+      ["Bấm chơi game", t.played], ["Tạo tài khoản", t.signed_up], ["Nhận bản tin", t.subscribed],
+    ] as [string, number][]).map(([label, n]) => ({ label, n, note: `${fmt(n)} · ${pct(n, t.sessions)}` })) : []);
+    const tbody = $("fn-sources");
+    tbody.replaceChildren();
+    for (const r of b.funnel) {
+      const tr = el("tr", "border-t border-white/5");
+      tr.append(el("td", "max-w-[12rem] truncate py-1 pr-3", `${r.source} / ${r.medium}`), el("td", "pr-3 text-right tabular-nums", fmt(r.sessions)));
+      for (const n of [r.read_post, r.saw_game, r.played, r.signed_up, r.subscribed]) {
+        const td = el("td", "whitespace-nowrap pr-3 text-right tabular-nums", n ? `${fmt(n)} · ${pct(n, r.sessions)}` : "–");
+        if (n) td.classList.add("text-neutral-100"); else td.classList.add("text-neutral-600");
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    if (!b.funnel.length) tbody.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
+    bars("fn-games", b.games.map((g) => ({ label: g.game, n: g.sessions, note: `${fmt(g.sessions)} phiên · ${fmt(g.after_post)} sau khi đọc bài` })));
+  }
+
+  function searchView(list: Behavior["searches"]) {
+    bars("sr-top", list.slice(0, 15).map((q) => ({
+      label: q.query, n: q.n, note: `${fmt(q.n)} lần · ${q.avg_results === null ? "?" : fmt(q.avg_results)} kết quả`,
+    })));
+    bars("sr-zero", list.filter((q) => q.zero > 0).sort((a, b) => b.zero - a.zero).slice(0, 15).map((q) => ({
+      label: q.query, n: q.zero, note: `${fmt(q.zero)} lần không ra gì`,
+    })));
+    for (const row of $("sr-zero").querySelectorAll("span.relative.truncate")) row.classList.add("text-red-300");
+  }
+
+  // [key, label, good ≤, poor >, format]
+  const VITALS: [keyof Vital, string, number, number, (v: number) => string][] = [
+    ["lcp", "LCP", 2500, 4000, (v) => `${(v / 1000).toFixed(1)}s`],
+    ["inp", "INP", 200, 500, (v) => `${Math.round(v)}ms`],
+    ["cls", "CLS", 0.1, 0.25, (v) => v.toFixed(2)],
+    ["fcp", "FCP", 1800, 3000, (v) => `${(v / 1000).toFixed(1)}s`],
+    ["ttfb", "TTFB", 800, 1800, (v) => `${Math.round(v)}ms`],
+  ];
+  const vitalClass = (v: number | null, good: number, poor: number) =>
+    v === null ? "text-neutral-600" : v <= good ? "text-emerald-300" : v <= poor ? "text-amber-300" : "text-red-300";
+
+  function vitalsView(all: Vital[], pages: Behavior["vitalPages"]) {
+    const cards = $("wv-cards");
+    cards.replaceChildren();
+    const total = all.find((v) => v.device === "all");
+    for (const [key, label, good, poor, show] of VITALS) {
+      const v = (total?.[key] as number | null) ?? null;
+      const card = el("div", "rounded border border-white/10 p-3");
+      card.append(el("div", "text-sm text-neutral-400", label), el("div", `text-2xl font-bold ${vitalClass(v, good, poor)}`, v === null ? "–" : show(v)));
+      cards.append(card);
+    }
+    const tbody = $("wv-rows");
+    tbody.replaceChildren();
+    const row = (name: string, v: Vital, strong = false) => {
+      const tr = el("tr", `border-t border-white/5 ${strong ? "bg-white/[0.03]" : ""}`);
+      tr.append(el("td", `max-w-xs truncate py-1 pr-3 ${strong ? "font-semibold" : "font-mono text-xs"}`, name), el("td", "pr-3 text-right tabular-nums text-neutral-400", fmt(v.n)));
+      for (const [key, , good, poor, show] of VITALS) {
+        const x = (v[key] as number | null) ?? null;
+        tr.append(el("td", `whitespace-nowrap pr-3 text-right tabular-nums ${vitalClass(x, good, poor)}`, x === null ? "–" : show(x)));
+      }
+      tbody.append(tr);
+    };
+    for (const v of all.filter((v) => v.device !== "all" && v.n)) row(`Thiết bị: ${v.device}`, v, true);
+    for (const v of pages) row(v.path, v);
+    if (!tbody.children.length) tbody.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
+  }
+
+  // ---- retention cohorts ----
+  type Retention = { weeks: number; cohorts: { week: string; size: number; weeks: number[] }[] };
+  async function loadRetention() {
+    const q = new URLSearchParams({ weeks: ($("rt-weeks") as HTMLSelectElement).value });
+    if (filter.source) q.set("source", filter.source);
+    if (filter.medium) q.set("medium", filter.medium);
+    $("rt-status").textContent = "";
+    try {
+      const r = await adminFetch<Retention>(`/api/admin/traffic/retention?${q}`);
+      const tbody = $("rt-table");
+      tbody.replaceChildren();
+      if (!r.cohorts.length) {
+        tbody.innerHTML = '<tr><td class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
+        return;
+      }
+      const cols = Math.max(...r.cohorts.map((c) => c.weeks.length));
+      const head = el("tr", "text-xs text-neutral-400");
+      head.append(el("th", "py-1 pr-3 text-left", "Tuần vào lần đầu"), el("th", "pr-3 text-right", "Khách mới"));
+      for (let i = 1; i < cols; i++) head.append(el("th", "px-1 text-center", `+${i} tuần`));
+      tbody.append(head);
+      for (const c of r.cohorts) {
+        const tr = el("tr", "border-t border-white/5");
+        const d = new Date(`${c.week}T00:00:00`);
+        tr.append(el("td", "whitespace-nowrap py-1 pr-3", `${d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })} – ${new Date(d.getTime() + 6 * 864e5).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}`));
+        tr.append(el("td", "pr-3 text-right tabular-nums", fmt(c.size)));
+        for (let i = 1; i < cols; i++) {
+          const n = c.weeks[i];
+          const td = el("td", "px-1 text-center tabular-nums text-xs");
+          if (n === undefined) {
+            td.textContent = "";
+          } else {
+            const share = c.size ? n / c.size : 0;
+            td.textContent = `${Math.round(share * 100)}%`;
+            td.title = `${n}/${c.size} khách quay lại`;
+            td.style.background = `rgba(16, 185, 129, ${0.08 + Math.min(1, share * 2.5) * 0.7})`;
+          }
+          tr.append(td);
+        }
+        tbody.append(tr);
+      }
+    } catch (err) {
+      const ae = err as AdminApiError;
+      $("rt-status").textContent = `Lỗi tải phần giữ chân${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  }
+  $("rt-weeks").addEventListener("change", loadRetention);
+
+  // ---- notes ----
+  function renderNotes() {
+    const box = $("tr-notes");
+    box.replaceChildren();
+    const from = lastDaily[0]?.day ?? "";
+    // Posts are grouped per day (one chip, titles in the tooltip); the admin's notes are one chip each.
+    const byDay = new Map<string, string[]>();
+    for (const n of postNotes.filter((n) => n.day >= from)) byDay.set(n.day, [...(byDay.get(n.day) ?? []), `${n.text} (${n.lang})`]);
+    const items = [
+      ...[...byDay].map(([day, titles]) => ({ day, text: titles.length > 1 ? `${titles.length} bài` : titles[0], titles, post: true, id: undefined })),
+      ...notes.map((n) => ({ ...n, titles: [n.text], post: false })),
+    ].sort((a, b) => a.day.localeCompare(b.day));
+    for (const n of items) {
+      const chip = el("span", `flex items-center gap-1 rounded px-2 py-0.5 ${n.post ? "bg-sky-500/15 text-sky-200" : "bg-amber-500/15 text-amber-200"}`);
+      chip.append(el("span", "text-neutral-400", n.day.slice(5).split("-").reverse().join("/")), el("span", "max-w-[22rem] truncate", n.post ? `📝 ${n.text}` : `📌 ${n.text}`));
+      chip.title = n.titles.join("\n");
+      if (!n.post && n.id) {
+        const x = el("button", "ml-1 text-neutral-400 hover:text-white", "✕");
+        x.title = "Xoá ghi chú";
+        x.addEventListener("click", async () => {
+          if (!confirm(`Xoá ghi chú "${n.text}"?`)) return;
+          await adminFetch(`/api/admin/traffic/notes/${n.id}`, { method: "DELETE" });
+          loadNotes();
+        });
+        chip.append(x);
+      }
+      box.append(chip);
+    }
+    if (lastDaily.length) chart(lastDaily);
+  }
+  async function loadNotes() {
+    try {
+      notes = (await adminFetch<{ notes: Note[] }>(`/api/admin/traffic/notes?days=${daysSel.value}`)).notes;
+    } catch {
+      notes = [];
+    }
+    renderNotes();
+  }
+  const noteForm = $("tr-note-form") as HTMLFormElement;
+  (noteForm.elements.namedItem("day") as HTMLInputElement).value = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  noteForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(noteForm);
+    try {
+      await adminFetch("/api/admin/traffic/notes", { method: "POST", body: JSON.stringify({ day: f.get("day"), text: f.get("text") }) });
+      (noteForm.elements.namedItem("text") as HTMLInputElement).value = "";
+      loadNotes();
+    } catch (err) {
+      alert(`Không lưu được ghi chú: ${(err as Error).message}`);
+    }
+  });
+
+  // ---- live ----
+  type Live = {
+    online: number;
+    sessions: { path: string; opened: string; last_at: string; device: string | null; country: string | null; views: number; started: string; source: string | null; medium: string | null; returning: boolean }[];
+    minutes: { minute: string; views: number }[];
+  };
+  const ago = (iso: string) => {
+    const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+    return s < 60 ? `${s}s trước` : `${Math.floor(s / 60)} phút trước`;
+  };
+  async function loadLive() {
+    try {
+      const r = await adminFetch<Live>("/api/admin/traffic/live");
+      $("lv-count").textContent = fmt(r.online);
+      const mbox = $("lv-minutes");
+      mbox.replaceChildren();
+      const max = Math.max(1, ...r.minutes.map((m) => m.views));
+      for (const m of r.minutes) {
+        const b = el("div", "flex-1 rounded-t bg-emerald-400/70");
+        b.style.height = `${Math.max(m.views ? 8 : 2, (m.views / max) * 100)}%`;
+        if (!m.views) b.className = "flex-1 rounded-t bg-white/10";
+        b.title = `${m.minute}: ${m.views} lượt xem`;
+        mbox.append(b);
+      }
+      const tbody = $("lv-sessions");
+      tbody.replaceChildren();
+      for (const x of r.sessions) {
+        const tr = el("tr", "border-t border-white/5");
+        tr.append(
+          el("td", "max-w-xs truncate py-1 pr-3 font-mono text-xs", x.path),
+          el("td", "whitespace-nowrap pr-3 text-xs text-neutral-400", `${x.source ?? "?"} / ${x.medium ?? "?"}`),
+          el("td", "whitespace-nowrap pr-3 text-xs text-neutral-400", [x.device, x.country].filter(Boolean).join(" · ")),
+          el("td", "whitespace-nowrap pr-3 text-xs text-neutral-400", `${x.views} trang · vào ${ago(x.started)}`),
+          el("td", `whitespace-nowrap text-xs ${x.returning ? "text-emerald-300" : "text-neutral-500"}`, x.returning ? "quay lại" : "mới"),
+        );
+        tbody.append(tr);
+      }
+      if (!r.sessions.length) tbody.innerHTML = '<tr><td class="py-1 text-sm text-neutral-500">Không có ai lúc này.</td></tr>';
+    } catch {
+      $("lv-count").textContent = "?";
+    }
+  }
+  document.addEventListener("admin:ready", () => {
+    loadLive();
+    setInterval(() => document.visibilityState === "visible" && loadLive(), 15_000);
+  });
+
+  // ---- this browser is not counted (the admin pages set gt_ignore = "1") ----
+  const ignoreBtn = $("tr-ignore") as HTMLButtonElement;
+  const showIgnore = () => {
+    const off = localStorage.getItem("gt_ignore") === "1";
+    ignoreBtn.textContent = off ? "🙈 Trình duyệt này: không đếm" : "👁 Trình duyệt này: đang đếm";
+    ignoreBtn.title = off
+      ? "Lượt xem của anh trên trình duyệt này không vào thống kê. Bấm để đếm lại (ví dụ khi test tracking)."
+      : "Lượt xem trên trình duyệt này đang được đếm. Bấm để bỏ qua.";
+  };
+  ignoreBtn.addEventListener("click", () => {
+    localStorage.setItem("gt_ignore", localStorage.getItem("gt_ignore") === "1" ? "off" : "1");
+    showIgnore();
+  });
+  document.addEventListener("admin:ready", showIgnore);
 
   async function loadBehavior() {
     const q = new URLSearchParams({ days: daysSel.value });
