@@ -201,7 +201,7 @@ function renderGoogle(L, google) {
     L.push('', '## GA4 (28 ngày, so với 28 ngày trước)');
     L.push(`- ${GA4_EVENTS.map((e) => `${safe(e)} ${n(ga.events[e].count)}${delta(ga.events[e].count, ga.events[e].prev)}`).join(' · ')}`);
     if (ga.playSources.length) {
-      L.push(`- **game_play theo nguồn:** ${ga.playSources.map((r) => `${safe(r.source)} ${n(r.count)}`).join(' · ')}`);
+      L.push(`- **${safe("game_play")} theo nguồn:** ${ga.playSources.map((r) => `${safe(r.source)} ${n(r.count)}`).join(' · ')}`);
     }
     if (ga.landings.length) {
       L.push('- **Theo trang vào đầu tiên:**');
