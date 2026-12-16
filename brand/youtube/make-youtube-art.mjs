@@ -15,11 +15,32 @@ const G = [
   '..###########.',
   '...#########..'
 ];
-const gSvg = (cell, color = '#f28c1c') => {
-  const w = G[0].length * cell, h = G.length * cell;
-  let r = '';
-  G.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') r += `<rect x="${x * cell}" y="${y * cell}" width="${cell + 0.5}" height="${cell + 0.5}"/>`; }));
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="filter:drop-shadow(0 0 ${cell * 1.6}px rgba(242,140,28,.55))"><defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${h}"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e8730c"/></linearGradient></defs><g fill="url(#gg)">${r}</g></svg>`;
+// Pixel G with a 3D extrusion, bevelled face, dark outline and orange glow (same look as the avatar)
+const gSvg = (C) => {
+  const on = (x, y) => G[y]?.[x] === '#';
+  const cells = []; G.forEach((r, y) => [...r].forEach((c, x) => c === '#' && cells.push([x, y])));
+  const pad = C * 1.6, w = 14 * C + pad * 2, h = 14 * C + pad * 2, ox = pad, oy = pad;
+  const rects = (dx, dy, fill) => cells.map(([x, y]) => `<rect x="${ox + x * C + dx}" y="${oy + y * C + dy}" width="${C + 0.6}" height="${C + 0.6}" fill="${fill}"/>`).join('');
+  const DEPTH = 9, STEP = C * 0.08;
+  let ext = ''; for (let k = DEPTH; k >= 1; k--) ext += rects(k * STEP, k * STEP, k > DEPTH - 2 ? '#3a1405' : '#8a3a08');
+  const hl = C * 0.2; let bevel = '';
+  cells.forEach(([x, y]) => {
+    const X = ox + x * C, Y = oy + y * C;
+    if (!on(x, y - 1)) bevel += `<rect x="${X}" y="${Y}" width="${C + 0.6}" height="${hl}" fill="#fff4c2" opacity=".85"/>`;
+    if (!on(x - 1, y)) bevel += `<rect x="${X}" y="${Y}" width="${hl}" height="${C + 0.6}" fill="#ffe08a" opacity=".7"/>`;
+    if (!on(x, y + 1)) bevel += `<rect x="${X}" y="${Y + C - hl}" width="${C + 0.6}" height="${hl}" fill="#b4470a" opacity=".75"/>`;
+    if (!on(x + 1, y)) bevel += `<rect x="${X + C - hl}" y="${Y}" width="${hl}" height="${C + 0.6}" fill="#c24f0b" opacity=".6"/>`;
+  });
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible"><defs>
+  <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="0" y1="${oy}" x2="0" y2="${oy + 14 * C}"><stop offset="0" stop-color="#ffd84d"/><stop offset=".45" stop-color="#ffa424"/><stop offset="1" stop-color="#f2650c"/></linearGradient>
+  <filter id="outline" x="-30%" y="-30%" width="160%" height="160%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="${C * 0.3}" result="d"/>
+    <feFlood flood-color="#120a24"/><feComposite in2="d" operator="in" result="o"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="${C * 0.53}" result="d2"/>
+    <feGaussianBlur in="d2" stdDeviation="${C * 0.87}" result="b"/>
+    <feFlood flood-color="#ff8a1c" flood-opacity=".7"/><feComposite in2="b" operator="in" result="glow"/>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter></defs><g filter="url(#outline)">${ext}${rects(0, 0, 'url(#face)')}${bevel}</g></svg>`;
 };
 // Deterministic scattered pixels for decoration
 let seed = 11; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -48,7 +69,7 @@ const banner = head.replace('<body>', `<body style="width:${BW}px;height:${BH}px
 <div style="position:absolute;left:0;right:0;bottom:0;height:520px;background-image:linear-gradient(rgba(242,140,28,.35) 2px,transparent 2px),linear-gradient(90deg,rgba(242,140,28,.35) 2px,transparent 2px);background-size:120px 60px;transform:perspective(500px) rotateX(62deg);transform-origin:bottom;mask-image:linear-gradient(0deg,#000,transparent 85%)"></div>
 ${pixels(150, BW, BH, [470, 470, 2090, 970])}
 <div style="position:absolute;left:560px;top:528px;width:1440px;height:383px;display:flex;align-items:center;gap:72px">
-  <div style="flex:none;width:340px;height:340px;border-radius:44px;background:linear-gradient(145deg,#1f2a44,#111827);box-shadow:0 0 0 3px rgba(242,140,28,.45),0 30px 80px rgba(0,0,0,.6),0 0 90px rgba(242,140,28,.25);display:flex;align-items:center;justify-content:center">${gSvg(15)}</div>
+  <div style="flex:none;width:340px;height:340px;border-radius:44px;background:radial-gradient(circle at 50% 42%,#2b2560,#151236 60%,#0b0920);box-shadow:0 0 0 3px rgba(242,140,28,.55),0 30px 80px rgba(0,0,0,.6),0 0 110px rgba(242,140,28,.3);display:flex;align-items:center;justify-content:center;overflow:visible">${gSvg(16)}</div>
   <div>
     <div style="font-weight:600;font-size:30px;letter-spacing:12px;color:#60a5fa">INDIE GAME STUDIO</div>
     <div style="font-weight:900;font-size:124px;line-height:.98;letter-spacing:3px;margin-top:4px">GORIANT<br><span style="background:linear-gradient(90deg,#fde047,#f59e0b,#ea580c);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(245,158,11,.45))">GAMING</span></div>
@@ -65,4 +86,4 @@ const avatar = head.replace('<body>', `<body style="width:${AW}px;height:${AW}px
 <div style="position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 18px rgba(242,140,28,.0)"></div>
 <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">${gSvg(31)}</div>
 </body></html>`;
-writeFileSync('avatar.html', avatar);
+
