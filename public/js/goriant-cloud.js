@@ -147,8 +147,20 @@
     request('POST', '/api/funnel/signup', { source_post: src.post, lang: src.lang }).catch(function () { return null; });
   }
 
-  function setUser(user) {
+  /** Behaviour log (TrafficBeacon): a brand-new account, once per account, with how it was made. */
+  function reportSignup(user, method) {
+    if (!user || !user.createdAt || Date.now() - Date.parse(user.createdAt) > 10 * 60 * 1000) return;
+    try {
+      if (localStorage.getItem('gt_signup') === user.id) return;
+      localStorage.setItem('gt_signup', user.id);
+      method = method || sessionStorage.getItem('gt_signin_with') || 'other';
+    } catch (e) { return; }
+    if (window.gtEvent) window.gtEvent('signup', method);
+  }
+
+  function setUser(user, method) {
     attributeSignup(user);
+    reportSignup(user, method);
     userPromise = Promise.resolve(user);
     listeners.forEach(function (fn) { try { fn(user); } catch (e) { console.error(e); } });
     return user;
@@ -161,7 +173,7 @@
     getUser: function (refresh) {
       if (!userPromise || refresh) {
         userPromise = request('GET', '/api/auth/get-session')
-          .then(function (s) { var u = (s && s.user) || null; attributeSignup(u); return u; })
+          .then(function (s) { var u = (s && s.user) || null; attributeSignup(u); reportSignup(u); return u; })
           .catch(function () { return null; });
       }
       return userPromise;
@@ -181,7 +193,7 @@
     signUp: function (email, password, name) {
       return request('POST', '/api/auth/sign-up/email', {
         email: email, password: password, name: name || email.split('@')[0],
-      }).then(function (r) { return setUser(r.user); });
+      }).then(function (r) { return setUser(r.user, 'email'); });
     },
 
     signIn: function (email, password) {
@@ -191,6 +203,7 @@
 
     /** Redirects the browser to GitHub/Google, then back to `returnTo` (default: this page). */
     signInWithProvider: function (provider, returnTo) {
+      try { sessionStorage.setItem('gt_signin_with', provider === 'github' || provider === 'google' ? provider : 'other'); } catch (e) { /* storage off */ }
       return request('POST', '/api/auth/sign-in/social', {
         provider: provider,
         callbackURL: returnTo || location.href,
@@ -204,7 +217,7 @@
       return signWithWallet(provider, statement)
         .then(function (s) { return request('POST', '/api/auth/siwe/verify', { message: s.message, signature: s.signature }); })
         .then(function () { return GoriantCloud.getUser(true); })
-        .then(setUser);
+        .then(function (u) { return setUser(u, 'wallet'); });
     },
 
     /** Adds the wallet to the signed-in account. Resolves [{ address, chainId, primary }]. err.code 'wallet_taken' if another account has it. */
@@ -291,6 +304,7 @@
     trackPlay: function (slug, place) {
       var src = sourcePost();
       var body = src ? { source_post: src.post, lang: src.lang, place: place || null } : undefined;
+      if (window.gtEvent) window.gtEvent('play', slug);
       return request('POST', '/api/games/' + encodeURIComponent(slug) + '/play', body).catch(function () { return null; });
     },
 

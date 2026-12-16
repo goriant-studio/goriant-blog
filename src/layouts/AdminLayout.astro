@@ -91,6 +91,11 @@ const nav = [
         .then((me) => {
           gate.hidden = true;
           content.hidden = false;
+          // The site owner's own browsing is left out of /admin/traffic (TrafficBeacon checks this flag).
+          // "off" = turned back on by hand on /admin/traffic/.
+          try {
+            if (localStorage.getItem("gt_ignore") !== "off") localStorage.setItem("gt_ignore", "1");
+          } catch {}
           // Pages listen for this to start loading their data.
           document.dispatchEvent(new CustomEvent("admin:ready", { detail: me }));
         })

@@ -312,7 +312,7 @@ await pool.query(`
 `);
 console.log('site_visits: ok');
 
-// Behaviour: one row per page view (time engaged, scroll depth, previous page) and the clicks made on it.
+// Behaviour: one row per page view (time engaged, scroll depth, previous page, web vitals) and the events on it.
 // sid = per-tab session id (new after 30 min idle), cid = random id kept in localStorage (new vs returning).
 await pool.query(`
   create table if not exists page_views (
@@ -329,17 +329,33 @@ await pool.query(`
     is_return  boolean     not null default false,
     source     text,
     medium     text,
+    campaign   text,
     lang       text,
     country    text,
     device     text,
     engaged_ms integer     not null default 0,
-    scroll     smallint    not null default 0
+    scroll     smallint    not null default 0,
+    seen_at    timestamptz,
+    lcp_ms     integer,
+    inp_ms     integer,
+    cls        real,
+    fcp_ms     integer,
+    ttfb_ms    integer
   );
+  alter table page_views add column if not exists campaign text;
+  alter table page_views add column if not exists seen_at timestamptz;
+  alter table page_views add column if not exists lcp_ms integer;
+  alter table page_views add column if not exists inp_ms integer;
+  alter table page_views add column if not exists cls real;
+  alter table page_views add column if not exists fcp_ms integer;
+  alter table page_views add column if not exists ttfb_ms integer;
   create index if not exists page_views_day_idx on page_views (day);
   create index if not exists page_views_sid_idx on page_views (sid, created_at);
   create index if not exists page_views_cid_idx on page_views (cid, created_at);
+  create index if not exists page_views_recent_idx on page_views (created_at desc);
 
-  create table if not exists page_clicks (
+  -- kind: outbound | cta | play | signup | subscribe | search (value = result count)
+  create table if not exists page_events (
     id         bigserial   primary key,
     created_at timestamptz not null default now(),
     day        date        not null default current_date,
@@ -347,9 +363,20 @@ await pool.query(`
     sid        text        not null,
     path       text        not null,
     kind       text        not null,
-    target     text        not null
+    target     text        not null,
+    value      real
   );
-  create index if not exists page_clicks_day_idx on page_clicks (day);
+  create index if not exists page_events_day_idx on page_events (day, kind);
+
+  -- Notes shown on the traffic chart ("posted devlog #5", "shared in a Facebook group").
+  create table if not exists traffic_notes (
+    id         bigserial   primary key,
+    day        date        not null,
+    text       text        not null check (char_length(text) between 1 and 200),
+    created_by text,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists traffic_notes_day_idx on traffic_notes (day);
 `);
 console.log('page_views: ok');
 

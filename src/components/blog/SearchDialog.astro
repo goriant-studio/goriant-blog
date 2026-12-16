@@ -66,6 +66,7 @@ const t = (lang === "en" ? en : vi).blog;
         autofocus: true,
         translations: { placeholder: dialog!.dataset.placeholder },
       });
+      trackSearches();
     });
     loaded.catch(() => {
       // No index in `astro dev` (it is built after `astro build`).
@@ -75,6 +76,26 @@ const t = (lang === "en" ? en : vi).blog;
       loaded = null;
     });
     return loaded;
+  }
+
+  /** Behaviour log: a query once the visitor stops typing, with its result count (0 = content we are missing). */
+  function trackSearches() {
+    const box = document.getElementById("site-search-ui")!;
+    let timer = 0;
+    let lastSent = "";
+    box.addEventListener("input", (e) => {
+      const input = e.target as HTMLInputElement;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const q = input.value.trim().toLowerCase();
+        if (q.length < 2 || q === lastSent) return;
+        lastSent = q;
+        const msg = box.querySelector(".pagefind-ui__message")?.textContent ?? "";
+        const n = /\d+/.exec(msg)?.[0];
+        const count = n !== undefined ? Number(n) : box.querySelectorAll(".pagefind-ui__result").length;
+        (window as any).gtEvent?.("search", q, count);
+      }, 2000);
+    });
   }
 
   function open() {

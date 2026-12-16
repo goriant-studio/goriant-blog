@@ -1,12 +1,16 @@
 ---
 // Traffic sources + behaviour beacons (see server/src/traffic.js and /admin/traffic/). Put it in every page <head>.
+// Other scripts report events with window.gtEvent(kind, target, value?): play, signup, subscribe, search.
 ---
 <script is:inline>
   (function () {
+    var noop = function () {};
+    window.gtEvent = noop;
     try {
       var api = window.GORIANT_API_URL;
       if (!api && location.hostname !== "goriant.com") return; // no dev/preview noise in production stats
       if (/^\/admin(\/|$)/.test(location.pathname)) return;
+      if (localStorage.getItem("gt_ignore") === "1") return; // the site owner's browsers (set by the admin pages)
       var base = (api || "https://api.goriant.com").replace(/\/$/, "");
       var send = function (path, data) {
         var body = JSON.stringify(data), url = base + path;
@@ -26,7 +30,7 @@
         send("/api/track", { ref: own ? "" : ref, url: location.pathname + location.search, lang: document.documentElement.lang });
       }
 
-      // ---- 2. behaviour: every page view, its engaged time, scroll depth and outbound clicks ----
+      // ---- 2. behaviour: every page view, its engaged time, scroll depth, web vitals and events ----
       var rid = function () {
         var a = new Uint8Array(12);
         crypto.getRandomValues(a);
@@ -47,9 +51,36 @@
         t: "view", pv: pv, sid: sid, cid: cid, path: location.pathname + location.search,
         prev: own && prev ? prev : "", ref: own ? "" : ref, lang: document.documentElement.lang,
       });
+      window.gtEvent = function (kind, target, value) {
+        try { send("/api/track/pv", { t: "event", pv: pv, kind: kind, target: String(target), value: value }); } catch (e) {}
+      };
+
+      // Web vitals (p75 shown in the admin): LCP, INP (slowest interaction), CLS (largest burst), FCP, TTFB.
+      var vitals = {};
+      var observe = function (type, fn, opts) {
+        try {
+          var po = new PerformanceObserver(function (list) { list.getEntries().forEach(fn); });
+          po.observe(Object.assign({ type: type, buffered: true }, opts || {}));
+        } catch (e) {}
+      };
+      observe("largest-contentful-paint", function (e) { vitals.lcp = e.startTime; });
+      observe("paint", function (e) { if (e.name === "first-contentful-paint") vitals.fcp = e.startTime; });
+      observe("event", function (e) { if (e.interactionId && !(e.duration <= (vitals.inp || 0))) vitals.inp = e.duration; }, { durationThreshold: 16 });
+      var burst = 0, burstStart = 0, burstLast = 0;
+      observe("layout-shift", function (e) {
+        if (e.hadRecentInput) return;
+        if (e.startTime - burstLast > 1000 || e.startTime - burstStart > 5000) { burst = 0; burstStart = e.startTime; }
+        burst += e.value;
+        burstLast = e.startTime;
+        if (!(burst <= (vitals.cls || 0))) vitals.cls = Math.round(burst * 1000) / 1000;
+      });
+      try {
+        var nav = performance.getEntriesByType("navigation")[0];
+        if (nav && nav.responseStart > 0) vitals.ttfb = nav.responseStart;
+      } catch (e) {}
 
       // Engaged time = visible and active in the last minute (input, scroll, or playing with the keyboard).
-      var engaged = 0, tick = performance.now(), lastInput = tick, maxScroll = 0, sent = -1;
+      var engaged = 0, tick = performance.now(), lastInput = tick, maxScroll = 0;
       var active = function () { return document.visibilityState === "visible" && performance.now() - lastInput < 60000; };
       var count = function () {
         var t = performance.now();
@@ -68,30 +99,34 @@
       });
       addEventListener("scroll", onScroll, { passive: true });
       addEventListener("load", onScroll);
-      var leave = function () {
+      var sentKey = "";
+      var report = function () {
         count();
-        var ms = Math.round(engaged);
-        if (ms === sent) return;
-        sent = ms;
+        var data = { t: "leave", pv: pv, ms: Math.round(engaged), scroll: maxScroll, vitals: vitals };
+        var key = JSON.stringify(data);
+        if (key === sentKey) return;
+        sentKey = key;
         sessionStorage.setItem("gt_last", String(Date.now()));
-        send("/api/track/pv", { t: "leave", pv: pv, ms: ms, scroll: maxScroll });
+        send("/api/track/pv", data);
       };
+      // While in use, report every minute: keeps "online now" current and saves the time if the tab is killed.
+      setInterval(function () { if (active()) report(); }, 60000);
       document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "hidden") leave();
+        if (document.visibilityState === "hidden") report();
         else { tick = performance.now(); lastInput = tick; }
       });
-      addEventListener("pagehide", leave);
+      addEventListener("pagehide", report);
 
       // Links to other sites, and anything marked data-track="name".
       document.addEventListener("click", function (e) {
         var el = e.target && e.target.closest ? e.target.closest("[data-track], a[href]") : null;
         if (!el) return;
         var tag = el.getAttribute("data-track");
-        if (tag) return send("/api/track/pv", { t: "click", pv: pv, kind: "cta", target: tag });
+        if (tag) return window.gtEvent("cta", tag);
         var u;
         try { u = new URL(el.href, location.href); } catch (err) { return; }
         if ((u.protocol === "http:" || u.protocol === "https:") && !/(^|\.)goriant\.com$/.test(u.hostname) && u.hostname !== location.hostname) {
-          send("/api/track/pv", { t: "click", pv: pv, kind: "outbound", target: u.href });
+          window.gtEvent("outbound", u.href);
         }
       }, true);
     } catch (e) {}

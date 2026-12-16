@@ -63,6 +63,7 @@ const t = (lang === "en" ? en : vi).blog;
         show(msg.sent, true);
         form.querySelector<HTMLInputElement>("input[name=email]")!.value = "";
         (window as any).gtag?.("event", "newsletter_signup", { place: form.dataset.place });
+        (window as any).gtEvent?.("subscribe", String(form.dataset.place || "form").toLowerCase().replace(/[^a-z0-9_-]/g, "") || "form");
       } catch (err: any) {
         show(err?.status === 400 ? msg.invalid : err?.status === 503 ? msg.off : msg.error, false);
       } finally {
