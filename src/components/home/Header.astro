@@ -71,6 +71,14 @@ const switchTo = (target: "vi" | "en") =>
             📝 {t.nav.blog}
           </a>
         </li>
+        <li>
+          <a
+            href={`/${lang}/tutorials/`}
+            class="flex items-center gap-2 text-white/80 hover:text-white"
+          >
+            🛠️ {t.nav.tutorials}
+          </a>
+        </li>
       </ul>
 
       {/* RIGHT: Account + language switch */}
@@ -151,6 +159,16 @@ const switchTo = (target: "vi" | "en") =>
         <li>
           <a href={`/${lang}/blog/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
             📝 {t.nav.blog}
+          </a>
+        </li>
+        <li>
+          <a href={`/${lang}/tutorials/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
+            🛠️ {t.nav.tutorials}
+          </a>
+        </li>
+        <li>
+          <a href={`/${lang}/about/`} class="flex items-center gap-3 rounded-xl px-3 py-3 text-white/80 hover:bg-white/10 hover:text-white">
+            👋 {t.nav.about}
           </a>
         </li>
       </ul>

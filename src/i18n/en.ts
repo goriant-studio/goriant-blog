@@ -8,6 +8,8 @@ export default {
     home: "Home",
     games: "Games",
     blog: "Devlog",
+    tutorials: "Tutorials",
+    about: "About",
   },
   leaderboard: {
     label: "Leaderboard",

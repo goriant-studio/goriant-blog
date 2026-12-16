@@ -1,5 +1,6 @@
 ---
-title: "🧩 Devlog #05 – When My Game Finally Work Again"
+title: "🧩 Devlog #05 – When My Game Finally Works Again"
+seoTitle: "Maze Escape Devlog #5: My Game Finally Works Again"
 description: "Maze Escape devlog #5: after collision shapes kept showing up and vanishing across levels and enemies, my Godot game finally works again, consistently."
 date: 2025-12-25
 game: "Maze Escape"

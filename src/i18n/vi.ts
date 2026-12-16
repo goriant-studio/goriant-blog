@@ -9,6 +9,8 @@ export default {
     home: "Trang chủ",
     games: "Trò chơi",
     blog: "Nhật ký dev",
+    tutorials: "Hướng dẫn",
+    about: "Giới thiệu",
     faq: "Hỏi đáp",
     play: "Chơi thử",
   },

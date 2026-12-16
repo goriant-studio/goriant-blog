@@ -121,7 +121,7 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
 - [x] **W1.8 Description trang devlog game** ≥120 ký tự, có tên game + "devlog" + 1 điểm nhấn
   (vd "Snake 3D devlog: camera, sound and Three.js tricks behind a classic snake game in 3D.").
 
-### Kết quả P1 (2026-12-16, chưa commit/deploy)
+### Kết quả P1 (2026-12-16)
 
 - W1.1: `src/lib/games-seo.ts` (title, description, `CollectionPage` + `ItemList`), H1 + intro mới và đoạn
   "Play free online games, no download" cuối trang, H2 theo thể loại (`Action games`, `Strategy & tower defense games`…)
@@ -147,15 +147,15 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
 
 ## P2 — Trụ tutorial (trụ B)
 
-- [ ] **W2.1 Trang hub chủ đề được index** (khác tag — tag vẫn noindex): `/en/tutorials/` (+ VI) liệt kê tutorial,
+- [x] **W2.1 Trang hub chủ đề được index** (khác tag — tag vẫn noindex): `/en/tutorials/` (+ VI) liệt kê tutorial,
   nhóm H2 `Godot 4` / `Three.js` / `Multiplayer & networking`. Mỗi nhóm 1 đoạn giới thiệu thật (không chỉ list).
   Thêm vào header/footer và home.
-- [ ] **W2.2 Trang About + tác giả.** `/en/about/` (+ VI): ai làm Goriant, làm game gì, công cụ (Godot, Three.js),
+- [~] **W2.2 Trang About + tác giả.** `/en/about/` (+ VI): ai làm Goriant, làm game gì, công cụ (Godot, Three.js),
   link GitHub/itch/YouTube, ảnh thật. Đổi `author` trong `BlogPosting` từ `Organization` sang `Person`
   (`name`, `url` = trang About, `sameAs`) — giữ `publisher` là Organization. Hiện byline dưới H1 bài viết.
 - [ ] **W2.3 Code mẫu có repo GitHub** cho mỗi tutorial (link "Full source on GitHub" đầu bài). Repo là nguồn
   backlink tự nhiên + dev hay tìm "github" kèm từ khoá.
-- [ ] **W2.4 Tutorial mới tách từ devlog có sẵn** (mỗi bài = 1 vấn đề cụ thể người ta hay Google):
+- [~] **W2.4 Tutorial mới tách từ devlog có sẵn** (mỗi bài = 1 vấn đề cụ thể người ta hay Google):
   - `Godot 4 hitbox vs hurtbox: collision layers and masks explained` (đã có nội dung trong maze devlog #6 —
     devlog đó đang có title gần đúng, nên biến thành tutorial hẳn và link devlog cũ sang)
   - `Godot 4 difficulty settings / player lives & HUD` (maze devlog #8)
@@ -164,8 +164,25 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
   - `Shipping an HTML5 game to CrazyGames: SDK, ads, checklist` (neon devlog #3 — rất ít bài viết thật về việc này)
   - `Making a game trailer for free` (neon devlog #4)
   Mỗi bài: title dạng câu hỏi/hướng dẫn, code chạy được, ảnh/GIF kết quả, link về game demo (= người chơi mới).
-- [ ] **W2.5 Bài devlog cũ**: sửa title lỗi (#15 ở bảng trên) theo mẫu `<Game> Devlog #N: <điều làm được>`,
+- [x] **W2.5 Bài devlog cũ**: sửa title lỗi (#15 ở bảng trên) theo mẫu `<Game> Devlog #N: <điều làm được>`,
   bỏ emoji đầu title (emoji chỉ để trong H1/nội dung nếu thích). Không đổi slug.
+
+### Kết quả P2 (2026-12-16)
+
+- W2.1: `/en/tutorials/` + `/vi/tutorials/` (`TutorialsPage.astro`): mọi bài có tag `tutorial`, nhóm H2 Godot 4 /
+  Three.js / Multiplayer & networking / Publishing HTML5 games, mỗi nhóm 1 đoạn giới thiệu, schema `CollectionPage`
+  + `ItemList`. Link ở header (desktop + mobile), footer và nút trên home.
+- W2.2: `/en/about/` + `/vi/about/` (`AboutPage.astro`, schema `AboutPage`), link ở menu mobile + footer.
+  `author` của `BlogPosting` lấy từ `src/data/author.ts`: hiện vẫn là Organization (có `url` = trang About).
+  **Cần anh làm:** điền `author.name` (và `image` nếu muốn ảnh) → mọi bài tự chuyển sang `Person`, hiện byline
+  "By …" và khối tác giả trên trang About. Mình không tự điền tên để không bịa thông tin cá nhân.
+- W2.3: chưa làm (tạo repo GitHub công khai cho code tutorial là việc của anh).
+- W2.4: bài mới `tutorial-publish-html5-game-crazygames` (EN+VI, ~2.200 chữ, API SDK lấy đúng từ
+  `goriant-portal.js` + `neon-survivor/src/portal`). Devlog Maze Escape #6 vốn đã là bài hitbox/hurtbox (seoTitle
+  đúng từ khoá) → gắn tag `tutorial` để vào hub thay vì viết bài trùng. **Còn lại:** difficulty/HUD (maze #8),
+  camera fit (snake #3), Web Audio (snake #2), trailer miễn phí (neon #4).
+- W2.5: thêm `seoTitle` dạng `<Game> Devlog #N: …` cho maze #1/#3/#5, snake #1 (EN+VI), bài fanpage EN; sửa
+  "Finally Work" → "Finally Works". H1 giữ nguyên (kể cả emoji).
 
 ## P3 — Liên kết nội bộ & nội dung tiếng Việt
 
@@ -219,4 +236,5 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
 ## Nhật ký
 
 - 2026-12-16: tạo file từ audit (code + 100 URL live).
-- 2026-12-16: làm P1 (xem "Kết quả P1"). Build OK, chưa commit/deploy.
+- 2026-12-16: làm P1 (xem "Kết quả P1"). Commit `3484249` trên nhánh `seo-web-p1`.
+- 2026-12-16: làm P2 (xem "Kết quả P2"). Build OK.

@@ -1,0 +1,109 @@
+---
+// /{lang}/tutorials/ (web-seo-task.md W2.1): indexable hub of every post tagged "tutorial", grouped by topic.
+// Tag pages stay noindex; this page is the one meant to rank for "godot 4 tutorial", "three.js game tutorial"…
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getPosts, postUrl, readingMinutes, type Post } from "../../lib/blog";
+import type { Lang } from "../../data/games";
+import en from "../../i18n/en";
+import viT from "../../i18n/vi";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const site = Astro.site!;
+const vi = lang === "vi";
+const minRead = (vi ? viT : en).blog.minRead;
+
+const tutorials = (await getPosts(lang)).filter((p) => (p.data.tags ?? []).includes("tutorial"));
+
+// A post goes in the first group whose tag it carries.
+const GROUPS: { id: string; tags: string[]; h2: string; intro: string }[] = vi
+  ? [
+      { id: "godot", tags: ["godot"], h2: "Hướng dẫn Godot 4", intro: "Godot 4 và GDScript qua những vấn đề thật gặp khi làm Maze Escape: va chạm và hitbox, Fog of War, tổ chức game flow bằng Autoload. Mỗi bài có code chạy được và chỉ rõ chỗ dễ sai." },
+      { id: "threejs", tags: ["threejs"], h2: "Hướng dẫn Three.js", intro: "Làm game 3D chạy trên trình duyệt bằng Three.js và JavaScript thuần, không cần bundler: lưới logic, chuyển động mượt, camera và hiệu năng trên điện thoại." },
+      { id: "multiplayer", tags: ["multiplayer", "websocket"], h2: "Multiplayer & networking", intro: "Co-op thời gian thực cho game trình duyệt: phòng chơi, gói tin nhị phân, gửi delta và chuyển host, với con số thật từ Neon Survivor." },
+      { id: "publishing", tags: ["publishing"], h2: "Phát hành game HTML5", intro: "Đưa game web lên các cổng game: SDK, quảng cáo, lưu dữ liệu, ảnh bìa và video, và danh sách những thứ cần kiểm tra trước khi bấm Submit." },
+    ]
+  : [
+      { id: "godot", tags: ["godot"], h2: "Godot 4 tutorials", intro: "Godot 4 and GDScript through real problems hit while making Maze Escape: collisions and hitboxes, fog of war, and organizing game flow with autoloads. Every post has working code and points out the traps." },
+      { id: "threejs", tags: ["threejs"], h2: "Three.js tutorials", intro: "3D browser games with Three.js and plain JavaScript, no bundler needed: grid logic, smooth movement, cameras and performance on phones." },
+      { id: "multiplayer", tags: ["multiplayer", "websocket"], h2: "Multiplayer & networking", intro: "Real-time co-op for browser games: rooms, binary packets, delta updates and host migration, with real numbers from Neon Survivor." },
+      { id: "publishing", tags: ["publishing"], h2: "Publishing HTML5 games", intro: "Getting a web game onto game portals: SDKs, ads, saves, covers and videos, and the checklist to run before you press Submit." },
+    ];
+
+const used = new Set<string>();
+const groups = GROUPS.map((g) => {
+  const posts = tutorials.filter((p) => !used.has(p.id) && g.tags.some((t) => (p.data.tags ?? []).includes(t)));
+  posts.forEach((p) => used.add(p.id));
+  return { ...g, posts };
+}).filter((g) => g.posts.length > 0);
+const rest = tutorials.filter((p) => !used.has(p.id));
+if (rest.length) groups.push({ id: "more", tags: [], h2: vi ? "Hướng dẫn khác" : "More tutorials", intro: "", posts: rest });
+
+const c = vi
+  ? {
+      title: "Hướng Dẫn Làm Game: Godot 4, Three.js, Multiplayer | Goriant",
+      desc: "Hướng dẫn làm game từng bước với code từ game thật: Godot 4 (Fog of War, va chạm, game flow), game 3D bằng Three.js, co-op WebSocket và đưa game HTML5 lên CrazyGames.",
+      h1: "Hướng dẫn làm game",
+      lead: "Những bài hướng dẫn từng bước, viết từ chính các game đang chạy trên Goriant. Không ví dụ đồ chơi: code ở đây đã được chơi thử, đã hỏng, đã sửa. Chọn một chủ đề bên dưới.",
+    }
+  : {
+      title: "Game Dev Tutorials: Godot 4, Three.js, Multiplayer | Goriant",
+      desc: "Step-by-step game dev tutorials with code from real games: Godot 4 (fog of war, collisions, game flow), 3D games in Three.js, WebSocket co-op and shipping HTML5 games to CrazyGames.",
+      h1: "Game dev tutorials",
+      lead: "Step-by-step tutorials written from the games that actually run on Goriant. No toy examples: this code has been played, broken and fixed. Pick a topic below.",
+    };
+
+const url = new URL(`/${lang}/tutorials/`, site).href;
+const jsonLd = {
+  "@type": "CollectionPage",
+  "@id": `${url}#page`,
+  url,
+  name: c.title,
+  description: c.desc,
+  inLanguage: lang,
+  isPartOf: { "@id": `${site.origin}/#website` },
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: tutorials.length,
+    itemListElement: groups
+      .flatMap((g) => g.posts)
+      .map((p: Post, i) => ({ "@type": "ListItem", position: i + 1, url: new URL(postUrl(lang, p), site).href })),
+  },
+};
+---
+
+<BaseLayout lang={lang} title={c.title} titleSuffix={false} description={c.desc} jsonLd={jsonLd} fallbackPath="/tutorials">
+  <main class="mx-auto max-w-4xl px-6 pt-40 pb-28">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-white">{c.h1}</h1>
+    <p class="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">{c.lead}</p>
+
+    {groups.length > 1 && (
+      <nav class="mt-6 flex flex-wrap gap-2" aria-label={vi ? "Chủ đề" : "Topics"}>
+        {groups.map((g) => (
+          <a href={`#${g.id}`} class="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-white/80 hover:bg-white/10 hover:text-white">{g.h2}</a>
+        ))}
+      </nav>
+    )}
+
+    {groups.map((g) => (
+      <section id={g.id} class="mt-14 scroll-mt-32">
+        <h2 class="text-2xl font-bold text-white">{g.h2}</h2>
+        {g.intro && <p class="mt-2 leading-relaxed text-white/65">{g.intro}</p>}
+        <ul class="mt-5 space-y-3">
+          {g.posts.map((p) => (
+            <li>
+              <a href={postUrl(lang, p)} class="group block rounded-xl border border-white/10 bg-white/5 px-5 py-4 transition hover:bg-white/10">
+                <span class="text-lg font-semibold text-white group-hover:underline">{p.data.title}</span>
+                {p.data.description && <span class="mt-1 block text-sm leading-relaxed text-white/60">{p.data.description}</span>}
+                <span class="mt-2 block text-xs text-white/40">{readingMinutes(p.body ?? "", lang)} {minRead}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+</BaseLayout>
