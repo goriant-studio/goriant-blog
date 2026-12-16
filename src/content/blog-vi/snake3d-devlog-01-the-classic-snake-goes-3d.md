@@ -1,5 +1,6 @@
 ---
 title: "Devlog #01 – Snake3D: Con Rắn Cổ Điển Lên 3D"
+seoTitle: "Snake 3D Devlog #1: Game rắn cổ điển lên 3D"
 description: "Devlog #1 của Snake 3D: làm lại game rắn săn mồi cổ điển ở dạng 3D từ đầu với Three.js, chơi miễn phí ngay trên trình duyệt tại goriant.com."
 date: 2025-03-15
 game: "Snake3D"

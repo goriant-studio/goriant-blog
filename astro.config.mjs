@@ -9,6 +9,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from "@tailwindcss/vite";
 import trailingSlashLinks from "./src/integrations/trailing-slash-links.mjs";
 import { readdirSync, readFileSync } from 'node:fs';
+import { games } from './src/data/games.ts';
 
 // Sitemap: only pages worth ranking. Player profiles, play frames and tag lists are thin
 // (they also carry <meta name="robots" content="noindex, follow">), admin is private, /go/ are redirect links.
@@ -20,6 +21,8 @@ const SITEMAP_SKIP = [
 	/\/admin/, /^\/go\//, /\/u\/$/, /\/play\/$/, /\/blog\/tags\//,
 	/^\/$/, /^\/neon\/$/,
 	...(templatesLive ? [] : [/\/templates\/$/]),
+	// Game pages with nothing to play yet are noindex (GameDetailPage.astro, web-seo-task.md W1.5).
+	...games.filter((g) => !g.playable).map((g) => new RegExp(`^/(en|vi)/games/${g.slug}/$`)),
 ];
 
 // lastmod for blog posts, from frontmatter updatedDate/date (blog-<lang>/<slug>.md → /<lang>/blog/<slug>/).

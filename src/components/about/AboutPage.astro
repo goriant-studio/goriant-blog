@@ -1,0 +1,143 @@
+---
+// /{lang}/about/ (web-seo-task.md W2.2): who makes Goriant, how, and where to follow.
+// Facts come from the devlogs (welcome post, Neon Survivor devlog #1, Maze Escape devlog #1). Keep them true.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { aboutPath, author, studioProfiles } from "../../data/author";
+import type { Lang } from "../../data/games";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const site = Astro.site!;
+const vi = lang === "vi";
+
+const c = vi
+  ? {
+      title: "Giới thiệu Goriant — Studio game indie làm công khai",
+      desc: "Goriant là studio game indie nhỏ làm game web miễn phí và chia sẻ toàn bộ hành trình: devlog, hướng dẫn Godot, Three.js, Phaser và những bài học thật khi tự làm game.",
+      h1: "Về Goriant",
+      lead: "Goriant là một góc nhỏ trên internet, nơi mình làm game, chơi game và viết về việc làm game, từ những bản prototype đầy bug tới khoảnh khắc \"ơ, chạy rồi!\". Không studio lớn, không ngân sách khủng: chỉ có ý tưởng, rất nhiều cà phê và mong muốn làm ra những game nhỏ mà vui.",
+      sections: [
+        {
+          h2: "Làm game công khai, từng bước một",
+          p: [
+            "Mọi game trên Goriant đều chạy thẳng trên trình duyệt, không cần cài đặt. Game đầu tiên là Maze Escape, một game mê cung làm bằng Godot 4 từ con số 0. Sau đó là Snake 3D bằng Three.js, Juice Fruit và Nhà Giả Kim bằng Phaser 3, và Neon Survivor, game bắn quái co-op tối đa 4 người với máy chủ trên Cloudflare Workers.",
+            "Mỗi bước đều được ghi lại trong devlog: điều gì chạy được, điều gì hỏng, và con bug nào làm mình mất ngủ cả tuần. Nếu bạn cũng đang học làm game, mình mong những bài viết này làm con đường bớt cô đơn hơn một chút.",
+          ],
+        },
+        {
+          h2: "Làm cùng AI và hai nhà thiết kế nhí",
+          p: [
+            "Neon Survivor không có lấy một file ảnh hay âm thanh: mọi thứ được vẽ và tạo bằng code, cùng một trợ lý AI viết code. AI viết code rất nhanh, nhưng không biết thế nào là vui. Phần đó vẫn là việc của con người: thiết kế, chơi thử và chỉnh sửa.",
+            "Những ý tưởng hay nhất thì đến từ hai đứa nhỏ nhà mình, Louis và Andy, hai người chơi thử khó tính nhất của Goriant.",
+          ],
+        },
+        {
+          h2: "Hướng dẫn từ chính những game thật",
+          p: [
+            "Bài học nào đáng giữ lại đều được viết thành hướng dẫn từng bước, với code lấy từ game đang chạy: Fog of War và game flow theo sự kiện trong Godot 4, game rắn 3D bằng Three.js, co-op cho game trình duyệt bằng WebSocket, và đưa game HTML5 lên CrazyGames.",
+          ],
+        },
+      ],
+      links: [
+        { href: "/vi/games/", label: "🎮 Chơi game" },
+        { href: "/vi/blog/", label: "📝 Đọc devlog" },
+        { href: "/vi/tutorials/", label: "🛠️ Xem hướng dẫn" },
+      ],
+      follow: "Theo dõi Goriant",
+      by: "Người làm Goriant",
+    }
+  : {
+      title: "About Goriant — An Indie Game Studio Building in Public",
+      desc: "Goriant is a small indie game studio making free web games and sharing the whole journey: devlogs, Godot, Three.js and Phaser tutorials, and honest lessons from making games.",
+      h1: "About Goriant",
+      lead: "Goriant is a small corner of the internet where I make games, play games and write about making games, from buggy prototypes all the way to those \"wait, it actually works!\" moments. No big studio, no huge budget: just ideas, a lot of coffee and the wish to make small games that are fun.",
+      sections: [
+        {
+          h2: "Making games in public, one step at a time",
+          p: [
+            "Every game on Goriant runs right in your browser, with nothing to install. The first one was Maze Escape, a maze game built from scratch in Godot 4. Then came Snake 3D in Three.js, Juice Fruit and AlcheCode TD in Phaser 3, and Neon Survivor, a 4-player co-op bullet heaven with its server on Cloudflare Workers.",
+            "Every step goes into the devlog: what worked, what broke, and which bug kept me up for a week. If you are learning to make games too, I hope these posts make the road feel a little less lonely.",
+          ],
+        },
+        {
+          h2: "Built with an AI partner and two young game designers",
+          p: [
+            "Neon Survivor has no image or sound files at all: everything is drawn and synthesized in code, written together with an AI coding partner. The AI is fast at writing code, but it doesn't know what is fun. That part is still a human job: designing, playtesting and editing.",
+            "The best ideas come from my two kids, Louis and Andy, Goriant's toughest playtesters.",
+          ],
+        },
+        {
+          h2: "Tutorials from real, shipped games",
+          p: [
+            "Every lesson worth keeping becomes a step-by-step tutorial, with code taken from a game that is actually running: fog of war and event-driven game flow in Godot 4, a 3D snake game in Three.js, co-op for a browser game over WebSockets, and shipping an HTML5 game to CrazyGames.",
+          ],
+        },
+      ],
+      links: [
+        { href: "/en/games/", label: "🎮 Play the games" },
+        { href: "/en/blog/", label: "📝 Read the devlog" },
+        { href: "/en/tutorials/", label: "🛠️ Browse tutorials" },
+      ],
+      follow: "Follow Goriant",
+      by: "The person behind Goriant",
+    };
+
+const url = new URL(aboutPath(lang), site).href;
+const jsonLd = {
+  "@type": "AboutPage",
+  "@id": `${url}#page`,
+  url,
+  name: c.title,
+  description: c.desc,
+  inLanguage: lang,
+  isPartOf: { "@id": `${site.origin}/#website` },
+  about: { "@id": `${site.origin}/#org` },
+  ...(author.name
+    ? { mainEntity: { "@type": "Person", name: author.name, url, worksFor: { "@id": `${site.origin}/#org` }, sameAs: studioProfiles.map((p) => p.href) } }
+    : {}),
+};
+---
+
+<BaseLayout lang={lang} title={c.title} titleSuffix={false} description={c.desc} jsonLd={jsonLd} fallbackPath="/about">
+  <main class="mx-auto max-w-3xl px-6 pt-40 pb-28">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-white">{c.h1}</h1>
+    <p class="mt-5 text-lg leading-relaxed text-white/75">{c.lead}</p>
+
+    {author.name && (
+      <div class="mt-8 flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4">
+        {author.image && <img src={author.image} alt={author.name} width="64" height="64" class="h-16 w-16 rounded-full object-cover" />}
+        <div>
+          <p class="text-xs uppercase tracking-widest text-white/50">{c.by}</p>
+          <p class="text-lg font-semibold text-white">{author.name}</p>
+        </div>
+      </div>
+    )}
+
+    {c.sections.map((s) => (
+      <section class="mt-12">
+        <h2 class="text-2xl font-bold text-white">{s.h2}</h2>
+        {s.p.map((p) => <p class="mt-3 leading-relaxed text-white/75">{p}</p>)}
+      </section>
+    ))}
+
+    <div class="mt-10 flex flex-wrap gap-3">
+      {c.links.map((l) => (
+        <a href={l.href} class="rounded-full bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/15 transition">{l.label}</a>
+      ))}
+    </div>
+
+    <section class="mt-12">
+      <h2 class="text-2xl font-bold text-white">{c.follow}</h2>
+      <ul class="mt-4 flex flex-wrap gap-3">
+        {studioProfiles.map((p) => (
+          <li>
+            <a href={p.href} target="_blank" rel="noopener me" class="inline-block rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 hover:bg-white/10 hover:text-white transition">{p.label}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+</BaseLayout>

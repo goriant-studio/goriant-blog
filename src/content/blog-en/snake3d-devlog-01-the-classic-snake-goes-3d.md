@@ -1,5 +1,6 @@
 ---
 title: "Devlog #01 – Snake3D: The Classic Snake Goes 3D"
+seoTitle: "Snake 3D Devlog #1: The Classic Snake Goes 3D"
 description: "Snake 3D devlog #1: rebuilding the classic snake game in 3D from scratch with Three.js, free to play in your browser on goriant.com."
 date: 2025-03-15
 game: "Snake3D"

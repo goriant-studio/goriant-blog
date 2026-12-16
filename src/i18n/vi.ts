@@ -9,6 +9,8 @@ export default {
     home: "Trang chủ",
     games: "Trò chơi",
     blog: "Nhật ký dev",
+    tutorials: "Hướng dẫn",
+    about: "Giới thiệu",
     faq: "Hỏi đáp",
     play: "Chơi thử",
   },
@@ -127,6 +129,9 @@ export default {
     discord: "Vào Discord",
   },
   gamePage: {
+    breadcrumbGames: "Trò chơi",
+    behindTitle: "Từ nhật ký phát triển",
+    allDevlogs: "Xem tất cả bài devlog →",
     backToGames: "← Quay lại Games",
     backTo: "← Quay lại",
     featuresTitle: "Tính năng & trạng thái",

@@ -1,5 +1,6 @@
 ---
 title: "Devlog #01 – Bản prototype mê cung đầu tiên"
+seoTitle: "Maze Escape Devlog #1: Bản prototype mê cung đầu tiên"
 description: "Devlog #1 của Maze Escape: vì sao mình tự làm một game mê cung nhỏ bằng Godot từ con số 0. Đi trong mê cung, né kẻ địch, tìm kho báu và thoát ra."
 date: 2025-12-10
 game: "Maze Escape"

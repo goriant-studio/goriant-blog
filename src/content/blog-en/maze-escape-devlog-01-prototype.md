@@ -1,5 +1,6 @@
 ---
 title: "Devlog #01 – The First Maze Prototype"
+seoTitle: "Maze Escape Devlog #1: The First Maze Prototype"
 description: "Maze Escape devlog #1: why I started building a small Godot maze game from scratch. Explore the maze, dodge enemies, find the treasure and escape."
 date: 2025-12-10
 game: "Maze Escape"

@@ -14,13 +14,28 @@ interface Props {
 const { lang } = Astro.props;
 const all = gamesFor(lang);
 const featured = all.filter((g) => g.featured);
+// web-seo-task.md W1.1: category rows list games you can play now; the rest go to a "Coming soon" row at the end.
+const playable = all.filter((g) => g.playable);
+const soon = all.filter((g) => !g.playable);
 const vi = lang === "vi";
 
 const t = {
-  title: vi ? "Kho game" : "Game Arcade",
+  // H1 + intro carry "free browser games" / "game chơi trên trình duyệt".
+  title: vi ? "Game chơi trên trình duyệt miễn phí" : "Free browser games",
   subtitle: vi
-    ? `${all.length} game indie do mình tự làm — chơi ngay trên trình duyệt, không cần cài đặt.`
-    : `${all.length} indie games I build in public — play instantly in your browser, no install.`,
+    ? `${playable.length} game indie miễn phí do Goriant tự làm — bấm là chơi ngay trên trình duyệt, không cần tải, không cần cài đặt, không cần tài khoản.`
+    : `${playable.length} free indie games built in public by Goriant — click and play instantly in your browser. No download, no install, no account.`,
+  soon: vi ? "🛠️ Sắp ra mắt" : "🛠️ Coming soon",
+  aboutTitle: vi ? "Chơi game online miễn phí, không cần tải" : "Play free online games, no download",
+  about: vi
+    ? [
+        "Mọi game trên Goriant đều chạy thẳng trên trình duyệt: mở trang là chơi, trên máy tính, điện thoại hay máy tính bảng. Không cài đặt, không đăng ký, không mất phí. Đăng nhập (không bắt buộc) chỉ để lưu điểm lên bảng xếp hạng.",
+        "Có game co-op chơi cùng bạn bè như Neon Survivor, game thủ thành như Nhà Giả Kim, game arcade kinh điển như Snake 3D, game mê cung Maze Escape và game lật hình luyện trí nhớ Juice Fruit. Game mới được thêm thường xuyên, và quá trình làm từng game được kể lại trong devlog.",
+      ]
+    : [
+        "Every game on Goriant runs right in your browser: open the page and play, on desktop, phone or tablet. No install, no sign-up, no cost. Signing in is optional and only saves your scores to the leaderboard.",
+        "There are co-op games to play with friends like Neon Survivor, tower defense like AlcheCode TD, classic arcade games like Snake 3D, the Maze Escape maze game and the Juice Fruit memory game. New games are added regularly, and how each one is built is shared in the devlog.",
+      ],
   search: vi ? "Tìm game..." : "Search games...",
   recent: vi ? "⏱ Chơi gần đây" : "⏱ Recently played",
   clear: vi ? "Xoá" : "Clear",
@@ -40,7 +55,7 @@ const filters = [
 const filterLabels = Object.fromEntries(filters.map((f) => [f.id, `${f.icon} ${f.label}`]));
 
 const rows = categories
-  .map((c) => ({ ...c, games: all.filter((g) => g.categories.includes(c.id)) }))
+  .map((c) => ({ ...c, games: playable.filter((g) => g.categories.includes(c.id)) }))
   .filter((r) => r.games.length > 0);
 ---
 
@@ -118,7 +133,7 @@ const rows = categories
             <section>
               <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-lg font-bold text-white">
-                  {r.icon} {r[lang]}
+                  {r.icon} {r.h2[lang]}
                 </h2>
                 <button type="button" data-goto={r.id} class="text-xs text-purple-300 hover:text-purple-200">
                   {t.seeAll}
@@ -132,6 +147,17 @@ const rows = categories
             </section>
           ))
         }
+
+        {soon.length > 0 && (
+          <section>
+            <h2 class="mb-3 text-lg font-bold text-white">{t.soon}</h2>
+            <div class="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+              {soon.map((g) => (
+                <GameCard game={g} lang={lang} variant="row" />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <AdSlot slot="portal" />
@@ -146,6 +172,11 @@ const rows = categories
           {all.map((g) => <GameCard game={g} lang={lang} />)}
         </div>
         <p data-grid-empty class="hidden py-16 text-center text-white/50">{t.empty}</p>
+      </section>
+
+      <section class="mt-16 max-w-3xl">
+        <h2 class="text-xl font-bold text-white">{t.aboutTitle}</h2>
+        {t.about.map((p) => <p class="mt-3 text-sm leading-relaxed text-white/65">{p}</p>)}
       </section>
     </div>
 
@@ -252,10 +283,11 @@ const rows = categories
   }
 
   document.addEventListener("click", (e) => {
-    const card = e.target.closest(".game-card[data-playable='1']");
-    if (!card) return;
+    const link = e.target.closest(".game-card[data-playable='1'] a[data-play], a.game-card[data-playable='1']");
+    if (!link) return;
+    const card = link.closest(".game-card");
     // External games open on their own site, so count the play here.
-    if (card.target === "_blank") window.GoriantCloud?.trackPlay(card.dataset.slug, "portal");
+    if (link.target === "_blank") window.GoriantCloud?.trackPlay(card.dataset.slug, "portal");
     const slug = card.dataset.slug;
     const recent = [slug, ...readRecent().filter((s) => s !== slug)].slice(0, MAX_RECENT);
     try {

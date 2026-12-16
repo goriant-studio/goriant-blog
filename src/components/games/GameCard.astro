@@ -1,5 +1,5 @@
 ---
-import { categories, isExternal, primaryUrl, type Game, type Lang } from "../../data/games";
+import { categories, detailUrl, isExternal, primaryUrl, type Game, type Lang } from "../../data/games";
 import GameArt from "./GameArt.astro";
 
 interface Props {
@@ -19,15 +19,16 @@ const badgeStyle: Record<string, { label: string; cls: string }> = {
 };
 const href = primaryUrl(game, lang);
 const external = isExternal(href);
+// The art plays the game; the name opens the game page, so the indexable page gets the internal link
+// (/play/ is noindex). web-seo-task.md W1.1.
+const page = game.hasPage !== false && game.page ? detailUrl(game, lang) : undefined;
+const nameHref = page ?? href;
 const badge = game.badge ? badgeStyle[game.badge] : null;
 const cats = categories.filter((c) => game.categories.includes(c.id));
 const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} ${c.vi}`).join(" ")}`.toLowerCase();
 ---
 
-<a
-  href={href}
-  target={external ? "_blank" : undefined}
-  rel={external ? "noopener" : undefined}
+<div
   class:list={[
     "game-card group",
     variant === "row" && "w-44 shrink-0 snap-start sm:w-56",
@@ -38,7 +39,13 @@ const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} $
   data-search={searchText}
   data-playable={game.playable ? "1" : "0"}
 >
-  <div
+  <a
+    href={href}
+    target={external ? "_blank" : undefined}
+    rel={external ? "noopener" : undefined}
+    data-play
+    aria-label={game.name[lang]}
+    tabindex="-1"
     class="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-white/5
            transition duration-300 group-hover:-translate-y-1 group-hover:border-white/30
            group-hover:shadow-[0_10px_30px_-10px_rgba(166,0,244,0.6)]"
@@ -65,11 +72,13 @@ const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} $
         {game.playable ? "▶" : "ℹ"}
       </span>
     </div>
-  </div>
+  </a>
 
   <div class="mt-2 px-0.5">
-    <h3 class="truncate text-sm font-semibold text-white group-hover:text-purple-300">
-      {game.name[lang]}
+    <h3 class="truncate text-sm font-semibold text-white">
+      <a href={nameHref} target={isExternal(nameHref) ? "_blank" : undefined} rel={isExternal(nameHref) ? "noopener" : undefined} class="hover:text-purple-300">
+        {game.name[lang]}
+      </a>
     </h3>
     <p class="truncate text-xs text-white/50">
       {cats.map((c) => c[lang]).join(" · ")}
@@ -77,4 +86,4 @@ const searchText = `${game.name.en} ${game.name.vi} ${cats.map((c) => `${c.en} $
     <!-- Filled client-side by GamesPortal from /api/games/stats -->
     <p data-stats class="hidden truncate text-[11px] text-white/40"></p>
   </div>
-</a>
+</div>
