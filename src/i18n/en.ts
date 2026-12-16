@@ -73,7 +73,7 @@ export default {
     blog: "Devlog",
     follow: "Follow us",
     facebook: "Facebook Page",
-    meta: "Indie project · Built with Godot & Astro",
+    meta: "Indie project · Web games in Three.js, Phaser & Godot",
   },
   support: {
     footerLink: "Support Goriant",

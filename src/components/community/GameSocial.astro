@@ -26,12 +26,14 @@ const t = (lang === "en" ? en : vi).community;
     aria-pressed="false"
     class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-white/80 transition hover:bg-white/10 disabled:opacity-50"
   >
-    <span data-heart>🤍</span> <span data-like-label>{t.like}</span> · <span data-likes>–</span>
+    <span data-heart>🤍</span> <span data-like-label>{t.like}</span><span data-likes-wrap class="hidden"> · <span data-likes></span></span>
   </button>
-  <span>▶ <span data-plays>–</span> {t.plays}</span>
+  <span data-plays-wrap class="hidden">▶ <span data-plays></span> {t.plays}</span>
 </div>
 
 <script>
+  import { MIN_PUBLIC } from "../../lib/social-proof";
+
   for (const root of document.querySelectorAll<HTMLElement>(".game-social")) {
     const cloud = (window as any).GoriantCloud;
     if (!cloud) continue;
@@ -43,8 +45,11 @@ const t = (lang === "en" ? en : vi).community;
     let signedIn = false;
 
     const render = (s: { plays: number; likes: number; liked: boolean }) => {
+      // Counters stay hidden until they are big enough to help (lib/social-proof.ts).
       $("[data-plays]").textContent = fmt.format(s.plays);
+      $("[data-plays-wrap]").classList.toggle("hidden", s.plays < MIN_PUBLIC.plays);
       $("[data-likes]").textContent = fmt.format(s.likes);
+      $("[data-likes-wrap]").classList.toggle("hidden", s.likes < MIN_PUBLIC.likes);
       $("[data-heart]").textContent = s.liked ? "❤️" : "🤍";
       $("[data-like-label]").textContent = s.liked ? t.liked : t.like;
       btn.setAttribute("aria-pressed", String(s.liked));

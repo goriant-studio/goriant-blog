@@ -153,7 +153,13 @@ const switchHrefs = Object.fromEntries(
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
-      gtag('config', 'G-NKK2J5VMHS');
+      // After the goriant.com/ language redirect, the real referrer comes from sessionStorage (pages/index.astro).
+      try {
+        window.__gtRef = sessionStorage.getItem('gt_ref');
+        if (window.__gtRef !== null) sessionStorage.removeItem('gt_ref');
+      } catch (e) {}
+      if (window.__gtRef) gtag('config', 'G-NKK2J5VMHS', { page_referrer: window.__gtRef });
+      else gtag('config', 'G-NKK2J5VMHS');
     </script>
     <TrafficBeacon />
   </head>
