@@ -253,6 +253,16 @@ export const games: Game[] = [
     accent: "cyan",
     // A splash on itch.io that sends players here (no game code on itch).
     stores: { itch: "https://mrkingdom75.itch.io/neon-survivor" },
+    // 60 s trailer made by goriant-tasty-twin/neon-survivor/store/trailer/ (bot gameplay, music in code). Devlog #4.
+    trailer: {
+      youtubeId: "tSVV6YcUsZY",
+      uploadDate: "2026-12-16",
+      title: { en: "Neon Survivor trailer", vi: "Trailer Neon Survivor" },
+      description: {
+        en: "60 seconds of Neon Survivor: endless cyber swarms, 4-player co-op with the Laser Tether, Fire, Ice and Volt elemental reactions and colossal bosses. Free in your browser, on PC or phone.",
+        vi: "60 giây Neon Survivor: bầy quái cyber bất tận, co-op 4 người với tia Laser Tether, phản ứng nguyên tố Lửa, Băng, Điện và những con boss khổng lồ. Chơi miễn phí trên trình duyệt, PC hay điện thoại.",
+      },
+    },
     // seo-task.md S0.3/S0.4: made by scripts/neon-seo-assets.mjs from the gameplay GIF.
     ogImage: "/images/neon-survivor-og.jpg",
     screenshot: "/images/neon-survivor-screenshot.jpg",
