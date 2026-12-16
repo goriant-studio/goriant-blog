@@ -16,7 +16,7 @@ Từ hôm nay, trailer, clip gameplay, Shorts và các bản cập nhật của 
   <iframe src="https://www.youtube-nocookie.com/embed/tSVV6YcUsZY" title="Trailer Neon Survivor" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 </div>
 
-👉 **[Xem trên YouTube](https://www.youtube.com/watch?v=tSVV6YcUsZY)** · **[Đăng ký kênh](https://www.youtube.com/@lucasaivibecoding)** · **[Chơi miễn phí tại neon.goriant.com](https://neon.goriant.com)**
+👉 **[Xem trên YouTube](https://www.youtube.com/watch?v=tSVV6YcUsZY)** · **[Đăng ký kênh](https://www.youtube.com/@goriantgaming)** · **[Chơi miễn phí tại neon.goriant.com](https://neon.goriant.com)**
 
 Tin vui thứ hai mới là chuyện đáng kể: **trailer này không có một cảnh nào được quay tay, và không qua phần mềm dựng phim nào.** Người chơi là bot, máy quay là trình duyệt chạy ngầm, nhạc được viết bằng code từng mẫu âm thanh một, còn khâu dựng là một script. Bài này kể lại cách tụi mình làm.
 
@@ -116,7 +116,7 @@ Không phải lần quay nào cũng ổn:
 - **Một video chơi trọn một lượt**, từ màn 1 tới boss cuối.
 - **Clip cập nhật** mỗi khi Neon có tính năng mới.
 
-Nếu thấy hay, bạn **[đăng ký kênh](https://www.youtube.com/@lucasaivibecoding)** và để lại bình luận dưới trailer nha. Bạn muốn xem cảnh nào tiếp theo? Tụi mình đọc hết.
+Nếu thấy hay, bạn **[đăng ký kênh](https://www.youtube.com/@goriantgaming)** và để lại bình luận dưới trailer nha. Bạn muốn xem cảnh nào tiếp theo? Tụi mình đọc hết.
 
 Còn nếu xem trailer xong muốn vào chơi luôn:
 

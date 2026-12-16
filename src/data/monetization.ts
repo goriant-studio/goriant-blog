@@ -38,7 +38,7 @@ export const community = {
   /** Invite link, e.g. "https://discord.gg/xxxx". Devlogs are posted there by the DISCORD_WEBHOOK_URL secret. */
   discordUrl: "",
   /** Channel URL for devlog clips / Shorts (T3.6). */
-  youtubeUrl: "https://www.youtube.com/@lucasaivibecoding",
+  youtubeUrl: "https://www.youtube.com/@goriantgaming",
 };
 
 export const supportConfigured = () =>

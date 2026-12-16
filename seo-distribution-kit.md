@@ -90,7 +90,7 @@ Launch posts for the game itself (players, not developers). Attach the gameplay 
 ## S4.4 YouTube trailer
 
 **Done 2026-12-16:** 60 s trailer at https://www.youtube.com/watch?v=tSVV6YcUsZY (channel
-https://www.youtube.com/@lucasaivibecoding), embedded on the game page via `trailer` in `src/data/games.ts`, announced
+https://www.youtube.com/@goriantgaming), embedded on the game page via `trailer` in `src/data/games.ts`, announced
 in Neon Survivor Devlog #4. Made by `goriant-tasty-twin/neon-survivor/store/trailer/` (record-clip.mjs, music.mjs,
 build-trailer.mjs). The text below is what was used.
 
