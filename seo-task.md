@@ -129,7 +129,7 @@ mọi biến thể "neon protocol" (đã bỏ tên).
       `offers: {"@type":"Offer","price":0,"priceCurrency":"USD","availability":"https://schema.org/InStock"}`,
       `gamePlatform: ["Web browser","Mobile browser"]`, `keywords: "co-op, bullet heaven, survivors-like, browser game"`.
       **Không thêm `aggregateRating`** cho đến khi có đánh giá thật. Kiểm tra bằng Rich Results Test sau khi deploy.
-- [~] **S0.5 GIF → video.** Xuất `neon-survivor-gameplay.mp4` + `.webm` (ffmpeg, < 500 KB) + poster JPG; preview dùng
+- [~] **S0.5 GIF → video.** (2026-12-16: ffmpeg đã cài, có thể làm tiếp.) Xuất `neon-survivor-gameplay.mp4` + `.webm` (ffmpeg, < 500 KB) + poster JPG; preview dùng
       `<video autoplay muted loop playsinline poster>`. Giữ GIF cho itch.io.
 - [x] **S0.6 Alt ảnh** chứa từ khoá tầng 1 một cách tự nhiên: vd "Neon Survivor co-op gameplay: two players linked by a
       laser tether fight a boss in the browser".
@@ -210,13 +210,13 @@ Mỗi bài link về trang game, anchor chứa từ khoá tầng 1 (vd "Neon Sur
 
 Mọi nơi đều dùng đúng tên **Neon Survivor** và link về `goriant.com/en/games/neon-survivor/`.
 
-- [ ] **S4.1** CrazyGames (devlog 03 đã chuẩn bị), Newgrounds, GameDistribution; thêm URL vào `stores` → tự vào `sameAs`.
-- [ ] **S4.2** itch.io: tag `bullet-heaven`, `co-op`, `survivors-like`, `multiplayer`, `browser`, `cyberpunk`;
+- [~] **S4.1** CrazyGames (devlog 03 đã chuẩn bị), Newgrounds, GameDistribution; thêm URL vào `stores` → tự vào `sameAs`.
+- [x] **S4.2** itch.io: tag `bullet-heaven`, `co-op`, `survivors-like`, `multiplayer`, `browser`, `cyberpunk`;
       "Multiplayer: Server-based"; tên trang đúng "Neon Survivor".
-- [ ] **S4.3** Reddit: r/WebGames, r/playmygame, r/IndieGaming, r/survivorslikes — GIF + link trang goriant.com.
-- [ ] **S4.4** Trailer 30–60 s trên YouTube, title `Neon Survivor — Free Co-op Bullet Heaven Browser Game (Trailer)`,
+- [~] **S4.3** Reddit: r/WebGames, r/playmygame, r/IndieGaming, r/survivorslikes — GIF + link trang goriant.com.
+- [x] **S4.4** Trailer 30–60 s trên YouTube, title `Neon Survivor — Free Co-op Bullet Heaven Browser Game (Trailer)`,
       nhúng vào trang game + schema `VideoObject` (`thumbnailUrl`, `uploadDate`, `embedUrl`).
-- [ ] **S4.5** Nhóm Facebook game Việt / Voz: post bản VI, link `/vi/games/neon-survivor/`.
+- [~] **S4.5** Nhóm Facebook game Việt / Voz: post bản VI, link `/vi/games/neon-survivor/`.
 
 **Kết quả P4 (2026-12-15): phần code xong, phần đăng/upload là việc của anh.** Mọi nội dung copy sẵn ở
 `seo-distribution-kit.md` (mỗi link có UTM riêng):
@@ -230,6 +230,17 @@ Mọi nơi đều dùng đúng tên **Neon Survivor** và link về `goriant.com
   field `trailer` trong `games.ts`: điền id YouTube là trang game tự nhúng video + schema `VideoObject`.
 - S4.5: bài tiếng Việt cho nhóm Facebook / Voz.
 - Các ô S4.x để mở cho tới khi anh đăng xong.
+
+**Cập nhật P4 (2026-12-16):**
+- S4.1 [~]: CrazyGames đã submit 15/12, đang chờ duyệt. Newgrounds, GameDistribution, Poki chưa làm.
+- S4.2 [x]: trang itch.io đã đổi tên, tag, mô tả và ảnh bìa mới.
+- S4.3 [~]: đã đăng r/WebGames (link post tới `/play/`). Còn r/playmygame, r/IndieGaming, r/survivorslikes; điền
+  `reddit.account` + `lastPosted` trong `channels.ts`.
+- S4.4 [x]: trailer 60 s https://www.youtube.com/watch?v=tSVV6YcUsZY (làm bằng `neon-survivor/store/trailer/`), nhúng
+  trên trang game với schema `VideoObject` (goriant-blog#70), công bố ở Devlog #4. Kênh đổi thành **Goriant Gaming**
+  (@goriantgaming) với banner + avatar mới (`brand/youtube/`), link trên site và `sameAs` của Organization đã trỏ về
+  kênh (goriant-blog#71). 3 Shorts dọc (tether, reactions, boss) đã dựng bằng `build-shorts.mjs`, chờ đăng.
+- S4.5 [~]: đã đăng Voz box PC Gaming, đang chờ mod duyệt (link trong `seo-distribution-kit.md`). Nhóm Facebook chưa đăng.
 
 ## P5 — Đo lường
 
