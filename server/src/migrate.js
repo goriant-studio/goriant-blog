@@ -367,6 +367,8 @@ await pool.query(`
     value      real
   );
   create index if not exists page_events_day_idx on page_events (day, kind);
+  -- notfound: detail = where the visitor came from; jserror: detail = file:line:col (or the game iframe)
+  alter table page_events add column if not exists detail text;
 
   -- page_clicks (first release) was renamed page_events: move its rows over once, then drop it.
   do $$ begin
@@ -388,6 +390,38 @@ await pool.query(`
   create index if not exists traffic_notes_day_idx on traffic_notes (day);
 `);
 console.log('page_views: ok');
+
+// Google Search Console, copied daily by scripts/gsc-sync.mjs (the Google key stays in GitHub secrets).
+// gsc_days = site totals per day; gsc_rows = per day, query and page (Google leaves out rare / anonymised queries).
+await pool.query(`
+  create table if not exists gsc_days (
+    day         date    primary key,
+    clicks      integer not null,
+    impressions integer not null,
+    ctr         real    not null,
+    position    real
+  );
+  create table if not exists gsc_rows (
+    day         date    not null,
+    query       text    not null,
+    page        text    not null,
+    clicks      integer not null,
+    impressions integer not null,
+    position    real    not null,
+    primary key (day, query, page)
+  );
+  create index if not exists gsc_rows_day_idx on gsc_rows (day);
+  create table if not exists gsc_sync (
+    id         integer     primary key check (id = 1),
+    synced_at  timestamptz not null,
+    site       text,
+    first_day  date,
+    last_day   date,
+    rows       integer,
+    note       text
+  );
+`);
+console.log('gsc: ok');
 
 // Proactive marketing (phase A): behaviour events, per-user traits, outreach log + holdout, reminder opt-out.
 await pool.query(`

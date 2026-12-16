@@ -192,4 +192,64 @@ assert.ok((await req('GET', '/api/admin/traffic/notes?days=7')).json.notes.some(
 assert.equal((await req('DELETE', `/api/admin/traffic/notes/${note.json.note.id}`)).status, 204);
 assert.ok(!(await req('GET', '/api/admin/traffic/notes?days=7')).json.notes.some((n) => n.id === note.json.note.id));
 
+// ---- errors: 404s and JS errors ----
+const pvE = `pve${RUN}bbbbbbbb`;
+const sidE = `sif${RUN}bbbbbbbb`;
+const lost = `/vi/blog/ci-missing-${RUN}`;
+assert.equal((await pvBeacon(bua, { t: 'view', pv: pvE, sid: sidE, cid, path: lost, prev: postPath })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvE, kind: 'notfound', target: lost, detail: `https://goriant.com${postPath}?x=1` })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvE, kind: 'notfound', target: lost })).counted, '0', 'one 404 per view');
+const errMsg = `TypeError: ci ${RUN} is not a function`;
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvE, kind: 'jserror', target: `${errMsg} at https://goriant.com/a.js?token=secret`, detail: 'game:/games/Maze/index.html /games/Maze/x.js:1:2' })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'event', pv: pvE, kind: 'jserror', target: '' })).status, 400);
+const er = await req('GET', '/api/admin/traffic/errors?days=1');
+assert.equal(er.status, 200, er.text);
+const nf = er.json.notFound.find((x) => x.path === lost);
+assert.ok(nf, JSON.stringify(er.json.notFound));
+assert.deepEqual(nf.internal_from, [postPath]);
+const je = er.json.jsErrors.find((x) => x.message.startsWith(errMsg));
+assert.ok(je, JSON.stringify(er.json.jsErrors));
+assert.ok(!je.message.includes('token'), 'query strings are dropped from error text');
+assert.equal(je.detail, 'game:/games/Maze/index.html /games/Maze/x.js:1:2');
+assert.equal(er.json.daily.length, 1);
+
+// Alerts: the endpoint answers (today's events are not "yesterday", so they do not show yet).
+const al = await req('GET', '/api/admin/traffic/alerts');
+assert.equal(al.status, 200, al.text);
+assert.ok(Array.isArray(al.json.alerts));
+assert.ok(al.json.alerts.every((a) => a.icon && a.text));
+
+// ---- Search Console copy: upload (admin session or BRIEF_TOKEN), then the report ----
+assert.equal((await fetch(`${B}/api/admin/brief/gsc`, { headers: { Origin: ORIGIN } })).status, 401);
+const gday = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+const q1 = `ci query ${RUN}`;
+for (const [n, impressions, clicks, pos] of [[40, 50, 1, 14], [5, 200, 2, 9.5], [4, 300, 3, 9]]) {
+  const up = await req('POST', '/api/admin/brief/gsc', {
+    site: 'sc-domain:ci.example', day: gday(n), totals: { clicks, impressions, ctr: clicks / impressions, position: pos },
+    rows: [{ query: q1, page: 'https://goriant.com/vi/', clicks, impressions, position: pos }],
+  });
+  assert.equal(up.status, 200, up.text);
+  assert.equal(up.json.rows, 1);
+}
+// Uploading a day again replaces it.
+assert.equal((await req('POST', '/api/admin/brief/gsc', {
+  site: 'sc-domain:ci.example', day: gday(4), totals: { clicks: 3, impressions: 300, ctr: 0.01, position: 9 },
+  rows: [{ query: q1, page: 'https://goriant.com/vi/', clicks: 3, impressions: 300, position: 9 }],
+})).json.rows, 1);
+assert.equal((await req('POST', '/api/admin/brief/gsc', { day: 'nope' })).status, 400);
+assert.equal((await req('POST', '/api/admin/brief/gsc', { site: 'sc-domain:ci.example', note: 'ci note' })).status, 200);
+assert.equal((await req('GET', '/api/admin/brief/gsc')).json.last_day, gday(4));
+assert.equal((await req('GET', '/api/admin/traffic/search-console?days=3')).status, 400);
+const gs = await req('GET', '/api/admin/traffic/search-console?days=28');
+assert.equal(gs.status, 200, gs.text);
+assert.equal(gs.json.end, gday(4));
+assert.equal(gs.json.sync.note, 'ci note');
+assert.equal(gs.json.daily.length, 28);
+assert.deepEqual([gs.json.totals.clicks, gs.json.totals.impressions], [5, 500]);
+assert.deepEqual([gs.json.previous.clicks, gs.json.previous.impressions], [1, 50]);
+const gq = gs.json.queries.find((x) => x.query === q1);
+assert.deepEqual([gq.clicks, gq.impressions, gq.position, gq.prev_clicks, gq.prev_position, gq.top_page], [5, 500, 9.2, 1, 14, 'https://goriant.com/vi/']);
+assert.ok(gs.json.near.some((x) => x.query === q1));
+assert.ok(gs.json.lowCtr.some((x) => x.query === q1));
+
 console.log('traffic test passed');

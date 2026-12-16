@@ -1,6 +1,7 @@
 ---
 // Traffic sources + behaviour beacons (see server/src/traffic.js and /admin/traffic/). Put it in every page <head>.
-// Other scripts report events with window.gtEvent(kind, target, value?): play, signup, subscribe, search.
+// Other scripts report events with window.gtEvent(kind, target, value?, detail?): play, signup, subscribe, search,
+// notfound (404.astro). JavaScript errors on the page and in same-origin game iframes are reported here.
 ---
 <script is:inline>
   (function () {
@@ -51,9 +52,53 @@
         t: "view", pv: pv, sid: sid, cid: cid, path: location.pathname + location.search,
         prev: own && prev ? prev : "", ref: own ? "" : ref, lang: document.documentElement.lang,
       });
-      window.gtEvent = function (kind, target, value) {
-        try { send("/api/track/pv", { t: "event", pv: pv, kind: kind, target: String(target), value: value }); } catch (e) {}
+      window.gtEvent = function (kind, target, value, detail) {
+        try { send("/api/track/pv", { t: "event", pv: pv, kind: kind, target: String(target), value: value, detail: detail }); } catch (e) {}
       };
+
+      // JavaScript errors: at most 5 different messages per page view. Games in same-origin iframes are watched
+      // too (their errors carry "game:<src>"); cross-origin games (neon.goriant.com) are out of reach.
+      var errSeen = {}, errCount = 0;
+      var where = function (file, line, col) {
+        if (!file) return "";
+        try { file = new URL(file, location.href).pathname; } catch (e) {}
+        return file + (line ? ":" + line + (col ? ":" + col : "") : "");
+      };
+      var reportError = function (msg, at) {
+        msg = String(msg || "").slice(0, 300);
+        if (!msg || errSeen[msg] || errCount >= 5) return;
+        if (/^Script error\.?$/.test(msg)) return; // cross-origin script: no details to act on
+        errSeen[msg] = 1;
+        errCount++;
+        window.gtEvent("jserror", msg, null, at);
+      };
+      var watch = function (win, tag) {
+        win.addEventListener("error", function (e) {
+          if (e.target && e.target !== win && e.target.tagName) return; // failed <img>/<script> loads: not JS errors
+          reportError(e.message || (e.error && e.error.message), (tag ? tag + " " : "") + where(e.filename, e.lineno, e.colno));
+        });
+        win.addEventListener("unhandledrejection", function (e) {
+          var r = e.reason;
+          reportError("Unhandled promise: " + (r && (r.message || r)), tag || "");
+        });
+      };
+      watch(window, "");
+      var watchFrame = function (f) {
+        var hook = function () {
+          try {
+            var w = f.contentWindow;
+            if (!w || w.__gtWatched) return;
+            w.__gtWatched = 1;
+            var src = f.getAttribute("src") || "";
+            watch(w, "game:" + where(src));
+          } catch (e) {} // cross-origin iframe
+        };
+        f.addEventListener("load", hook);
+        hook();
+      };
+      document.addEventListener("DOMContentLoaded", function () {
+        Array.prototype.forEach.call(document.querySelectorAll("iframe"), watchFrame);
+      });
 
       // Web vitals (p75 shown in the admin): LCP, INP (slowest interaction), CLS (largest burst), FCP, TTFB.
       var vitals = {};

@@ -102,6 +102,8 @@ const clip = (s, max = 60) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
 const safe = (s, max) =>
   clip(String(s ?? '—').replace(/[<>@#\[\]()]/g, '').replace(/\s+/g, ' '), max).replace(/[\\`*_~|]/g, '\\$&');
 const WIN_LABEL = { 1: 'Hôm qua', 7: '7 ngày', 28: '28 ngày' };
+// Server-written alert text holds visitor-supplied names (sources, paths, error messages): no pings or formatting.
+const plain = (s) => String(s ?? '').replace(/[<>@#]/g, '').replace(/[\\`*_~|]/g, '\\$&');
 
 function alerts(data, cad, google = {}) {
   const out = [];
@@ -134,6 +136,8 @@ function alerts(data, cad, google = {}) {
   if (w1 && w1.visits === 0) out.push('🔴 Hôm qua không ghi nhận lượt vào nào: kiểm tra TrafficBeacon / `/api/track`.');
   if (w7 && w7.prev_visits >= DROP_MIN_PREV && w7.visits <= w7.prev_visits * (1 - DROP_SHARE))
     out.push(`🟠 Lượt vào 7 ngày giảm ${Math.round((1 - w7.visits / w7.prev_visits) * 100)}% so với 7 ngày trước.`);
+  // Unusual traffic, new sources, surges, new JS errors, broken links: rules in server/src/traffic.js (ALERT_RULES).
+  for (const a of data.traffic_alerts ?? []) out.push(`${a.icon} ${plain(a.text)}`);
   const failed = data.outreach.filter((r) => r.failed > 0);
   if (failed.length) out.push(`🟠 Campaign gửi lỗi: ${failed.map((r) => `${r.campaign} (${r.failed})`).join(', ')}.`);
   for (const ch of data.channels)
@@ -263,6 +267,21 @@ function render(data, cad, today, error, google = { errors: {} }) {
             )
           : ['- Chưa có lượt chơi nào bắt đầu từ bài blog.']),
       );
+    }
+
+    if (data.errors) {
+      const e = data.errors;
+      L.push('', `## Lỗi (${e.days} ngày)`);
+      L.push(`- ${n(e.sessions_with_error)} / ${n(e.sessions)} phiên gặp lỗi JavaScript.`);
+      if (e.js.length) {
+        L.push('- **Lỗi JavaScript:**');
+        L.push(...e.js.map((r) => `  - ${safe(r.message, 100)}: ${n(r.n)} lần, ${n(r.sessions)} phiên${r.page ? ` (${safe(r.page)})` : ''}`));
+      }
+      if (e.not_found.length) {
+        L.push('- **Trang 404:**');
+        L.push(...e.not_found.map((r) => `  - ${safe(r.path)}: ${n(r.hits)} lần${r.internal_from.length ? `, link từ ${r.internal_from.map((x) => safe(x)).join(', ')}` : ''}`));
+      }
+      if (!e.js.length && !e.not_found.length) L.push('- Không có lỗi nào được ghi.');
     }
 
     L.push('', '## Game (7 ngày)');

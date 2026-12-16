@@ -69,6 +69,22 @@ async function post(url, body, what) {
 }
 
 export const googleConfigured = () => !!process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+export const gscSite = () => process.env.GSC_SITE || 'sc-domain:goriant.com';
+
+/** One Search Console searchAnalytics.query call on GSC_SITE (used by gsc-sync.mjs). */
+export const gscQuery = (body) =>
+  post(`https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(gscSite())}/searchAnalytics/query`, body, 'Search Console');
+
+/** Properties the service account can read: [{ siteUrl, permissionLevel }] (to explain an empty result). */
+export async function gscSites() {
+  const res = await fetch('https://searchconsole.googleapis.com/webmasters/v3/sites', {
+    headers: { Authorization: `Bearer ${await accessToken()}` },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Search Console sites: HTTP ${res.status} ${json.error?.message?.slice(0, 160) ?? ''}`);
+  return json.siteEntry ?? [];
+}
 
 /**
  * → { start, end, totals, prev, queries: top 10, pages: top 10, lowCtr: [{ page, query, impressions, ctr, position }],
