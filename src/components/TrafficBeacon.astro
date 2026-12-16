@@ -1,23 +1,99 @@
 ---
-// Traffic sources beacon (see server/src/traffic.js and /admin/traffic/). Put it in every page <head>.
+// Traffic sources + behaviour beacons (see server/src/traffic.js and /admin/traffic/). Put it in every page <head>.
 ---
 <script is:inline>
   (function () {
     try {
       var api = window.GORIANT_API_URL;
       if (!api && location.hostname !== "goriant.com") return; // no dev/preview noise in production stats
+      if (/^\/admin(\/|$)/.test(location.pathname)) return;
+      var base = (api || "https://api.goriant.com").replace(/\/$/, "");
+      var send = function (path, data) {
+        var body = JSON.stringify(data), url = base + path;
+        if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain" })))) {
+          fetch(url, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+        }
+      };
       var ref = document.referrer, own = false;
       try { own = !!ref && /(^|\.)goriant\.com$|^localhost$/.test(new URL(ref).hostname); } catch (e) {}
+
+      // ---- 1. traffic source: once per visit ----
       var tagged = /[?&](utm_[a-z]+|gclid|fbclid|ttclid|msclkid)=/.test(location.search);
       // A new visit = a tagged link, an arrival from another site, or the first referrer-less page of this tab.
       // Moving between our own pages is never a new visit (the server also merges repeats within 30 min).
-      if (!tagged && (own || (!ref && sessionStorage.getItem("gt_visit")))) return;
-      sessionStorage.setItem("gt_visit", "1");
-      var body = JSON.stringify({ ref: own ? "" : ref, url: location.pathname + location.search, lang: document.documentElement.lang });
-      var url = (api || "https://api.goriant.com").replace(/\/$/, "") + "/api/track";
-      if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: "text/plain" })))) {
-        fetch(url, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+      if (tagged || !(own || (!ref && sessionStorage.getItem("gt_visit")))) {
+        sessionStorage.setItem("gt_visit", "1");
+        send("/api/track", { ref: own ? "" : ref, url: location.pathname + location.search, lang: document.documentElement.lang });
       }
+
+      // ---- 2. behaviour: every page view, its engaged time, scroll depth and outbound clicks ----
+      var rid = function () {
+        var a = new Uint8Array(12);
+        crypto.getRandomValues(a);
+        return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      };
+      var now = Date.now(), IDLE = 30 * 60 * 1000;
+      var cid = localStorage.getItem("gt_cid");
+      if (!cid) localStorage.setItem("gt_cid", (cid = rid()));
+      var sid = sessionStorage.getItem("gt_sid"), last = +sessionStorage.getItem("gt_last") || 0;
+      // A tagged link or another site starts a new session, like a new visit above.
+      if (!sid || now - last > IDLE || tagged || (ref && !own)) sid = rid();
+      var prev = sessionStorage.getItem("gt_path");
+      sessionStorage.setItem("gt_sid", sid);
+      sessionStorage.setItem("gt_last", String(now));
+      sessionStorage.setItem("gt_path", location.pathname);
+      var pv = rid();
+      send("/api/track/pv", {
+        t: "view", pv: pv, sid: sid, cid: cid, path: location.pathname + location.search,
+        prev: own && prev ? prev : "", ref: own ? "" : ref, lang: document.documentElement.lang,
+      });
+
+      // Engaged time = visible and active in the last minute (input, scroll, or playing with the keyboard).
+      var engaged = 0, tick = performance.now(), lastInput = tick, maxScroll = 0, sent = -1;
+      var active = function () { return document.visibilityState === "visible" && performance.now() - lastInput < 60000; };
+      var count = function () {
+        var t = performance.now();
+        if (active()) engaged += t - tick;
+        tick = t;
+      };
+      var onInput = function () { count(); lastInput = performance.now(); };
+      var onScroll = function () {
+        onInput();
+        var h = document.documentElement.scrollHeight;
+        var p = h > 0 ? Math.min(100, Math.round(((scrollY + innerHeight) / h) * 100)) : 100;
+        if (p > maxScroll) maxScroll = p;
+      };
+      ["pointerdown", "keydown", "touchstart", "mousemove", "wheel"].forEach(function (e) {
+        addEventListener(e, onInput, { passive: true, capture: true });
+      });
+      addEventListener("scroll", onScroll, { passive: true });
+      addEventListener("load", onScroll);
+      var leave = function () {
+        count();
+        var ms = Math.round(engaged);
+        if (ms === sent) return;
+        sent = ms;
+        sessionStorage.setItem("gt_last", String(Date.now()));
+        send("/api/track/pv", { t: "leave", pv: pv, ms: ms, scroll: maxScroll });
+      };
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") leave();
+        else { tick = performance.now(); lastInput = tick; }
+      });
+      addEventListener("pagehide", leave);
+
+      // Links to other sites, and anything marked data-track="name".
+      document.addEventListener("click", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest("[data-track], a[href]") : null;
+        if (!el) return;
+        var tag = el.getAttribute("data-track");
+        if (tag) return send("/api/track/pv", { t: "click", pv: pv, kind: "cta", target: tag });
+        var u;
+        try { u = new URL(el.href, location.href); } catch (err) { return; }
+        if ((u.protocol === "http:" || u.protocol === "https:") && !/(^|\.)goriant\.com$/.test(u.hostname) && u.hostname !== location.hostname) {
+          send("/api/track/pv", { t: "click", pv: pv, kind: "outbound", target: u.href });
+        }
+      }, true);
     } catch (e) {}
   })();
 </script>

@@ -1,10 +1,11 @@
 ---
 // Nguồn truy cập: khách đến từ đâu (referrer + UTM). Mỗi lượt vào site là một dòng, không phải mỗi trang.
+// Hành vi: mỗi lượt xem trang (thời gian, độ cuộn, trang trước, click ra ngoài) — GET /api/admin/traffic/behavior.
 // Dữ liệu: GET /api/admin/traffic (server/src/traffic.js), ghi bởi components/TrafficBeacon.astro.
 import AdminLayout from "../../layouts/AdminLayout.astro";
 ---
 
-<AdminLayout title="Nguồn truy cập">
+<AdminLayout title="Nguồn truy cập & hành vi">
   <div class="space-y-8">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -96,6 +97,90 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
             <tbody id="tr-recent"></tbody>
           </table>
         </div>
+      </section>
+    </div>
+
+    <!-- ---- Hành vi: khách làm gì sau khi vào (GET /api/admin/traffic/behavior) ---- -->
+    <p id="bh-status" class="text-sm text-red-300"></p>
+    <div id="bh-body" hidden class="space-y-8 border-t border-white/10 pt-8">
+      <div>
+        <h2 class="text-2xl font-bold">Hành vi</h2>
+        <p class="mt-1 max-w-3xl text-sm text-neutral-400">
+          Khách làm gì sau khi vào: xem mấy trang, ở lại bao lâu, cuộn tới đâu, đi trang nào tiếp, bấm gì. Một <b>phiên</b> là
+          chuỗi trang trong một tab, ngắt khi bỏ đi quá 30 phút hoặc vào lại từ link khác. <b>Thời gian</b> chỉ tính lúc tab đang mở
+          và khách còn thao tác (trong 1 phút gần nhất). <b>Thoát ngay</b> = chỉ xem 1 trang và ở dưới 10 giây. Bộ lọc nguồn ở trên
+          áp dụng theo trang đầu tiên của phiên. Dữ liệu bắt đầu có từ lúc bật tính năng này.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6" id="bh-kpis"></div>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h3 class="mb-3 text-lg font-semibold">Phiên kéo dài bao lâu</h3>
+          <div id="bh-durations"></div>
+        </section>
+        <section>
+          <h3 class="mb-3 text-lg font-semibold">Mỗi phiên xem mấy trang</h3>
+          <div id="bh-depth"></div>
+        </section>
+      </div>
+
+      <section>
+        <h3 class="mb-1 text-lg font-semibold">Giờ cao điểm</h3>
+        <p class="mb-3 text-xs text-neutral-500">Số phiên theo giờ Việt Nam. Ô càng đậm càng đông.</p>
+        <div class="overflow-x-auto"><div id="bh-heat" class="min-w-[640px]"></div></div>
+      </section>
+
+      <section>
+        <h3 class="mb-1 text-lg font-semibold">Trang</h3>
+        <p class="mb-3 text-xs text-neutral-500">
+          Bấm tiêu đề cột để sắp xếp. "Rời site" = tỉ lệ lượt xem mà sau đó khách đóng tab / đi luôn. Trang có thời gian thấp mà tỉ
+          lệ rời cao là chỗ nên sửa.
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-neutral-400" id="bh-pages-head"></thead>
+            <tbody id="bh-pages"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid gap-8 lg:grid-cols-2">
+        <section>
+          <h3 class="mb-1 text-lg font-semibold">Đi tiếp đâu</h3>
+          <p class="mb-3 text-xs text-neutral-500">Từ trang này khách bấm sang trang nào nhiều nhất.</p>
+          <div id="bh-flows"></div>
+        </section>
+        <section>
+          <h3 class="mb-1 text-lg font-semibold">Bấm ra ngoài</h3>
+          <p class="mb-3 text-xs text-neutral-500">Link sang site khác (YouTube, itch.io…) và nút có gắn <code>data-track</code>.</p>
+          <div id="bh-clicks"></div>
+        </section>
+        <section>
+          <h3 class="mb-1 text-lg font-semibold">Đọc bài blog tới đâu</h3>
+          <p class="mb-3 text-xs text-neutral-500">Trong các lượt xem bài blog, bao nhiêu % cuộn tới mốc này.</p>
+          <div id="bh-scroll"></div>
+        </section>
+      </div>
+
+      <section>
+        <h3 class="mb-1 text-lg font-semibold">Hành vi theo nguồn</h3>
+        <p class="mb-3 text-xs text-neutral-500">Nguồn nào mang khách chất lượng: xem nhiều trang, ở lâu, ít thoát ngay.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="whitespace-nowrap text-neutral-400">
+              <tr><th class="py-1 pr-3">Nguồn</th><th class="whitespace-nowrap pr-3 text-right">Phiên</th><th class="pr-3 text-right">Trang/phiên</th><th class="pr-3 text-right">TB thời gian</th><th class="pr-3 text-right">Thoát ngay</th><th class="text-right">Quay lại</th></tr>
+            </thead>
+            <tbody id="bh-sources"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-1 text-lg font-semibold">25 phiên gần nhất</h3>
+        <p class="mb-3 text-xs text-neutral-500">Hành trình từng khách: trang đã xem theo thứ tự, thời gian và độ cuộn trên mỗi trang.</p>
+        <div id="bh-journeys" class="space-y-2"></div>
       </section>
     </div>
 
@@ -227,6 +312,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   async function load() {
     const status = $("tr-status");
     status.textContent = "Đang tải…";
+    loadBehavior();
     const q = new URLSearchParams({ days: daysSel.value });
     if (filter.source) q.set("source", filter.source);
     if (filter.medium) q.set("medium", filter.medium);
@@ -274,6 +360,224 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     } catch (err) {
       const ae = err as AdminApiError;
       status.textContent = `Lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  }
+
+  // ---- Hành vi ----
+  type Kpi = { views: number; sessions: number; visitors: number; pages_per_session: number; avg_sec: number; bounce_pct: number; returning_pct: number; avg_scroll: number };
+  type PageRow = { path: string; views: number; visitors: number; avg_sec: number; avg_scroll: number; entries: number; exits: number };
+  type Behavior = {
+    kpi: Kpi; previous: Kpi; pages: PageRow[];
+    flows: { from_path: string; to_path: string; n: number }[];
+    hours: { dow: number; hour: number; sessions: number }[];
+    durations: { bucket: number; sessions: number }[];
+    depth: { pages: number; sessions: number }[];
+    bySource: { source: string; medium: string; sessions: number; pages_per_session: number; avg_sec: number; bounce_pct: number; returning_pct: number }[];
+    scroll: { views: number; p25: number; p50: number; p75: number; p90: number };
+    clicks: { kind: string; target: string; clicks: number; sessions: number }[];
+    journeys: { started: string; views: number; sec: number; source: string | null; medium: string | null; device: string | null; country: string | null; returning: boolean; pages: { path: string; sec: number; scroll: number }[] }[];
+  };
+
+  const dur = (s: number) => (s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
+  const el = (tag: string, cls = "", text?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) { e.textContent = text; e.title = text; }
+    return e;
+  };
+  const empty = (box: HTMLElement) => { box.innerHTML = '<p class="text-sm text-neutral-500">Chưa có dữ liệu.</p>'; };
+
+  /** Simple bars: label on the left, value + share on the right. */
+  function bars(id: string, rows: { label: string; n: number; note?: string }[]) {
+    const box = $(id);
+    box.replaceChildren();
+    const total = rows.reduce((a, r) => a + r.n, 0);
+    if (!total) return empty(box);
+    const max = Math.max(...rows.map((r) => r.n));
+    for (const r of rows) {
+      const row = el("div", "relative mb-1 flex items-center justify-between gap-3 overflow-hidden rounded px-2 py-1 text-sm");
+      const bar = el("span", "absolute inset-y-0 left-0 bg-sky-500/20");
+      bar.style.width = `${(r.n / max) * 100}%`;
+      row.append(bar, el("span", "relative truncate", r.label),
+        el("span", "relative shrink-0 tabular-nums text-neutral-300", r.note ?? `${fmt(r.n)} · ${Math.round((r.n / total) * 100)}%`));
+      box.append(row);
+    }
+  }
+
+  function kpis(k: Kpi, p: Kpi) {
+    const box = $("bh-kpis");
+    box.replaceChildren();
+    // [label, value text, now, before, higher is better]
+    const items: [string, string, number, number, boolean][] = [
+      ["Lượt xem trang", fmt(k.views), k.views, p.views, true],
+      ["Phiên", fmt(k.sessions), k.sessions, p.sessions, true],
+      ["Trang / phiên", k.pages_per_session.toLocaleString("vi-VN"), k.pages_per_session, p.pages_per_session, true],
+      ["TB thời gian / phiên", dur(k.avg_sec), k.avg_sec, p.avg_sec, true],
+      ["Thoát ngay", `${k.bounce_pct}%`, k.bounce_pct, p.bounce_pct, false],
+      ["Khách quay lại", `${k.returning_pct}%`, k.returning_pct, p.returning_pct, true],
+    ];
+    for (const [label, value, now, before, up] of items) {
+      const card = el("div", "rounded border border-white/10 p-4");
+      card.append(el("div", "truncate text-sm text-neutral-400", label), el("div", "whitespace-nowrap text-2xl font-bold", value));
+      const d = el("div", "text-xs text-neutral-500");
+      if (before) {
+        const pct = Math.round(((now - before) / before) * 100);
+        const good = pct === 0 ? null : (pct > 0) === up;
+        d.textContent = `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% kỳ trước`;
+        if (good !== null) d.className = `text-xs ${good ? "text-emerald-400" : "text-red-400"}`;
+      } else d.textContent = "kỳ trước: chưa có";
+      card.append(d);
+      box.append(card);
+    }
+  }
+
+  function heatmap(hours: Behavior["hours"]) {
+    const box = $("bh-heat");
+    box.replaceChildren();
+    const grid = new Map(hours.map((h) => [`${h.dow}-${h.hour}`, h.sessions]));
+    const max = Math.max(0, ...hours.map((h) => h.sessions));
+    if (!max) return empty(box);
+    const days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+    const head = el("div", "mb-1 grid gap-px text-center text-[10px] text-neutral-500");
+    head.style.gridTemplateColumns = "2rem repeat(24, minmax(0, 1fr))";
+    head.append(el("span"));
+    for (let h = 0; h < 24; h++) head.append(el("span", "", h % 3 === 0 ? String(h) : ""));
+    box.append(head);
+    days.forEach((name, i) => {
+      const row = el("div", "mb-px grid gap-px");
+      row.style.gridTemplateColumns = "2rem repeat(24, minmax(0, 1fr))";
+      row.append(el("span", "text-xs leading-6 text-neutral-400", name));
+      for (let h = 0; h < 24; h++) {
+        const n = grid.get(`${i + 1}-${h}`) ?? 0;
+        const cell = el("span", "h-6 rounded-sm");
+        cell.style.background = n ? `rgba(236, 72, 153, ${0.12 + 0.88 * (n / max)})` : "rgba(255,255,255,0.04)";
+        cell.title = `${name} ${h}h–${h + 1}h: ${n} phiên`;
+        row.append(cell);
+      }
+      box.append(row);
+    });
+  }
+
+  let pageRows: PageRow[] = [];
+  let pageSort: { key: string; desc: boolean } = { key: "views", desc: true };
+  const pageCols: [string, string, (r: PageRow) => number | string, (r: PageRow) => string][] = [
+    ["path", "Trang", (r) => r.path, (r) => r.path],
+    ["views", "Lượt xem", (r) => r.views, (r) => fmt(r.views)],
+    ["visitors", "Khách", (r) => r.visitors, (r) => fmt(r.visitors)],
+    ["avg_sec", "TB thời gian", (r) => r.avg_sec, (r) => dur(r.avg_sec)],
+    ["avg_scroll", "TB cuộn", (r) => r.avg_scroll, (r) => `${r.avg_scroll}%`],
+    ["entries", "Vào đầu", (r) => r.entries, (r) => fmt(r.entries)],
+    ["exit_rate", "Rời site", (r) => r.exits / r.views, (r) => `${Math.round((r.exits / r.views) * 100)}%`],
+  ];
+  function pagesTable() {
+    const head = $("bh-pages-head");
+    head.replaceChildren();
+    const tr = el("tr");
+    for (const [key, label] of pageCols) {
+      const th = el("th", `cursor-pointer select-none py-1 pr-3 hover:text-white ${key === "path" ? "" : "text-right"}`,
+        label + (pageSort.key === key ? (pageSort.desc ? " ▾" : " ▴") : ""));
+      th.addEventListener("click", () => {
+        pageSort = { key, desc: pageSort.key === key ? !pageSort.desc : key !== "path" };
+        pagesTable();
+      });
+      tr.append(th);
+    }
+    head.append(tr);
+    const body = $("bh-pages");
+    body.replaceChildren();
+    if (!pageRows.length) {
+      body.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
+      return;
+    }
+    const get = pageCols.find((c) => c[0] === pageSort.key)![2];
+    const rows = [...pageRows].sort((a, b) => {
+      const x = get(a), y = get(b);
+      const c = typeof x === "string" ? x.localeCompare(String(y)) : x - (y as number);
+      return pageSort.desc ? -c : c;
+    });
+    for (const r of rows) {
+      const row = el("tr", "border-t border-white/5");
+      for (const [key, , , show] of pageCols) {
+        const td = el("td", `py-1 pr-3 tabular-nums ${key === "path" ? "max-w-xs truncate" : "text-right"}`, show(r));
+        if (key === "exit_rate" && r.views >= 5 && r.exits / r.views >= 0.7) td.classList.add("text-red-300");
+        if (key === "avg_sec" && r.views >= 5 && r.avg_sec < 10) td.classList.add("text-red-300");
+        row.append(td);
+      }
+      body.append(row);
+    }
+  }
+
+  function journeys(list: Behavior["journeys"]) {
+    const box = $("bh-journeys");
+    box.replaceChildren();
+    if (!list.length) return empty(box);
+    for (const j of list) {
+      const card = el("div", "rounded border border-white/10 p-3 text-sm");
+      const meta = el("div", "mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400");
+      meta.append(
+        el("span", "text-neutral-300", new Date(j.started).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })),
+        el("span", "", `${j.source ?? "?"} / ${j.medium ?? "?"}`),
+        el("span", "", [j.device, j.country].filter(Boolean).join(" · ")),
+        el("span", j.returning ? "rounded bg-emerald-500/20 px-1.5 text-emerald-300" : "rounded bg-white/10 px-1.5", j.returning ? "quay lại" : "mới"),
+        el("span", "", `${j.views} trang · ${dur(j.sec)}`),
+      );
+      const path = el("div", "flex flex-wrap items-center gap-1");
+      j.pages.forEach((p, i) => {
+        if (i) path.append(el("span", "text-neutral-600", "→"));
+        const chip = el("span", "max-w-[18rem] truncate rounded bg-white/5 px-2 py-0.5 font-mono text-xs");
+        chip.textContent = p.path;
+        chip.append(el("span", "ml-1 text-neutral-500", `${dur(p.sec)}${p.scroll ? ` · ${p.scroll}%` : ""}`));
+        chip.title = `${p.path} — ${dur(p.sec)}, cuộn ${p.scroll}%`;
+        path.append(chip);
+      });
+      if (j.views > j.pages.length) path.append(el("span", "text-xs text-neutral-500", `+${j.views - j.pages.length} trang`));
+      card.append(meta, path);
+      box.append(card);
+    }
+  }
+
+  function renderBehavior(b: Behavior) {
+    $("bh-body").hidden = false;
+    kpis(b.kpi, b.previous);
+    const dLabels = ["Dưới 10 giây", "10–30 giây", "30 giây – 1 phút", "1–3 phút", "3–10 phút", "Trên 10 phút"];
+    bars("bh-durations", dLabels.map((label, i) => ({ label, n: b.durations.find((d) => d.bucket === i)?.sessions ?? 0 })));
+    bars("bh-depth", [1, 2, 3, 4, 5, 6].map((n) => ({ label: n === 6 ? "6 trang trở lên" : `${n} trang`, n: b.depth.find((d) => d.pages === n)?.sessions ?? 0 })));
+    heatmap(b.hours);
+    pageRows = b.pages;
+    pagesTable();
+    bars("bh-flows", b.flows.slice(0, 15).map((f) => ({ label: `${f.from_path} → ${f.to_path}`, n: f.n, note: fmt(f.n) })));
+    bars("bh-clicks", b.clicks.slice(0, 15).map((k) => ({
+      label: `${k.kind === "cta" ? "◉ " : "↗ "}${k.target}`, n: k.clicks, note: `${fmt(k.clicks)} · ${fmt(k.sessions)} phiên`,
+    })));
+    const s = b.scroll;
+    bars("bh-scroll", s.views ? ([["25%", s.p25], ["50%", s.p50], ["75%", s.p75], ["Hết bài (90%)", s.p90]] as [string, number][])
+      .map(([label, n]) => ({ label: `Cuộn tới ${label}`, n, note: `${Math.round((n / s.views) * 100)}% · ${fmt(n)}/${fmt(s.views)}` })) : []);
+
+    const tbody = $("bh-sources");
+    tbody.replaceChildren();
+    for (const r of b.bySource) {
+      const tr = el("tr", "border-t border-white/5");
+      tr.append(el("td", "max-w-[12rem] truncate py-1 pr-3", `${r.source} / ${r.medium}`));
+      for (const [text, bad] of [
+        [fmt(r.sessions), false], [r.pages_per_session.toLocaleString("vi-VN"), false], [dur(r.avg_sec), false],
+        [`${r.bounce_pct}%`, r.sessions >= 5 && r.bounce_pct >= 70], [`${r.returning_pct}%`, false],
+      ] as [string, boolean][]) tr.append(el("td", `whitespace-nowrap pr-3 text-right tabular-nums ${bad ? "text-red-300" : ""}`, text));
+      tbody.append(tr);
+    }
+    if (!b.bySource.length) tbody.innerHTML = '<tr><td colspan="6" class="py-2 text-neutral-500">Chưa có dữ liệu.</td></tr>';
+    journeys(b.journeys);
+  }
+
+  async function loadBehavior() {
+    const q = new URLSearchParams({ days: daysSel.value });
+    if (filter.source) q.set("source", filter.source);
+    if (filter.medium) q.set("medium", filter.medium);
+    $("bh-status").textContent = "";
+    try {
+      renderBehavior(await adminFetch<Behavior>(`/api/admin/traffic/behavior?${q}`));
+    } catch (err) {
+      const ae = err as AdminApiError;
+      $("bh-status").textContent = `Lỗi tải phần hành vi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
     }
   }
 

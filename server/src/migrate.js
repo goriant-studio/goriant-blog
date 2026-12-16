@@ -312,6 +312,47 @@ await pool.query(`
 `);
 console.log('site_visits: ok');
 
+// Behaviour: one row per page view (time engaged, scroll depth, previous page) and the clicks made on it.
+// sid = per-tab session id (new after 30 min idle), cid = random id kept in localStorage (new vs returning).
+await pool.query(`
+  create table if not exists page_views (
+    id         bigserial   primary key,
+    created_at timestamptz not null default now(),
+    day        date        not null default current_date,
+    pv         text        not null unique,
+    sid        text        not null,
+    cid        text        not null,
+    visitor    text        not null,
+    path       text        not null,
+    prev_path  text,
+    entry      boolean     not null default false,
+    is_return  boolean     not null default false,
+    source     text,
+    medium     text,
+    lang       text,
+    country    text,
+    device     text,
+    engaged_ms integer     not null default 0,
+    scroll     smallint    not null default 0
+  );
+  create index if not exists page_views_day_idx on page_views (day);
+  create index if not exists page_views_sid_idx on page_views (sid, created_at);
+  create index if not exists page_views_cid_idx on page_views (cid, created_at);
+
+  create table if not exists page_clicks (
+    id         bigserial   primary key,
+    created_at timestamptz not null default now(),
+    day        date        not null default current_date,
+    pv         text        not null,
+    sid        text        not null,
+    path       text        not null,
+    kind       text        not null,
+    target     text        not null
+  );
+  create index if not exists page_clicks_day_idx on page_clicks (day);
+`);
+console.log('page_views: ok');
+
 // Proactive marketing (phase A): behaviour events, per-user traits, outreach log + holdout, reminder opt-out.
 await pool.query(`
   create table if not exists events (

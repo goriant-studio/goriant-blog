@@ -89,4 +89,65 @@ assert.equal(f.filter.source, 'reddit');
 assert.ok(f.sources.every((x) => x.source === 'reddit'));
 assert.ok(f.recent.every((x) => x.source === 'reddit'));
 
+// ---- behaviour: page views, engagement, clicks ----
+const pvBeacon = async (u, body) => {
+  const res = await fetch(`${B}/api/track/pv`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'User-Agent': u, 'CF-IPCountry': 'VN' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+  return { status: res.status, counted: res.headers.get('x-counted') };
+};
+const bua = ua('behaviour');
+const sid = `sid${RUN}aaaaaaaa`;
+const cid = `cid${RUN}aaaaaaaa`;
+const pvA = `pva${RUN}aaaaaaaa`, pvB = `pvb${RUN}aaaaaaaa`;
+const postPath = `/vi/blog/ci-${RUN}`;
+r = await pvBeacon(bua, { t: 'view', pv: pvA, sid, cid, path: `${postPath}?utm_source=ci-${RUN}&utm_medium=test&token=x`, ref: '', lang: 'vi' });
+assert.equal(r.status, 204);
+assert.equal(r.counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'view', pv: pvA, sid, cid, path: postPath })).counted, '0', 'same pv twice');
+assert.equal((await pvBeacon(bua, { t: 'leave', pv: pvA, ms: 42_000, scroll: 80 })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'leave', pv: pvA, ms: 5_000, scroll: 30 })).counted, '1', 'smaller values never lower');
+assert.equal((await pvBeacon(bua, { t: 'click', pv: pvA, kind: 'outbound', target: 'https://www.youtube.com/watch/?v=secret' })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'click', pv: pvA, kind: 'cta', target: `play-${RUN}` })).counted, '1');
+assert.equal((await pvBeacon(bua, { t: 'view', pv: pvB, sid, cid, path: '/vi/games/maze-escape/', prev: postPath, lang: 'vi' })).counted, '1');
+// Another browser cannot touch this page view; bad bodies are refused.
+assert.equal((await pvBeacon(ua('other'), { t: 'leave', pv: pvA, ms: 999_999, scroll: 100 })).counted, '0');
+assert.equal((await pvBeacon(bua, { t: 'view', pv: 'short', sid, cid, path: '/' })).status, 400);
+assert.equal((await pvBeacon(bua, { t: 'view', pv: `pvc${RUN}aaaaaaaa`, sid, cid, path: 'https://evil.example/' })).status, 400);
+assert.equal((await pvBeacon(bua, { t: 'click', pv: pvA, kind: 'outbound', target: 'javascript:alert(1)' })).status, 400);
+assert.equal((await pvBeacon(bua, 'nope')).status, 400);
+assert.equal((await pvBeacon('Googlebot/2.1', { t: 'view', pv: pvA, sid, cid, path: '/' })).counted, null);
+// A second session of the same browser is a returning one.
+const sid2 = `sie${RUN}aaaaaaaa`;
+assert.equal((await pvBeacon(bua, { t: 'view', pv: `pvd${RUN}aaaaaaaa`, sid: sid2, cid, path: '/en/', ref: 'https://www.google.com/' })).counted, '1');
+
+assert.equal((await fetch(`${B}/api/admin/traffic/behavior`, { headers: { Origin: ORIGIN } })).status, 401);
+assert.equal((await req('GET', '/api/admin/traffic/behavior?days=999')).status, 400);
+const bh = await req('GET', `/api/admin/traffic/behavior?days=1&source=ci-${RUN}`);
+assert.equal(bh.status, 200, bh.text);
+const b = bh.json;
+assert.equal(b.kpi.sessions, 1, JSON.stringify(b.kpi));
+assert.equal(b.kpi.views, 2);
+assert.equal(b.kpi.pages_per_session, 2);
+assert.equal(b.kpi.avg_sec, 42);
+assert.equal(b.kpi.bounce_pct, 0);
+assert.equal(b.kpi.returning_pct, 0);
+const page = b.pages.find((p) => p.path === postPath);
+assert.ok(page, JSON.stringify(b.pages));
+assert.deepEqual([page.views, page.avg_sec, page.avg_scroll, page.entries, page.exits], [1, 42, 80, 1, 0]);
+assert.equal(b.pages.find((p) => p.path === '/vi/games/maze-escape/').exits, 1);
+assert.ok(b.flows.some((f) => f.from_path === postPath && f.to_path === '/vi/games/maze-escape/'));
+assert.ok(b.clicks.some((k) => k.kind === 'outbound' && k.target === 'youtube.com/watch'), JSON.stringify(b.clicks));
+assert.ok(b.clicks.some((k) => k.kind === 'cta' && k.target === `play-${RUN}`));
+assert.equal(b.scroll.views, 1);
+assert.equal(b.scroll.p75, 1);
+assert.equal(b.scroll.p90, 0);
+assert.equal(b.bySource[0].source, `ci-${RUN}`);
+assert.equal(b.journeys[0].pages.map((p) => p.path).join(' '), `${postPath} /vi/games/maze-escape/`);
+assert.equal(b.hours.reduce((a, h) => a + h.sessions, 0), 1);
+const g = (await req('GET', '/api/admin/traffic/behavior?days=1&source=google')).json;
+assert.ok(g.journeys.some((j) => j.returning && j.pages[0].path === '/en/'), 'second session is returning');
+
 console.log('traffic test passed');
