@@ -98,7 +98,7 @@ export default {
     blog: "Devlog",
     follow: "Theo dõi",
     facebook: "Fanpage Facebook",
-    meta: "Dự án indie · Xây dựng bằng Godot & Astro",
+    meta: "Dự án indie · Game web làm bằng Three.js, Phaser & Godot",
   },
   support: {
     footerLink: "Ủng hộ Goriant",

@@ -23,7 +23,8 @@ const games: Record<string, { name: string; slug: string }> = {
 
 <script is:inline src="/js/goriant-cloud.js"></script>
 
-<section class:list={["relative", !compact && "pb-20"]}>
+<!-- Hidden until some game has MIN_PUBLIC.rankedPlayers players: a board with one name reads as an empty site. -->
+<section class:list={["relative hidden", !compact && "pb-20"]} data-lb-section>
   <div
     class:list={["leaderboard", !compact && "mx-auto max-w-6xl px-6"]}
     data-i18n={JSON.stringify(t)}
@@ -61,6 +62,8 @@ const games: Record<string, { name: string; slug: string }> = {
 </section>
 
 <script>
+  import { MIN_PUBLIC } from "../../lib/social-proof";
+
   type Entry = { rank: number; me: boolean; user_id?: string; name: string; image: string | null; score: number };
   type Game = { game_id: string; players: number; top: Entry[] };
 
@@ -85,7 +88,7 @@ const games: Record<string, { name: string; slug: string }> = {
       body.replaceChildren(p);
     };
 
-    if (!cloud) { message(t.error); continue; }
+    if (!cloud) continue;
 
     let games: Game[] = [];
     let active = "";
@@ -208,8 +211,17 @@ const games: Record<string, { name: string; slug: string }> = {
     paintSeason();
 
     const onUser = (u: any) => hint.classList.toggle("hidden", !!u);
-    cloud.onAuthChange((u: any) => { onUser(u); load(); });
-    cloud.getUser().then(onUser);
-    load();
+    // Show the board only once the busiest game (all time) has enough ranked players.
+    cloud
+      .leaderboard(null, 1)
+      .then((r: { games: Game[] }) => {
+        const most = Math.max(0, ...(r?.games ?? []).map((g) => g.players));
+        if (most < MIN_PUBLIC.rankedPlayers) return;
+        root.closest<HTMLElement>("[data-lb-section]")?.classList.remove("hidden");
+        cloud.onAuthChange((u: any) => { onUser(u); load(); });
+        cloud.getUser().then(onUser);
+        load();
+      })
+      .catch(() => {});
   }
 </script>

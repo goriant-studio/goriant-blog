@@ -6,6 +6,7 @@ import Leaderboard from "../home/Leaderboard.astro";
 import AdSlot from "../money/AdSlot.astro";
 import en from "../../i18n/en";
 import viT from "../../i18n/vi";
+import { MIN_PUBLIC } from "../../lib/social-proof";
 
 interface Props {
   lang: Lang;
@@ -190,7 +191,7 @@ const rows = categories
 </main>
 
 <script is:inline src="/js/goriant-cloud.js"></script>
-<script define:vars={{ filterLabels, allGamesLabel: t.allGames, resultsLabel: t.results, lang }}>
+<script define:vars={{ filterLabels, allGamesLabel: t.allGames, resultsLabel: t.results, lang, minPublic: MIN_PUBLIC }}>
   const KEY = "goriant:recent-games";
   const MAX_RECENT = 8;
 
@@ -315,8 +316,13 @@ const rows = categories
         document.querySelectorAll(".game-card").forEach((card) => {
           const st = stats[card.dataset.slug];
           const line = card.querySelector("[data-stats]");
-          if (!st || !line || (st.plays === 0 && st.likes === 0)) return;
-          line.textContent = `▶ ${nf.format(st.plays)} · ❤ ${nf.format(st.likes)}`;
+          // Counters only show once they are past lib/social-proof.ts (a "▶ 1 · ❤ 0" card reads as empty).
+          if (!st || !line) return;
+          const parts = [];
+          if (st.plays >= minPublic.plays) parts.push(`▶ ${nf.format(st.plays)}`);
+          if (st.likes >= minPublic.likes) parts.push(`❤ ${nf.format(st.likes)}`);
+          if (!parts.length) return;
+          line.textContent = parts.join(" · ");
           line.classList.remove("hidden");
         });
         if (activeFilter === "hot") apply();

@@ -19,7 +19,7 @@
           fetch(url, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
         }
       };
-      var ref = document.referrer, own = false;
+      var ref = typeof window.__gtRef === "string" ? window.__gtRef : document.referrer, own = false; // __gtRef: BaseLayout
       try { own = !!ref && /(^|\.)goriant\.com$|^localhost$/.test(new URL(ref).hostname); } catch (e) {}
 
       // ---- 1. traffic source: once per visit ----

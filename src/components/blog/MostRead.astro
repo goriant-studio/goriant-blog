@@ -38,6 +38,8 @@ const posts = Object.fromEntries(
 </section>
 
 <script>
+  import { MIN_PUBLIC } from "../../lib/social-proof";
+
   for (const box of document.querySelectorAll<HTMLElement>("[data-most-read]")) {
     const cloud = (window as any).GoriantCloud;
     if (!cloud) continue;
@@ -63,7 +65,8 @@ const posts = Object.fromEntries(
           const v = document.createElement("span");
           v.className = "block text-xs text-white/40";
           v.textContent = `👁 ${fmt.format(p.views)} ${box.dataset.viewsLabel}`;
-          a.append(v);
+          // The list still helps people find posts; the view count only shows once it is not tiny.
+          if (p.views >= MIN_PUBLIC.views) a.append(v);
           li.append(n, a);
           ol.append(li);
         });

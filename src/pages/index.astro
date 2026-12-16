@@ -23,6 +23,16 @@ const jsonLd = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Send people straight to their language before anything paints (no chooser screen to wait on).
+         Bots and no-JS visitors still get the two links below. -->
+    <script is:inline>
+      (function () {
+        // Hand the original referrer to the next page (gt_ref), or GA and our beacon would see goriant.com/ as the source.
+        try { sessionStorage.setItem("gt_ref", document.referrer || ""); } catch (e) {}
+        var lang = /^vi\b/i.test(navigator.language || "") ? "/vi/" : "/en/";
+        location.replace(lang + location.search + location.hash);
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -110,19 +120,8 @@ const jsonLd = {
           </a>
         </div>
 
-        <p class="mt-10 text-xs text-white/50">
-          <span data-redirect-note>Redirecting…</span>
-        </p>
       </div>
 
-      <!-- auto redirect -->
-      <script>
-        // Visitors whose browser prefers Vietnamese go to /vi/, everyone else to /en/.
-        const target = /^vi\b/i.test(navigator.language || "") ? "/vi/" : "/en/";
-        setTimeout(() => {
-          window.location.href = target;
-        }, 5000);
-      </script>
     </main>
   </body>
 </html>
