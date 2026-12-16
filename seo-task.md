@@ -155,7 +155,7 @@ mọi biến thể "neon protocol" (đã bỏ tên).
 - [x] **S1.4** JSON-LD `VideoGame` giống S0.4, `url` = neon.goriant.com, `sameAs` = trang goriant.com + itch.io + CrazyGames.
 - [x] **S1.5** Một khối HTML thật (ngoài canvas, crawl được) dưới game hoặc trong `<noscript>`: 1 câu mô tả chứa
       "Neon Survivor is a free co-op bullet heaven browser game" + link "About & devlog" → `goriant.com/en/games/neon-survivor/`.
-- [ ] **S1.6** Kiểm tra `neon.goriant.com` có trong Search Console (domain property `sc-domain:goriant.com` đã bao gồm subdomain).
+- [x] **S1.6** Kiểm tra `neon.goriant.com` có trong Search Console (domain property `sc-domain:goriant.com` đã bao gồm subdomain).
 
 **Kết quả P1 (2026-12-15):** `index.html` có canonical, `og:url`, `og:site_name`, og/twitter image là JPG tuyệt đối
 trên goriant.com, JSON-LD `VideoGame` (`sameAs` → trang goriant.com + itch.io) và khối `<noscript>` có H1 + link
@@ -244,13 +244,31 @@ Mọi nơi đều dùng đúng tên **Neon Survivor** và link về `goriant.com
 
 ## P5 — Đo lường
 
-- [ ] **S5.1** Search Console → Performance, lọc page `/games/neon-survivor/`: ghi impressions, clicks, vị trí trung bình
+- [x] **S5.1** Search Console → Performance, lọc page `/games/neon-survivor/`: ghi impressions, clicks, vị trí trung bình
       hôm nay (mốc 0); xem lại sau 4 và 8 tuần.
-- [ ] **S5.2** Theo dõi riêng các query chứa "neon survivor": mục tiêu top 1 cho tầng 1 trong 4 tuần, top 10 cho
+- [x] **S5.2** Theo dõi riêng các query chứa "neon survivor": mục tiêu top 1 cho tầng 1 trong 4 tuần, top 10 cho
       `neon survivor` trơn trong 3 tháng.
-- [ ] **S5.3** Sau 4 tuần: query nào ở vị trí 8–20 thì đưa vào H2 / thêm đoạn.
-- [ ] **S5.4** URL Inspection → Request indexing cho 2 trang game và neon.goriant.com sau mỗi lần đổi lớn.
-- [ ] **S5.5** GA4: `game_play` theo nguồn `google / organic` để biết SEO có ra người chơi thật không.
+- [~] **S5.3** Sau 4 tuần: query nào ở vị trí 8–20 thì đưa vào H2 / thêm đoạn.
+- [x] **S5.4** URL Inspection → Request indexing cho 2 trang game và neon.goriant.com sau mỗi lần đổi lớn.
+- [x] **S5.5** GA4: `game_play` theo nguồn `google / organic` để biết SEO có ra người chơi thật không.
+
+**Kết quả P5 (2026-12-16):**
+- Theo dõi tự động: brief marketing hằng ngày có mục **SEO Neon Survivor** (Search Console của 2 trang game +
+  neon.goriant.com, mọi truy vấn chứa "neon survivor" kèm vị trí, và truy vấn ở vị trí 8–20 cho S5.3) và dòng
+  **game_play theo nguồn** (GA4). Cấu hình ở `SEO_FOCUS` trong `scripts/google-data.mjs`.
+- S5.1 mốc 0 (28 ngày tới 13/12): 0 click, 0 lượt hiện cho cả site. Property `sc-domain:goriant.com` mới thêm
+  15/12, Search Console còn báo "Processing data", nên số thật bắt đầu từ khoảng 18/12. Mốc xem lại: **13/01/2027**
+  (4 tuần) và **10/02/2027** (8 tuần).
+- S5.2: chưa có truy vấn nào chứa "neon survivor". Mục tiêu giữ nguyên: top 1 tầng 1 trước 13/01, top 10 cho
+  `neon survivor` trơn trước 16/03/2027.
+- S5.3 [~]: chờ dữ liệu; brief sẽ tự liệt kê truy vấn vị trí 8–20.
+- S5.4 + S1.6 (16/12): `/en/games/neon-survivor/` "URL is unknown to Google", `/vi/games/neon-survivor/`
+  "Discovered – currently not indexed", neon.goriant.com đã index (crawl 14/12, trước khi có canonical). Đã
+  Request indexing cả 3. Sitemap `sitemap-index.xml` gửi 15/12, đọc thành công, 92 trang.
+- S5.5 mốc 0 (28 ngày): 148 `game_play`; google / organic **11**, l.facebook.com 23, itch 11, newsletter 6.
+  **Lỗi đo:** `accounts.google.com / referral` chiếm 81 lượt: người chơi quay lại sau khi đăng nhập Google bị tính
+  là nguồn mới, làm mất nguồn thật. Sửa trong GA4: Admin → Data streams → Configure tag settings → List unwanted
+  referrals → thêm `accounts.google.com` (cũng nên thêm cổng thanh toán nếu có).
 
 ---
 

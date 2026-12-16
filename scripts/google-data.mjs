@@ -19,6 +19,14 @@ export const LOW_CTR = { minImpressions: 100, maxPosition: 15, maxCtr: 0.02 };
 // Search Console data lags ~2–3 days: windows end 3 days ago.
 const GSC_LAG_DAYS = 3;
 const GSC_DAYS = 28;
+// seo-task.md P5: one page group + query family tracked on its own (S5.1–S5.3). Pages match a RE2 regex.
+export const SEO_FOCUS = {
+  name: 'Neon Survivor',
+  pageRegex: '/games/neon-survivor/|^https://neon\\.goriant\\.com/',
+  query: 'neon survivor',
+  // S5.3: queries sitting just off the top (positions 8–20) are worth an H2 or a paragraph.
+  near: { min: 8, max: 20 },
+};
 export const GA4_EVENTS = ['game_play', 'sign_up', 'newsletter_signup', 'support_click', 'outbound_portal', 'template_click'];
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
@@ -76,12 +84,18 @@ export async function searchConsole() {
   const prevEnd = daysAgo(GSC_LAG_DAYS + GSC_DAYS);
   const prevStart = daysAgo(GSC_LAG_DAYS + 2 * GSC_DAYS - 1);
   const q = (body) => post(url, { startDate: start, endDate: end, dataState: 'final', ...body }, 'Search Console');
-  const [cur, prev, queries, pages, pairs] = await Promise.all([
+  const focusPage = { dimensionFilterGroups: [{ filters: [{ dimension: 'page', operator: 'includingRegex', expression: SEO_FOCUS.pageRegex }] }] };
+  const focusQuery = { dimensionFilterGroups: [{ filters: [{ dimension: 'query', operator: 'contains', expression: SEO_FOCUS.query }] }] };
+  const [cur, prev, queries, pages, pairs, fCur, fPrev, fQueries, fPageQueries] = await Promise.all([
     q({}),
     post(url, { startDate: prevStart, endDate: prevEnd, dataState: 'final' }, 'Search Console'),
     q({ dimensions: ['query'], rowLimit: 10 }),
     q({ dimensions: ['page'], rowLimit: 10 }),
     q({ dimensions: ['page', 'query'], rowLimit: 1000 }),
+    q(focusPage),
+    post(url, { startDate: prevStart, endDate: prevEnd, dataState: 'final', ...focusPage }, 'Search Console'),
+    q({ dimensions: ['query'], rowLimit: 25, ...focusQuery }),
+    q({ dimensions: ['query'], rowLimit: 100, ...focusPage }),
   ]);
   const totals = (r) => {
     const row = r.rows?.[0];
@@ -102,17 +116,30 @@ export async function searchConsole() {
     pages: flat(pages).map(({ key, ...r }) => ({ page: key[0], ...r })),
     lowCtr,
     pairs: flat(pairs).map((r) => ({ page: r.key[0], query: r.key[1], clicks: r.clicks, impressions: r.impressions, position: r.position })),
+    focus: {
+      totals: totals(fCur),
+      prev: totals(fPrev),
+      queries: flat(fQueries).map(({ key, ...r }) => ({ query: key[0], ...r })),
+      near: flat(fPageQueries)
+        .filter((r) => r.position >= SEO_FOCUS.near.min && r.position <= SEO_FOCUS.near.max)
+        .sort((a, b) => b.impressions - a.impressions)
+        .slice(0, 10)
+        .map(({ key, ...r }) => ({ query: key[0], ...r })),
+    },
   };
 }
 
-/** → { events: { name: { count, prev } }, landings: [{ landing, total, byEvent: { name: count } }] } for 28 days. */
+/**
+ * → { events: { name: { count, prev } }, landings: [{ landing, total, byEvent: { name: count } }],
+ *     playSources: top 10 [{ source: "google / organic", count }] of game_play (S5.5) } for 28 days.
+ */
 export async function ga4() {
   const id = process.env.GA4_PROPERTY_ID;
   if (!googleConfigured() || !id) return null;
   if (!/^\d{1,20}$/.test(id)) throw new Error('GA4_PROPERTY_ID must be the numeric property id');
   const url = `https://analyticsdata.googleapis.com/v1beta/properties/${id}:runReport`;
   const filter = { filter: { fieldName: 'eventName', inListFilter: { values: GA4_EVENTS } } };
-  const [totals, landings] = await Promise.all([
+  const [totals, landings, sources] = await Promise.all([
     post(
       url,
       {
@@ -137,6 +164,18 @@ export async function ga4() {
       },
       'GA4',
     ),
+    post(
+      url,
+      {
+        dateRanges: [{ startDate: '28daysAgo', endDate: 'yesterday' }],
+        dimensions: [{ name: 'sessionSourceMedium' }],
+        metrics: [{ name: 'eventCount' }],
+        dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'game_play' } } },
+        orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
+        limit: 10,
+      },
+      'GA4',
+    ),
   ]);
   const events = Object.fromEntries(GA4_EVENTS.map((e) => [e, { count: 0, prev: 0 }]));
   for (const row of totals.rows ?? []) {
@@ -153,5 +192,6 @@ export async function ga4() {
     entry.byEvent[name] = (entry.byEvent[name] ?? 0) + n;
     byLanding.set(landing, entry);
   }
-  return { events, landings: [...byLanding.values()].sort((a, b) => b.total - a.total).slice(0, 10) };
+  const playSources = (sources.rows ?? []).map((row) => ({ source: row.dimensionValues[0].value, count: Number(row.metricValues[0].value) || 0 }));
+  return { events, landings: [...byLanding.values()].sort((a, b) => b.total - a.total).slice(0, 10), playSources };
 }
