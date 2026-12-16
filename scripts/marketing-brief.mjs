@@ -14,7 +14,7 @@
 import { readdir, readFile, appendFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole } from './google-data.mjs';
+import { ga4, GA4_EVENTS, googleConfigured, LOW_CTR, searchConsole, SEO_FOCUS } from './google-data.mjs';
 import { loadIdeas } from './ideas.mjs';
 import { redditDue } from './channels.mjs';
 import { REFRESH_SHOWN, refreshCandidates } from './refresh-posts.mjs';
@@ -181,10 +181,28 @@ function renderGoogle(L, google) {
       L.push('- **CTR thấp** (ứng viên sửa title/description):');
       L.push(...gsc.lowCtr.map((r) => `  - ${path(r.page)} · "${safe(r.query)}": ${n(r.impressions)} hiện, CTR ${pct(r.ctr)}, vị trí ${pos(r.position)}`));
     }
+    // seo-task.md P5 (S5.1–S5.3)
+    const f = gsc.focus;
+    L.push('', `## SEO ${SEO_FOCUS.name}`);
+    L.push(
+      `- Trang game: ${n(f.totals.clicks)} click${delta(f.totals.clicks, f.prev.clicks)} · ${n(f.totals.impressions)} lượt hiện${delta(f.totals.impressions, f.prev.impressions)} · ` +
+        `CTR ${pct(f.totals.ctr)} · vị trí TB ${pos(f.totals.position)} (trước ${pos(f.prev.position)})`,
+    );
+    if (f.queries.length) {
+      L.push(`- **Truy vấn chứa "${SEO_FOCUS.query}":**`);
+      L.push(...f.queries.map((r) => `  - ${safe(r.query)}: vị trí ${pos(r.position)}, ${n(r.impressions)} hiện, ${n(r.clicks)} click`));
+    } else L.push(`- Chưa có truy vấn nào chứa "${SEO_FOCUS.query}".`);
+    if (f.near.length) {
+      L.push(`- **Sát top (vị trí ${SEO_FOCUS.near.min}–${SEO_FOCUS.near.max}), nên thêm H2/đoạn:**`);
+      L.push(...f.near.map((r) => `  - "${safe(r.query)}": vị trí ${pos(r.position)}, ${n(r.impressions)} hiện`));
+    }
   }
   if (ga) {
     L.push('', '## GA4 (28 ngày, so với 28 ngày trước)');
     L.push(`- ${GA4_EVENTS.map((e) => `${safe(e)} ${n(ga.events[e].count)}${delta(ga.events[e].count, ga.events[e].prev)}`).join(' · ')}`);
+    if (ga.playSources.length) {
+      L.push(`- **game_play theo nguồn:** ${ga.playSources.map((r) => `${safe(r.source)} ${n(r.count)}`).join(' · ')}`);
+    }
     if (ga.landings.length) {
       L.push('- **Theo trang vào đầu tiên:**');
       L.push(
