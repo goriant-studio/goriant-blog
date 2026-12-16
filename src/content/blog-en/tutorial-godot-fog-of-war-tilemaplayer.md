@@ -177,3 +177,7 @@ If you need a much bigger map or radius, raise `pixels_per_tile` only as far as 
 - **Torches:** call `_reveal_at()` once for each light source when the level loads.
 
 You can [play Maze Escape](/en/games/maze-escape/) to see the fog in action, and read how the game flow behind its win/lose screens works in [the event-driven game flow tutorial](/en/blog/tutorial-godot-event-driven-game-flow/).
+
+---
+
+📚 More step-by-step guides from real games: **[Game dev tutorials: Godot 4, Three.js and multiplayer](/en/tutorials/)**

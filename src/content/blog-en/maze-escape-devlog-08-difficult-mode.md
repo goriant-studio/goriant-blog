@@ -71,3 +71,7 @@ but the game feels **much more solid**.
 > 
 > 
 > Fixing one annoying issue a day makes the game better, one step at a time 😄
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

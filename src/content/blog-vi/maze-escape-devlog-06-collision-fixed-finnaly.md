@@ -1,103 +1,100 @@
 ---
-title: "🧱 Devlog #06 — I Lost 2 Days to Godot 4.5 Collision 🤡💥"
-description: "Two days lost to Godot 4.5 collisions: a practical guide to hitbox vs hurtbox, collision_layer vs collision_mask, and Area2D signals vs CharacterBody2D."
+title: "🧱 Devlog #06 — Mất 2 ngày vì va chạm trong Godot 4.5 🤡💥"
+description: "Hai ngày vật lộn với va chạm trong Godot 4.5: hướng dẫn thực tế về hitbox và hurtbox, collision_layer và collision_mask, tín hiệu Area2D và vật lý CharacterBody2D."
 date: 2025-12-26
+updatedDate: 2026-12-16
 game: "Maze Escape"
 tags: ["tutorial", "godot", "maze", "collision"]
 heroImage: "../../assets/images/maze-escape-devlog06.png"
-seoTitle: "Godot 4.5 Collision: Hitbox vs Hurtbox, Layer vs Mask"
-canonicalTo: "en"
+seoTitle: "Va chạm Godot 4: hitbox, hurtbox, layer và mask"
 series: "Maze Escape Devlog"
 seriesOrder: 6
 ---
 
+Con bug này trông rất đơn giản: **người chơi đi vào kẻ địch, không có chuyện gì xảy ra** 😐
 
-This bug looked simple: **player walks into enemy, nothing happens** 😐
+Vậy mà mình mất **trọn 2 ngày**, chỉ vì chưa thật sự hiểu:
 
-But I burned **2 full days** because I didn’t truly understand how:
+- 🎭 **Hitbox và Hurtbox**
+- 🧱 **collision_layer và collision_mask**
+- 🧩 **Tín hiệu của Area2D và vật lý của CharacterBody2D**
 
-- 🎭 **Hitbox vs Hurtbox**
-- 🧱 **collision_layer vs collision_mask**
-- 🧩 **Area2D signals vs CharacterBody2D physics**
+…phối hợp với nhau như thế nào.
 
-…actually work together.
-
-If you’re stuck with *“they overlap but no signal / no damage / ghosting through”*, this is for you ✅
+Nếu bạn đang kẹt ở tình huống *"chúng chồng lên nhau mà không có tín hiệu / không mất máu / đi xuyên qua nhau"*, bài này dành cho bạn ✅
 
 ---
 
-## 🧠 0) First: What kind of “collision” are you expecting? 🤔
+## 🧠 0) Trước hết: bạn đang chờ loại "va chạm" nào? 🤔
 
-Godot has **two different collision worlds**:
+Godot có **hai thế giới va chạm khác nhau**:
 
-### 🧱 A) Physics blocking (solid movement)
+### 🧱 A) Chặn vật lý (di chuyển rắn)
 
-✅ Use when you want **blocking / sliding / wall collision**
+✅ Dùng khi bạn muốn **chặn lại / trượt theo / đụng tường**
 
 - `CharacterBody2D` + `CollisionShape2D`
-- Uses `collision_layer` + `collision_mask`
+- Dùng `collision_layer` + `collision_mask`
 
-### ⚔️ B) Detection / damage (signals)
+### ⚔️ B) Phát hiện / gây sát thương (tín hiệu)
 
-✅ Use when you want **hit, hurt, pickup, trigger**
+✅ Dùng khi bạn muốn **đánh trúng, bị thương, nhặt đồ, kích hoạt**
 
 - `Area2D` + `CollisionShape2D`
-- Uses signals: `area_entered`, `body_entered`
+- Dùng tín hiệu: `area_entered`, `body_entered`
 
-If you expect a signal but you only set up CharacterBody collisions… you’ll stare at nothing for hours 😭
-
----
-
-## ✅ 1) The ONLY rule that matters (burn this into your brain) 🔥
-
-Two things detect each other only if:
-
-- 🟦 **A’s MASK includes B’s LAYER**
-
-That’s it.
-
-> No match = Godot ignores it perfectly.
-> 
-> 
-> Not bug. Just config. 😅
-> 
+Nếu bạn chờ một tín hiệu nhưng chỉ dựng va chạm cho CharacterBody… bạn sẽ ngồi nhìn màn hình hàng giờ mà không có gì xảy ra 😭
 
 ---
 
-## 🧩 2) Stop using “random layers” (recommended layer plan) 📌
+## ✅ 1) Quy tắc DUY NHẤT cần nhớ (khắc vào đầu) 🔥
 
-Here’s a clean layout that keeps your brain sane:
+Hai thứ chỉ phát hiện được nhau khi:
 
-| Layer | Name | Used by |
+- 🟦 **MASK của A chứa LAYER của B**
+
+Hết.
+
+> Không khớp = Godot bỏ qua một cách hoàn hảo.
+>
+> Không phải bug. Chỉ là cấu hình. 😅
+
+---
+
+## 🧩 2) Đừng đặt layer "tuỳ hứng" nữa (bảng layer nên dùng) 📌
+
+Đây là cách bố trí gọn gàng giúp đầu óc bạn tỉnh táo:
+
+| Layer | Tên | Dùng cho |
 | --- | --- | --- |
-| 1 | 🧱 WORLD | walls / tilemap collision |
-| 2 | 🧍 PLAYER_BODY | player CharacterBody2D |
-| 3 | 👾 ENEMY_BODY | enemy CharacterBody2D |
-| 4 | ⚔️ PLAYER_HITBOX | player attack Area2D |
-| 5 | 💢 ENEMY_HURTBOX | enemy hurt Area2D |
-| 6 | ⚔️ ENEMY_HITBOX | enemy attack Area2D |
-| 7 | 💢 PLAYER_HURTBOX | player hurt Area2D |
-| 8 | 💎 PICKUP | treasure/pickups Area2D |
+| 1 | 🧱 WORLD | tường / va chạm của tilemap |
+| 2 | 🧍 PLAYER_BODY | CharacterBody2D của người chơi |
+| 3 | 👾 ENEMY_BODY | CharacterBody2D của kẻ địch |
+| 4 | ⚔️ PLAYER_HITBOX | Area2D đòn đánh của người chơi |
+| 5 | 💢 ENEMY_HURTBOX | Area2D nhận đòn của kẻ địch |
+| 6 | ⚔️ ENEMY_HITBOX | Area2D đòn đánh của kẻ địch |
+| 7 | 💢 PLAYER_HURTBOX | Area2D nhận đòn của người chơi |
+| 8 | 💎 PICKUP | Area2D kho báu / vật phẩm |
 
-💡 The “magic” is separation:
+💡 "Phép màu" nằm ở việc tách riêng:
 
-- **Body** = movement & walls
-- **Hitbox/Hurtbox** = damage logic
+- **Body** = di chuyển và tường
+- **Hitbox/Hurtbox** = logic sát thương
 
 ---
 
-## 🧱 3) The working pattern (real setup) ✅
+## 🧱 3) Cách dựng chạy được (thiết lập thật) ✅
 
-### 🧍 Player setup
+### 🧍 Người chơi
 
 - **Body (CharacterBody2D)**
     - layer: `PLAYER_BODY`
-    - mask: `WORLD` (and optionally `ENEMY_BODY` if you want physical blocking)
+    - mask: `WORLD` (thêm `ENEMY_BODY` nếu muốn bị kẻ địch chặn lại)
 - **Hurtbox (Area2D)** 💢
     - layer: `PLAYER_HURTBOX`
     - mask: `ENEMY_HITBOX`
 
-### 👾 Enemy setup
+### 👾 Kẻ địch
 
 - **Body (CharacterBody2D)**
     - layer: `ENEMY_BODY`
@@ -106,55 +103,55 @@ Here’s a clean layout that keeps your brain sane:
     - layer: `ENEMY_HURTBOX`
     - mask: `PLAYER_HITBOX`
 
-### ⚔️ Player attack hitbox (Area2D)
+### ⚔️ Hitbox đòn đánh của người chơi (Area2D)
 
 - layer: `PLAYER_HITBOX`
 - mask: `ENEMY_HURTBOX`
-- active only during attack frames ⏱️
+- chỉ bật trong những khung hình đang ra đòn ⏱️
 
 ---
 
-## 🧪 4) “They overlap but nothing happens” checklist ✅✅✅
+## 🧪 4) Checklist "chồng lên nhau mà không có gì xảy ra" ✅✅✅
 
-When you see overlap but no hit signal, run this list like a robot 🤖
+Khi thấy hai thứ chồng lên nhau mà không có tín hiệu, hãy chạy danh sách này như một con robot 🤖
 
-### ✅ 4.1 Node type check (super common fail)
+### ✅ 4.1 Kiểm tra loại node (lỗi cực kỳ hay gặp)
 
-- expecting `area_entered`? → you need `Area2D`
-- expecting physical blocking? → you need body physics collision
+- chờ `area_entered`? → bạn cần `Area2D`
+- muốn bị chặn vật lý? → bạn cần va chạm vật lý của body
 
-### ✅ 4.2 Shape exists?
+### ✅ 4.2 Có shape chưa?
 
-- `Area2D` must have `CollisionShape2D` child
-- shape not null
-- not disabled
+- `Area2D` phải có node con `CollisionShape2D`
+- shape không được để trống
+- không bị tắt (disabled)
 
-### ✅ 4.3 Signal matches the thing you detect?
+### ✅ 4.3 Tín hiệu có khớp với thứ cần phát hiện?
 
-- Hitbox ↔ Hurtbox: use `area_entered(area)`
-- Treasure ↔ Player body: use `body_entered(body)`
+- Hitbox ↔ Hurtbox: dùng `area_entered(area)`
+- Kho báu ↔ body người chơi: dùng `body_entered(body)`
 
-If you connected the wrong signal… it will never fire 💀
+Nối nhầm tín hiệu thì… nó sẽ không bao giờ chạy 💀
 
-### ✅ 4.4 Layer/mask actually match?
+### ✅ 4.4 Layer/mask có khớp thật không?
 
-- detector’s `mask` must include target’s `layer`
+- `mask` của bên phát hiện phải chứa `layer` của mục tiêu
 
 ---
 
-## 🧯 5) Debug tricks that saved me (real life) 🔍
+## 🧯 5) Mẹo debug đã cứu mình (chuyện thật) 🔍
 
-### 👁️ Turn on collision debug
+### 👁️ Bật hiển thị va chạm
 
 - **Debug → Visible Collision Shapes**
 
-If you don’t see shapes… don’t panic yet 😅 (see scale trap below)
+Nếu không thấy shape nào… đừng hoảng vội 😅 (xem cái bẫy tỉ lệ bên dưới)
 
 ---
 
-### 🖨️ Print layer/mask at runtime
+### 🖨️ In layer/mask lúc chạy
 
-Attach this to your `Area2D` hitbox/hurtbox:
+Gắn đoạn này vào `Area2D` hitbox/hurtbox của bạn:
 
 ```
 func _ready():
@@ -162,27 +159,26 @@ func _ready():
 
 ```
 
-If you see `mask=0` or wrong bit → you found the culprit 🎯
+Thấy `mask=0` hoặc sai bit → bạn đã tìm ra thủ phạm 🎯
 
 ---
 
-### 🧟 The “scale trap” (I wasted HOURS here) 🤡
+### 🧟 Cái bẫy tỉ lệ (scale) (mình mất HÀNG GIỜ ở đây) 🤡
 
-I thought:
+Mình đã nghĩ:
 
-> “Maybe my texture is too small, debug collision shape disappeared?”
-> 
+> "Chắc texture nhỏ quá, shape debug biến mất rồi?"
 
-Reality:
+Thực tế:
 
-- parent node had weird scale 😵‍💫
-- collision shapes were tiny / confusing
-- I assumed they were missing
+- node cha có scale kỳ quặc 😵‍💫
+- shape va chạm bé tí / khó nhìn
+- mình tưởng chúng không tồn tại
 
-✅ Fix while debugging:
+✅ Cách xử lý khi debug:
 
-- set `scale = Vector2.ONE`
-- temporarily enlarge your shape size
+- đặt `scale = Vector2.ONE`
+- tạm thời phóng to shape
 
 ```
 var shape := RectangleShape2D.new()
@@ -191,32 +187,38 @@ $CollisionShape2D.shape = shape
 
 ```
 
-After that, shapes “magically” came back 👻➡️✅
+Sau đó, các shape "thần kỳ" hiện lại 👻➡️✅
 
 ---
 
-## 💥 6) My 2-day mistake summarized 🧠
+## 💥 6) Tóm tắt sai lầm 2 ngày của mình 🧠
 
-I had nodes that looked correct in the scene…
+Các node trông đúng hết trong scene…
 
-but **their collision masks didn’t include each other**.
+nhưng **mask của chúng không chứa nhau**.
 
-So Godot did exactly what I configured:
+Nên Godot làm đúng y như mình cấu hình:
 
-✅ ignore collisions
+✅ bỏ qua va chạm
 
-✅ ignore signals
+✅ bỏ qua tín hiệu
 
-✅ let player ghost through enemy
+✅ để người chơi đi xuyên qua kẻ địch
 
-Not a bug. A knowledge gap. 😅
+Không phải bug. Là lỗ hổng kiến thức. 😅
 
 ---
 
-## 🧭 7) Guideline (so you don’t repeat my pain) 🧱⚔️
+## 🧭 7) Nguyên tắc (để bạn không phải đau như mình) 🧱⚔️
 
-- 🧱 Keep **physics** (Body) separate from **damage** (Area2D)
-- 🧩 Define layer plan once, don’t freestyle it
-- 🎯 Always decide layer + mask together
-- 🔍 When collisions fail, inspect **mask first**, not code
-- 👁️ Debug with visible collision shapes + runtime prints
+- 🧱 Tách **vật lý** (Body) khỏi **sát thương** (Area2D)
+- 🧩 Định nghĩa bảng layer một lần, đừng tự do sáng tác
+- 🎯 Luôn quyết định layer và mask cùng lúc
+- 🔍 Khi va chạm hỏng, kiểm tra **mask trước**, chưa vội xem code
+- 👁️ Debug bằng hiển thị va chạm + in ra lúc chạy
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)
+
+📚 Thêm hướng dẫn từng bước từ game thật: **[Hướng dẫn làm game: Godot 4, Three.js và multiplayer](/vi/tutorials/)**

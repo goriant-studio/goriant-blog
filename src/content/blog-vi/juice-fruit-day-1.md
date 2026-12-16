@@ -1,138 +1,57 @@
 ---
-title: "Devlog #01 – Juice Fruit brand new game"
-description: "Dev log #1 về hành trình tự làm game Maze Escape từ con số 0: đi trong mê cung, né kẻ địch, tìm kho báu và tìm đường thoát ra ngoài."
+title: "Devlog #01 – Juice Fruit: game lật hình luyện trí nhớ bằng Phaser 3"
+seoTitle: "Juice Fruit Devlog #1: Game lật hình bằng Phaser 3"
+description: "Juice Fruit devlog #1: game lật thẻ luyện trí nhớ làm bằng Phaser 3. Lưới 4×4, 8 cặp hình, đồng hồ ngắn dần qua từng màn và bộ thẻ cá từ màn 5."
 date: 2025-12-15
+updatedDate: 2026-12-16
 game: "Juice Fruit"
-tags: ["godot", "fruit", "prototype"]
+tags: ["phaser", "memory-game", "devlog"]
 heroImage: "../../assets/juice-fruit-game.jpg"
 ---
 
-## 🎮 Dev Log #1 – Hành trình tạo game *Maze Escape*
+## 🍉 Một game nhỏ để chơi trong một phút
 
-### 👋 Xin chào, mình đang làm game nè!
+Không phải game nào cũng cần cốt truyện hay boss khổng lồ. Đôi khi chỉ cần một thứ chơi nhanh trong lúc chờ nồi cơm chín: lật hai thẻ, nhớ vị trí, ghép cặp.
 
-Chào bạn 👋  
-Mình đang trong hành trình **tự làm một game nhỏ tên là _Maze Escape_**.
+Đó là **Juice Fruit**, game lật hình luyện trí nhớ chạy ngay trên trình duyệt.
 
-Đây không phải game siêu đồ họa hay siêu phức tạp đâu,  
-mà là một game **đơn giản nhưng vui**, nơi bạn phải:
+## 🃏 Luật chơi
 
-- 🧭 Đi trong **mê cung**
-- 😈 Né **kẻ địch**
-- 💰 Tìm **kho báu**
-- 🏆 Và tìm đường **thoát ra ngoài**
+- Bàn chơi là lưới **4×4**: 16 thẻ úp, tức **8 cặp** hình giống nhau.
+- Mỗi lượt lật 2 thẻ. Trùng nhau thì cặp đó mở luôn; khác nhau thì cả hai úp lại.
+- Lật hết 8 cặp trước khi hết giờ là qua màn.
 
-👉 Quan trọng nhất: **mình làm game này từ con số 0**, và mình muốn chia sẻ lại toàn bộ hành trình đó.
+## ⏱️ Đồng hồ là thứ làm game "căng"
 
----
+Một game lật hình không giới hạn thời gian thì ai cũng thắng. Nên mỗi màn có đồng hồ đếm ngược, và nó **ngắn dần**:
 
-### ❓ Tại sao mình làm Maze Escape?
+| Màn | Thời gian |
+| --- | --- |
+| 1 | 45 giây |
+| 2 | 42 giây |
+| 3 | 39 giây |
+| … | bớt 3 giây mỗi màn |
+| Thấp nhất | 15 giây |
 
-Lý do rất đơn giản:
+Khi còn **10 giây cuối**, đồng hồ chuyển màu đỏ, có tiếng bíp cảnh báo và màn hình rung nhẹ. Chỉ vài hiệu ứng nhỏ nhưng tay người chơi bắt đầu run thật 😄
 
-- Mình **thích game**
-- Mình **muốn học làm game**
-- Và mình tin rằng:  
-  > *Ai cũng có thể làm game, kể cả học sinh*
+## 🐟 Trái cây rồi tới cá
 
-Maze Escape được tạo ra để:
-- Dễ chơi
-- Dễ hiểu
-- Và dễ học cách làm theo
+Mỗi màn rút ngẫu nhiên 8 hình từ một bộ 20 hình, nên không màn nào giống màn nào. Từ **màn 5**, bộ trái cây đổi thành **bộ cá**: hình mới, khó nhớ hơn, đúng lúc đồng hồ cũng đã ngắn đi nhiều.
 
-Nếu bạn từng nghĩ:  
-> “Mình thích game nhưng không biết bắt đầu từ đâu…”
+## 🛠️ Làm bằng gì?
 
-👉 Thì dev log này là dành cho bạn.
+- **Phaser 3** cho toàn bộ game: cảnh chơi, hiệu ứng lật thẻ, đếm giờ và âm thanh.
+- Âm thanh riêng cho lúc chọn thẻ, ghép đúng cặp, cảnh báo hết giờ, kèm nhạc nền.
+- Màn cao nhất bạn đạt được được gửi lên bảng xếp hạng nếu bạn đăng nhập Goriant.
 
----
+Game chạy trên máy tính, máy tính bảng và điện thoại: chạm vào thẻ là lật.
 
-### 🛠️ Mình dùng công cụ gì?
+## 🚀 Tiếp theo
 
-Mình đang dùng:
-
-- 🎮 **Godot Engine 4.5** (miễn phí, rất mạnh)
-- 🧠 Code bằng **GDScript** (giống Python, dễ đọc)
-- 🧩 Game dạng **top-down** (nhìn từ trên xuống)
-
-Không cần máy quá mạnh  
-Không cần biết quá nhiều code ngay từ đầu  
-
-👉 Chỉ cần **kiên nhẫn + tò mò**
+- Thêm bộ thẻ mới sau trái cây và cá.
+- Cân lại thời gian ở các màn cao, để 15 giây vẫn thắng được nếu đủ tập trung.
 
 ---
 
-### 🧱 Phiên bản đầu tiên có gì?
-
-Ở bản đầu tiên, mình đã làm được:
-
-#### ✅ Nhân vật
-- Di chuyển trong mê cung
-- Có va chạm (không đi xuyên tường)
-
-#### ✅ Kẻ địch
-- Tự di chuyển qua lại
-- Đụng vào là **thua game**
-
-#### ✅ Kho báu
-- Chạm vào là **chiến thắng**
-
-Nghe đơn giản đúng không?  
-Nhưng mỗi thứ này đều dạy mình **rất nhiều thứ mới**.
-
----
-
-### 🤯 Khó nhất lúc mới bắt đầu là gì?
-
-Thật ra là… **rất nhiều lỗi** 😅
-
-- Nhân vật không đi
-- Đụng mà không thua
-- Game chạy trên máy thì được, lên web thì lỗi
-- Mobile thì lại khác desktop
-
-Nhưng mỗi lần sửa được 1 lỗi là cảm giác:
-
-> **“Ồ, mình thật sự đang làm game rồi!”**
-
----
-
-### 🌱 Điều mình học được (quan trọng nhất)
-
-👉 Làm game không phải là:
-- Viết code thật giỏi ngay từ đầu ❌
-- Hay làm một game hoàn hảo ❌
-
-👉 Mà là:
-- Làm **từng bước nhỏ**
-- Hiểu vì sao nó lỗi
-- Và **không bỏ cuộc**
-
----
-
-### 🚀 Dev log này sẽ có gì tiếp theo?
-
-Trong các bài sau, mình sẽ chia sẻ:
-
-- 🎮 Cách tạo nhân vật & kẻ địch
-- 🧩 Cách làm mê cung
-- 🔊 Âm thanh, hiệu ứng
-- 🌐 Đưa game lên web để **ai cũng chơi được**
-- 🐞 Và cả những lỗi ngớ ngẩn mình gặp 😆
-
----
-
-### ❤️ Nếu bạn đang đọc tới đây…
-
-Cảm ơn bạn rất nhiều 🙌  
-Nếu bạn:
-
-- Thích game
-- Thích sáng tạo
-- Hoặc muốn thử làm game lần đầu
-
-👉 Hãy theo dõi hành trình **Maze Escape** cùng mình nhé.
-
-Biết đâu một ngày nào đó…  
-**chính bạn cũng sẽ viết dev log cho game của riêng mình** 🎉
-
+▶ **[Chơi Juice Fruit, game lật hình luyện trí nhớ miễn phí trên trình duyệt](/vi/games/juice-fruit/)** · Cả series: [devlog Juice Fruit](/vi/games/juice-fruit/devlog/)

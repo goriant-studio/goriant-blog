@@ -49,3 +49,7 @@ Vài ngày tới mình sẽ chìm đắm trong mớ tài liệu Web Audio API v�
 Hãy chuẩn bị sẵn sàng để bật max volume nhé! Anh em nghĩ thể loại nhạc nền nào hợp với con game này nhất? Synthwave? Chiptune 8-bit? Hay EDM xập xình? Để lại bình luận cho mình biết nha!
 
 Hẹn gặp lại ở bài devlog sau, và nhớ... đừng để rắn đâm sầm vào tường nhé! 🐍✨
+
+---
+
+▶ **[Chơi Snake 3D, game rắn săn mồi 3D miễn phí trên trình duyệt](/vi/games/snake-3d/)** · Cả series: [devlog Snake 3D](/vi/games/snake-3d/devlog/)

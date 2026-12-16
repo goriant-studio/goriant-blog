@@ -99,3 +99,7 @@ MazeEscape bắt đầu **“có mùi game” rồi**.
 - Tinh chỉnh độ khó Level 2
 - Playtest nhiều hơn
 - Viết tiếp devlog khi người chơi… bắt đầu chết nhiều hơn 😈
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

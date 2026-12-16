@@ -56,3 +56,7 @@ Momentum is still there — and that’s what matters most.
 - More playtesting
 
 Moving a bit slower, but moving **in the right direction** 🚶‍♂️🎮
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

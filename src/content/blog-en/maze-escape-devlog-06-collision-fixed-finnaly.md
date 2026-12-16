@@ -219,3 +219,9 @@ Not a bug. A knowledge gap. 😅
 - 🎯 Always decide layer + mask together
 - 🔍 When collisions fail, inspect **mask first**, not code
 - 👁️ Debug with visible collision shapes + runtime prints
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)
+
+📚 More step-by-step guides from real games: **[Game dev tutorials: Godot 4, Three.js and multiplayer](/en/tutorials/)**

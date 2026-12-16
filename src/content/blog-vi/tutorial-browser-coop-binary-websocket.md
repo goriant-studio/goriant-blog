@@ -244,3 +244,7 @@ Một cái bẫy với môi trường dev: `npm run dev` của Neon Survivor ch�
 Bạn có thể [chơi co-op Neon Survivor ở đây](/vi/games/neon-survivor/) (gửi link mời phòng cho một người bạn) và đọc chuyện game được làm thế nào ở [Devlog #1](/vi/blog/neon-survivor-devlog-01-family-ai-zero-assets/).
 
 **Browser Co-op Starter** bên dưới là kiến trúc này rút gọn thành thứ bạn chạy được trong một phút: server relay, codec dùng chung, lớp `Net` phía client có gửi delta và thống kê, cùng một demo canvas nhỏ để bạn thay bằng game của mình.
+
+---
+
+📚 Thêm hướng dẫn từng bước từ game thật: **[Hướng dẫn làm game: Godot 4, Three.js và multiplayer](/vi/tutorials/)**

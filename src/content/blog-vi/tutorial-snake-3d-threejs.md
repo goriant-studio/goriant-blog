@@ -256,3 +256,7 @@ camera.lookAt(look);
 Bạn có thể [chơi bản thật ở đây](/vi/games/snake-3d/play/) và đọc chuyện game bắt đầu thế nào ở [Devlog #01](/vi/blog/snake3d-devlog-01-the-classic-snake-goes-3d/).
 
 Nếu bạn muốn trọn bộ project một lần (file cấu hình, điều khiển cảm ứng, giao diện sáng/tối, màn tạm dừng và game over, cùng README với thêm nhiều ý tưởng), **Snake 3D Starter** ở ngay bên dưới. Có câu hỏi gì cứ để lại bình luận nhé.
+
+---
+
+📚 Thêm hướng dẫn từng bước từ game thật: **[Hướng dẫn làm game: Godot 4, Three.js và multiplayer](/vi/tutorials/)**

@@ -186,15 +186,30 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
 
 ## P3 — Liên kết nội bộ & nội dung tiếng Việt
 
-- [ ] **W3.1 Quy tắc link**: mỗi devlog link về trang game (anchor = tên game + thể loại, không phải "here");
+- [x] **W3.1 Quy tắc link**: mỗi devlog link về trang game (anchor = tên game + thể loại, không phải "here");
   mỗi tutorial link về hub tutorial + game demo; trang game link 2–3 devlog/tutorial liên quan.
   Kiểm tra bằng script: liệt kê bài không có link tới `/games/<slug>/`.
-- [ ] **W3.2 Thị trường VI ít cạnh tranh** — tận dụng: tutorial Godot/Three.js tiếng Việt gần như không có đối thủ.
+- [x] **W3.2 Thị trường VI ít cạnh tranh** — tận dụng: tutorial Godot/Three.js tiếng Việt gần như không có đối thủ.
   Ưu tiên dịch 4 tutorial (đã có VI) + mọi tutorial mới ở W2.4 sang VI. Các bài VI chưa có bản EN
   (`juice-fruit-day-1`) hoặc ngược lại (`maze-escape-devlog-06` VI đang `canonicalTo: en`) → dịch hẳn khi có thời gian.
-- [ ] **W3.3 Privacy policy app** (`privacy-policy`, `snake-3d-privacy-policy`): chuyển sang `/en/legal/…`
+- [x] **W3.3 Privacy policy app** (`privacy-policy`, `snake-3d-privacy-policy`): chuyển sang `/en/legal/…`
   (301 từ URL cũ qua `_redirects`/meta refresh), `unlisted` khỏi blog list. Giữ index (Play Store cần URL sống),
   nhưng không lẫn vào danh sách devlog.
+
+### Kết quả P3 (2026-12-16)
+
+- W3.1: `scripts/seo-link-check.mjs` kiểm tra mọi bài: bài về game phải link tới trang game (chỉ trang được index:
+  chơi được, có trang, đúng ngôn ngữ), bài tutorial phải link tới `/tutorials/`, cấm anchor "here"/"tại đây".
+  Lúc đầu 26 bài vi phạm (toàn bộ devlog Maze Escape, Snake 3D #2, 4 tutorial, EN+VI) → thêm đoạn link cuối bài với
+  anchor nêu tên game + thể loại. Giờ 0 vi phạm. Chạy lại script mỗi khi đăng bài mới.
+- W3.2: `juice-fruit-day-1` viết lại hẳn (EN+VI): bản cũ là nội dung devlog #1 của Maze Escape. Dữ kiện lấy từ
+  build game: lưới 4×4 / 8 cặp, 45 s ở màn 1 bớt 3 s mỗi màn (tối thiểu 15 s), bộ thẻ cá từ màn 5. Bản EN bỏ
+  `canonicalTo` → thành bài thật. `maze-escape-devlog-06` dịch hẳn sang tiếng Việt, bỏ `canonicalTo: en`.
+  Không còn bài nào là bản sao chưa dịch. 4 tutorial cũ và bài CrazyGames đã có VI từ trước.
+- W3.3: không chuyển URL. Hai trang privacy đã `unlisted: true` (không hiện trong blog, RSS, tag); GitHub Pages không
+  có 301 thật, đổi URL chỉ để lại meta refresh và rủi ro làm hỏng link trên Play Store. Giữ nguyên là an toàn hơn.
+- Phát hiện: trong game Juice Fruit, logo màn chơi vẫn ghi **"TASTY TWIN"** (tên cũ), title tab là
+  "Tasty Twin - Phaser 3" → nên đổi thành Juice Fruit (cùng bài học "một tên duy nhất" của Neon Survivor).
 
 ## P4 — Backlink & phân phối (toàn site, ngoài Neon)
 
@@ -237,4 +252,5 @@ thích, nhưng không có hub, không có tác giả, không có link từ home.
 
 - 2026-12-16: tạo file từ audit (code + 100 URL live).
 - 2026-12-16: làm P1 (xem "Kết quả P1"). Commit `3484249` trên nhánh `seo-web-p1`.
-- 2026-12-16: làm P2 (xem "Kết quả P2"). Build OK.
+- 2026-12-16: làm P2 (xem "Kết quả P2"). PR #74 merged + deployed.
+- 2026-12-16: làm P3 (xem "Kết quả P3"). Build OK.

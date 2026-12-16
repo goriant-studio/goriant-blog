@@ -152,3 +152,7 @@ Result:
 This refactor took time today, but it removed an entire class of bugs.
 
 Totally worth it 💪😄
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

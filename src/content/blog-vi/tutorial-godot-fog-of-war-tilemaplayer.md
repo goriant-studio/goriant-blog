@@ -177,3 +177,7 @@ Nếu bản đồ hay bán kính lớn hơn nhiều, chỉ tăng `pixels_per_til
 - **Đuốc:** gọi `_reveal_at()` một lần cho mỗi nguồn sáng khi level được tải.
 
 Bạn có thể [chơi Maze Escape](/vi/games/maze-escape/) để thấy sương hoạt động, và đọc cách game flow đứng sau màn thắng/thua vận hành trong [bài hướng dẫn game flow theo sự kiện](/vi/blog/tutorial-godot-event-driven-game-flow/).
+
+---
+
+📚 Thêm hướng dẫn từng bước từ game thật: **[Hướng dẫn làm game: Godot 4, Three.js và multiplayer](/vi/tutorials/)**

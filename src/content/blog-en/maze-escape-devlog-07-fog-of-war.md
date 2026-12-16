@@ -188,3 +188,7 @@ It makes the game run, but it also hides the real bug 😭😭😭
 - Clean up `fog_texture.gd` (separate init/debug/reveal)
 - Add “guardrails” so the script refuses to run if linked node type is wrong
 - Reduce log spam (only print on state changes)
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

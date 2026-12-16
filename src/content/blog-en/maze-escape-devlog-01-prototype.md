@@ -156,3 +156,7 @@ If you:
 Who knows—one day,
 
 **you might be writing a dev log for your own game** 🎉
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

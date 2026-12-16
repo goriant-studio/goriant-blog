@@ -56,3 +56,7 @@ Momentum vẫn còn, và đó là điều quan trọng nhất.
 - Playtest nhiều hơn
 
 Đi chậm một chút, nhưng đi **đúng hướng**.
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

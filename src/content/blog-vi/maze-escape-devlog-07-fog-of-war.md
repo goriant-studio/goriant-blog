@@ -206,3 +206,7 @@ Nó giúp game chạy… nhưng che giấu bug thật 😭😭😭
 - Refactor fog_texture.gd (tách init / debug / reveal)
 - Thêm "hàng rào an toàn": node sai loại là **không cho chạy**
 - Giảm spam log (chỉ log khi state thay đổi)
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

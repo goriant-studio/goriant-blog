@@ -49,3 +49,7 @@ I'll be diving deep into the Web Audio API and finding (or making) the perfect s
 Get ready to turn up your volume! Let me know what kind of background music you think fits best—Synthwave? Chiptune? EDM? Leave a comment on the socials!
 
 Until next time, keep your snake away from the walls! 🐍✨
+
+---
+
+▶ **[Play Snake 3D, the classic snake game in 3D, free in your browser](/en/games/snake-3d/)** · Every part of the series: [Snake 3D devlog](/en/games/snake-3d/devlog/)

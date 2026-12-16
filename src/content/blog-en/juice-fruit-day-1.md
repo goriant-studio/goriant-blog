@@ -1,139 +1,57 @@
 ---
-title: "Devlog #01 – Juice Fruit brand new game"
-description: "Dev log #1 về hành trình tự làm game Maze Escape từ con số 0: đi trong mê cung, né kẻ địch, tìm kho báu và tìm đường thoát ra ngoài."
+title: "Devlog #01 – Juice Fruit: A Memory Matching Game in Phaser 3"
+seoTitle: "Juice Fruit Devlog #1: A Memory Game in Phaser 3"
+description: "Juice Fruit devlog #1: a card-flip memory game built with Phaser 3. A 4×4 grid, 8 pairs, a timer that gets shorter every level and a fish card set from level 5."
 date: 2025-12-15
+updatedDate: 2026-12-16
 game: "Juice Fruit"
-tags: ["godot", "fruit", "prototype"]
+tags: ["phaser", "memory-game", "devlog"]
 heroImage: "../../assets/juice-fruit-game.jpg"
-canonicalTo: "vi"
 ---
 
-## 🎮 Dev Log #1 – Hành trình tạo game *Maze Escape*
+## 🍉 A small game for a one-minute break
 
-### 👋 Xin chào, mình đang làm game nè!
+Not every game needs a story or a giant boss. Sometimes you just want something quick while the kettle boils: flip two cards, remember where they were, match the pair.
 
-Chào bạn 👋  
-Mình đang trong hành trình **tự làm một game nhỏ tên là _Maze Escape_**.
+That's **Juice Fruit**, a memory matching game that runs right in your browser.
 
-Đây không phải game siêu đồ họa hay siêu phức tạp đâu,  
-mà là một game **đơn giản nhưng vui**, nơi bạn phải:
+## 🃏 The rules
 
-- 🧭 Đi trong **mê cung**
-- 😈 Né **kẻ địch**
-- 💰 Tìm **kho báu**
-- 🏆 Và tìm đường **thoát ra ngoài**
+- The board is a **4×4** grid: 16 face-down cards, which makes **8 pairs**.
+- Flip 2 cards per turn. If they match, the pair stays open; if not, both turn back over.
+- Open all 8 pairs before the time runs out to clear the level.
 
-👉 Quan trọng nhất: **mình làm game này từ con số 0**, và mình muốn chia sẻ lại toàn bộ hành trình đó.
+## ⏱️ The timer is what makes it tense
 
----
+A memory game with no time limit is a game everyone wins. So every level has a countdown, and it **gets shorter**:
 
-### ❓ Tại sao mình làm Maze Escape?
+| Level | Time |
+| --- | --- |
+| 1 | 45 seconds |
+| 2 | 42 seconds |
+| 3 | 39 seconds |
+| … | 3 seconds less each level |
+| Minimum | 15 seconds |
 
-Lý do rất đơn giản:
+In the **last 10 seconds** the timer turns red, a warning beep plays and the screen shakes a little. Small effects, but players' hands really do start to shake 😄
 
-- Mình **thích game**
-- Mình **muốn học làm game**
-- Và mình tin rằng:  
-  > *Ai cũng có thể làm game, kể cả học sinh*
+## 🐟 Fruit first, then fish
 
-Maze Escape được tạo ra để:
-- Dễ chơi
-- Dễ hiểu
-- Và dễ học cách làm theo
+Each level draws 8 random pictures from a set of 20, so no two levels look the same. From **level 5**, the fruit set switches to a **fish set**: new pictures, harder to remember, right when the timer has already become much shorter.
 
-Nếu bạn từng nghĩ:  
-> “Mình thích game nhưng không biết bắt đầu từ đâu…”
+## 🛠️ What it's made with
 
-👉 Thì dev log này là dành cho bạn.
+- **Phaser 3** for the whole game: the scene, the card-flip effects, the timer and the sound.
+- Separate sounds for picking a card, matching a pair and the time warning, plus background music.
+- If you're signed in to Goriant, the highest level you reach goes to the leaderboard.
 
----
+It runs on desktop, tablet and phone: tap a card to flip it.
 
-### 🛠️ Mình dùng công cụ gì?
+## 🚀 What's next
 
-Mình đang dùng:
-
-- 🎮 **Godot Engine 4.5** (miễn phí, rất mạnh)
-- 🧠 Code bằng **GDScript** (giống Python, dễ đọc)
-- 🧩 Game dạng **top-down** (nhìn từ trên xuống)
-
-Không cần máy quá mạnh  
-Không cần biết quá nhiều code ngay từ đầu  
-
-👉 Chỉ cần **kiên nhẫn + tò mò**
+- New card sets after fruit and fish.
+- Rebalance the time at high levels, so 15 seconds is still winnable if you stay focused.
 
 ---
 
-### 🧱 Phiên bản đầu tiên có gì?
-
-Ở bản đầu tiên, mình đã làm được:
-
-#### ✅ Nhân vật
-- Di chuyển trong mê cung
-- Có va chạm (không đi xuyên tường)
-
-#### ✅ Kẻ địch
-- Tự di chuyển qua lại
-- Đụng vào là **thua game**
-
-#### ✅ Kho báu
-- Chạm vào là **chiến thắng**
-
-Nghe đơn giản đúng không?  
-Nhưng mỗi thứ này đều dạy mình **rất nhiều thứ mới**.
-
----
-
-### 🤯 Khó nhất lúc mới bắt đầu là gì?
-
-Thật ra là… **rất nhiều lỗi** 😅
-
-- Nhân vật không đi
-- Đụng mà không thua
-- Game chạy trên máy thì được, lên web thì lỗi
-- Mobile thì lại khác desktop
-
-Nhưng mỗi lần sửa được 1 lỗi là cảm giác:
-
-> **“Ồ, mình thật sự đang làm game rồi!”**
-
----
-
-### 🌱 Điều mình học được (quan trọng nhất)
-
-👉 Làm game không phải là:
-- Viết code thật giỏi ngay từ đầu ❌
-- Hay làm một game hoàn hảo ❌
-
-👉 Mà là:
-- Làm **từng bước nhỏ**
-- Hiểu vì sao nó lỗi
-- Và **không bỏ cuộc**
-
----
-
-### 🚀 Dev log này sẽ có gì tiếp theo?
-
-Trong các bài sau, mình sẽ chia sẻ:
-
-- 🎮 Cách tạo nhân vật & kẻ địch
-- 🧩 Cách làm mê cung
-- 🔊 Âm thanh, hiệu ứng
-- 🌐 Đưa game lên web để **ai cũng chơi được**
-- 🐞 Và cả những lỗi ngớ ngẩn mình gặp 😆
-
----
-
-### ❤️ Nếu bạn đang đọc tới đây…
-
-Cảm ơn bạn rất nhiều 🙌  
-Nếu bạn:
-
-- Thích game
-- Thích sáng tạo
-- Hoặc muốn thử làm game lần đầu
-
-👉 Hãy theo dõi hành trình **Maze Escape** cùng mình nhé.
-
-Biết đâu một ngày nào đó…  
-**chính bạn cũng sẽ viết dev log cho game của riêng mình** 🎉
-
+▶ **[Play Juice Fruit, a free memory matching game in your browser](/en/games/juice-fruit/)** · Every part of the series: [Juice Fruit devlog](/en/games/juice-fruit/devlog/)

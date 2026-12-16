@@ -244,3 +244,7 @@ One trap with a local dev setup: Neon Survivor's `npm run dev` runs a Vite plugi
 You can [play Neon Survivor co-op here](/en/games/neon-survivor/) (share the room invite with a friend) and read how the game was made in [Devlog #1](/en/blog/neon-survivor-devlog-01-family-ai-zero-assets/).
 
 The **Browser Co-op Starter** below is this architecture cut down to something you can run in a minute: the relay server, the shared codec, a client `Net` class with delta sending and stats, and a small canvas demo to replace with your own game.
+
+---
+
+📚 More step-by-step guides from real games: **[Game dev tutorials: Godot 4, Three.js and multiplayer](/en/tutorials/)**
