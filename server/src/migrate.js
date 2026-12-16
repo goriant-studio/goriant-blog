@@ -368,6 +368,15 @@ await pool.query(`
   );
   create index if not exists page_events_day_idx on page_events (day, kind);
 
+  -- page_clicks (first release) was renamed page_events: move its rows over once, then drop it.
+  do $$ begin
+    if to_regclass('page_clicks') is not null then
+      insert into page_events (created_at, day, pv, sid, path, kind, target)
+        select created_at, day, pv, sid, path, kind, target from page_clicks;
+      drop table page_clicks;
+    end if;
+  end $$;
+
   -- Notes shown on the traffic chart ("posted devlog #5", "shared in a Facebook group").
   create table if not exists traffic_notes (
     id         bigserial   primary key,
