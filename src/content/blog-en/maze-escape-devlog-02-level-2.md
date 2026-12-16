@@ -99,3 +99,7 @@ MazeEscape is starting to **feel like a real game**.
 - Fine-tune Level 2 difficulty
 - More playtesting
 - Keep writing devlogs once players… start dying more 😈
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

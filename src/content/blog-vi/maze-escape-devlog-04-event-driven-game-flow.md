@@ -148,3 +148,7 @@ Kết quả:
 - Logic WIN / LOSE được centralize
 - Thêm level mới **không cần wiring gameplay**
 - “Future-me” đỡ khổ hơn một chút 🧠✨
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

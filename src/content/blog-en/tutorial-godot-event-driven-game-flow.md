@@ -226,3 +226,7 @@ Rule of thumb: if the UI, the save system **and** the game flow might care, it's
 ---
 
 Want to see it in a real game? [Play Maze Escape](/en/games/maze-escape/): its levels are built on this idea (in the game the manager is called `GameFlowManager`). Questions about your own project are welcome in the comments.
+
+---
+
+📚 More step-by-step guides from real games: **[Game dev tutorials: Godot 4, Three.js and multiplayer](/en/tutorials/)**

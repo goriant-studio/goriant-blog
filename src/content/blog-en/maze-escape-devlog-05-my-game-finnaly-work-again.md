@@ -224,3 +224,7 @@ That understanding stays with you forever.
 On to the next bug 🐛
 
 But tonight… I’m proud 😌✨
+
+---
+
+▶ **[Play Maze Escape, a free top-down maze game in your browser](/en/games/maze-escape/)** · Every part of the series: [Maze Escape devlog](/en/games/maze-escape/devlog/)

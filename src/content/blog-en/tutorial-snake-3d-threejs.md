@@ -256,3 +256,7 @@ camera.lookAt(look);
 You can [play the real game here](/en/games/snake-3d/play/) and read how it started in [Devlog #01](/en/blog/snake3d-devlog-01-the-classic-snake-goes-3d/).
 
 If you want the full project in one go (config file, touch controls, light/dark theme, pause and game-over screens, and a README with more ideas), the **Snake 3D Starter** is below. Questions are welcome in the comments either way.
+
+---
+
+📚 More step-by-step guides from real games: **[Game dev tutorials: Godot 4, Three.js and multiplayer](/en/tutorials/)**

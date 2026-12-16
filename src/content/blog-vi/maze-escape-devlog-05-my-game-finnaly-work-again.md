@@ -247,3 +247,7 @@ Và hiểu rồi là nhớ mãi.
 Tiếp tục bug tiếp theo 🐛
 
 Nhưng tối nay… mình tự hào về bản thân 😌✨
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

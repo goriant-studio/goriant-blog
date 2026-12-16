@@ -112,3 +112,7 @@ nhưng game **chắc tay hơn rất nhiều**.
 > 
 > Mỗi ngày fix được một thứ khó chịu là game tốt lên một chút 😄
 >
+
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

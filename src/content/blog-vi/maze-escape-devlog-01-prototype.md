@@ -139,3 +139,6 @@ Nếu bạn:
 Biết đâu một ngày nào đó…  
 **chính bạn cũng sẽ viết dev log cho game của riêng mình** 🎉
 
+---
+
+▶ **[Chơi Maze Escape, game mê cung miễn phí trên trình duyệt](/vi/games/maze-escape/)** · Cả series: [devlog Maze Escape](/vi/games/maze-escape/devlog/)

@@ -226,3 +226,7 @@ Quy tắc dễ nhớ: nếu UI, hệ thống lưu game **và** game flow đều 
 ---
 
 Muốn thấy nó trong một game thật? [Chơi Maze Escape](/vi/games/maze-escape/): các level của game được dựng trên ý tưởng này (trong game, bộ quản lý tên là `GameFlowManager`). Có câu hỏi về project của bạn, cứ để lại bình luận nhé.
+
+---
+
+📚 Thêm hướng dẫn từng bước từ game thật: **[Hướng dẫn làm game: Godot 4, Three.js và multiplayer](/vi/tutorials/)**
