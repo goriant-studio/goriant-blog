@@ -15,6 +15,10 @@ on:
         description: "Print the brief only, send nothing"
         type: boolean
         default: false
+      gsc_days:
+        description: "Search Console: backfill this many days (empty = from the last stored day)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -45,3 +49,14 @@ jobs:
           GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: node scripts/marketing-brief.mjs $DRY_RUN
+
+      # Copies Search Console numbers to the API for /admin/traffic (the key stays here). Runs even when the brief
+      # failed, so the dashboard keeps up.
+      - name: Sync Search Console
+        if: ${{ always() && !inputs.dry_run }}
+        env:
+          BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
+          GSC_DAYS: ${{ inputs.gsc_days }}
+        run: node scripts/gsc-sync.mjs ${GSC_DAYS:+--days "$GSC_DAYS"}

@@ -1,0 +1,44 @@
+---
+// Page not found. GitHub Pages serves dist/404.html for any missing URL (the address bar keeps the missing path).
+// The text switches to English for /en/… paths in the browser. The visit is logged as a "notfound" event
+// (see TrafficBeacon.astro) so broken links show on /admin/traffic and in the daily brief.
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout lang="vi" title="Không tìm thấy trang" description="Trang này không tồn tại hoặc đã được chuyển." noindex>
+  <main class="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center gap-4 px-4 py-16 text-center" data-notfound>
+    <p class="text-7xl font-black text-pink-400">404</p>
+    <h1 class="text-2xl font-bold" data-i18n="title">Không tìm thấy trang này</h1>
+    <p class="text-white/70" data-i18n="body">Link có thể đã cũ hoặc gõ nhầm. Thử về trang chủ, xem danh sách game hoặc đọc devlog.</p>
+    <p class="break-all font-mono text-xs text-white/40" data-path></p>
+    <div class="mt-2 flex flex-wrap justify-center gap-2 text-sm">
+      <a href="/vi/" data-href="/{lang}/" class="rounded-full bg-pink-500 px-5 py-2 font-semibold text-white hover:bg-pink-400" data-i18n="home">Trang chủ</a>
+      <a href="/vi/games/" data-href="/{lang}/games/" class="rounded-full bg-white/10 px-5 py-2 hover:bg-white/20" data-i18n="games">Game</a>
+      <a href="/vi/blog/" data-href="/{lang}/blog/" class="rounded-full bg-white/10 px-5 py-2 hover:bg-white/20" data-i18n="blog">Devlog</a>
+    </div>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var en = /^\/en(\/|$)/.test(location.pathname);
+      var lang = en ? "en" : "vi";
+      var text = {
+        title: "Page not found",
+        body: "The link may be old or mistyped. Try the home page, the games or the devlog.",
+        home: "Home",
+        games: "Games",
+        blog: "Devlog",
+      };
+      if (en) {
+        document.documentElement.lang = "en";
+        document.title = "Page not found | Goriant";
+        document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = text[el.getAttribute("data-i18n")]; });
+      }
+      document.querySelectorAll("[data-href]").forEach(function (a) { a.href = a.getAttribute("data-href").replace("{lang}", lang); });
+      var p = document.querySelector("[data-path]");
+      if (p) p.textContent = location.pathname;
+      // Behaviour log: which path was missing and where the visitor came from.
+      if (window.gtEvent) window.gtEvent("notfound", location.pathname, null, document.referrer);
+    })();
+  </script>
+</BaseLayout>

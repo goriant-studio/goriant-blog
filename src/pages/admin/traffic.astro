@@ -50,6 +50,8 @@ const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
       <a href="#rt-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Giữ chân</a>
       <a href="#sr-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Tìm kiếm</a>
       <a href="#wv-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Tốc độ trang</a>
+      <a href="#er-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Lỗi</a>
+      <a href="#gsc-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Google Search</a>
       <a href="#bh-journeys-sec" class="rounded bg-white/5 px-2 py-1 hover:bg-white/10">Hành trình</a>
     </nav>
 
@@ -72,6 +74,15 @@ const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
           <tbody id="lv-sessions"></tbody>
         </table>
       </div>
+    </section>
+
+    <section id="al-sec" class="rounded border border-white/10 p-4">
+      <h2 class="text-lg font-semibold">Cảnh báo hôm qua</h2>
+      <p class="mb-2 text-xs text-neutral-500">
+        Tự tính mỗi ngày (cũng gửi trong brief 7h sáng): lượt vào tăng/giảm đột biến, nguồn mới lạ, nguồn hoặc trang tăng vọt,
+        lỗi JavaScript mới, link hỏng. "Hôm qua" tính theo ngày UTC như brief.
+      </p>
+      <ul id="al-list" class="space-y-1 text-sm"></ul>
     </section>
 
     <p id="tr-status" class="text-sm text-neutral-400">Đang tải…</p>
@@ -310,6 +321,107 @@ const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
       <div class="overflow-x-auto"><table class="w-full text-sm"><tbody id="rt-table"></tbody></table></div>
     </section>
 
+    <section id="er-sec" class="scroll-mt-12 space-y-4 border-t border-white/10 pt-8">
+      <div>
+        <h2 class="text-2xl font-bold">Lỗi</h2>
+        <p class="mt-1 max-w-3xl text-sm text-neutral-400">
+          Lỗi JavaScript trên trang và trong game chạy ở iframe cùng domain (Neon ở neon.goriant.com không bắt được từ đây),
+          và các lượt vào trang không tồn tại (404). Theo khoảng ngày ở trên; không áp dụng bộ lọc nguồn.
+        </p>
+      </div>
+      <p id="er-status" class="text-sm text-red-300"></p>
+      <div id="er-kpis" class="grid grid-cols-2 gap-4 sm:grid-cols-4"></div>
+      <div>
+        <div id="er-chart" class="flex h-20 items-end gap-px rounded border border-white/10 p-2"></div>
+        <p class="mt-1 text-xs text-neutral-500"><span class="text-red-300">■</span> lỗi JavaScript · <span class="text-amber-300">■</span> 404, theo ngày</p>
+      </div>
+      <section>
+        <h3 class="mb-2 text-lg font-semibold">Lỗi JavaScript</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="whitespace-nowrap text-neutral-400">
+              <tr><th class="py-1 pr-3">Lỗi</th><th class="pr-3">Ở đâu</th><th class="pr-3 text-right">Lần</th><th class="pr-3 text-right">Phiên</th><th class="pr-3">Trang</th><th class="pr-3">Thiết bị</th><th>Gần nhất</th></tr>
+            </thead>
+            <tbody id="er-js"></tbody>
+          </table>
+        </div>
+      </section>
+      <section>
+        <h3 class="mb-2 text-lg font-semibold">Trang 404</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="whitespace-nowrap text-neutral-400">
+              <tr><th class="py-1 pr-3">Đường dẫn</th><th class="pr-3 text-right">Lần</th><th class="pr-3 text-right">Phiên</th><th class="pr-3">Link hỏng từ trang</th><th class="pr-3">Từ site khác</th><th>Gần nhất</th></tr>
+            </thead>
+            <tbody id="er-404"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="gsc-sec" class="scroll-mt-12 space-y-4 border-t border-white/10 pt-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold">Google Search</h2>
+          <p class="mt-1 max-w-3xl text-sm text-neutral-400">
+            Từ khoá người ta gõ trên Google, số lần site hiện ra, số click và vị trí trung bình (Search Console). Google có độ trễ
+            2–3 ngày nên khoảng này kết thúc ở ngày gần nhất có số liệu. Đồng bộ mỗi sáng cùng brief.
+          </p>
+        </div>
+        <select id="gsc-days" class="rounded bg-white/5 px-2 py-1.5 text-sm">
+          <option value="7">7 ngày</option>
+          <option value="28" selected>28 ngày</option>
+          <option value="90">90 ngày</option>
+        </select>
+      </div>
+      <p id="gsc-sync" class="text-xs text-neutral-500"></p>
+      <p id="gsc-note" hidden class="rounded border border-amber-400/40 bg-amber-500/10 p-3 text-sm text-amber-200"></p>
+      <div id="gsc-body" hidden class="space-y-6">
+        <div id="gsc-kpis" class="grid grid-cols-2 gap-4 sm:grid-cols-4"></div>
+        <div>
+          <div id="gsc-chart" class="flex h-32 items-end gap-px rounded border border-white/10 p-2"></div>
+          <p class="mt-1 text-xs text-neutral-500"><span class="text-sky-300">■</span> lượt hiển thị · <span class="text-pink-300">■</span> click, theo ngày</p>
+        </div>
+        <section>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-semibold">Từ khoá</h3>
+            <input id="gsc-filter" placeholder="Lọc từ khoá…" class="rounded bg-white/5 px-2 py-1 text-sm" />
+          </div>
+          <div class="max-h-[28rem] overflow-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="sticky top-0 whitespace-nowrap bg-neutral-950 text-neutral-400">
+                <tr><th class="py-1 pr-3">Từ khoá</th><th class="pr-3 text-right">Click</th><th class="pr-3 text-right">Hiển thị</th><th class="pr-3 text-right">CTR</th><th class="pr-3 text-right">Vị trí</th><th class="pr-3 text-right">So kỳ trước</th><th>Trang hiện ra</th></tr>
+              </thead>
+              <tbody id="gsc-queries"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="grid gap-8 lg:grid-cols-2">
+          <section>
+            <h3 class="mb-1 text-lg font-semibold">Sát top (vị trí 8–20)</h3>
+            <p class="mb-2 text-xs text-neutral-500">Đang ở trang 1–2 của Google: thêm một đoạn / H2 đúng ý từ khoá có thể đẩy lên top.</p>
+            <div id="gsc-near"></div>
+          </section>
+          <section>
+            <h3 class="mb-1 text-lg font-semibold">Hiện nhiều mà ít click</h3>
+            <p class="mb-2 text-xs text-neutral-500">≥ 50 lần hiện, vị trí ≤ 15, CTR dưới 2%: nên sửa title / description của trang.</p>
+            <div id="gsc-low"></div>
+          </section>
+        </div>
+        <section>
+          <h3 class="mb-2 text-lg font-semibold">Trang</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="whitespace-nowrap text-neutral-400">
+                <tr><th class="py-1 pr-3">Trang</th><th class="pr-3 text-right">Click</th><th class="pr-3 text-right">Hiển thị</th><th class="pr-3 text-right">CTR</th><th class="pr-3 text-right">Vị trí</th><th class="text-right">Số từ khoá</th></tr>
+              </thead>
+              <tbody id="gsc-pages"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
     <section class="rounded border border-white/10 p-4">
       <h2 class="text-lg font-semibold">Tạo link có UTM</h2>
       <p class="mb-3 text-sm text-neutral-400">Dán link bài/game, chọn nơi sẽ share, rồi copy link này đi đăng.</p>
@@ -461,6 +573,7 @@ const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
     loadBehavior();
     loadRetention();
     loadNotes();
+    loadErrors();
     const q = new URLSearchParams({ days: daysSel.value });
     if (filter.source) q.set("source", filter.source);
     if (filter.medium) q.set("medium", filter.medium);
@@ -949,6 +1062,218 @@ const postNotesJson = JSON.stringify(postNotes).replace(/</g, "\\u003c");
     loadLive();
     setInterval(() => document.visibilityState === "visible" && loadLive(), 15_000);
   });
+
+  // ---- alerts ----
+  type Alert = { level: string; icon: string; kind: string; text: string };
+  async function loadAlerts() {
+    const box = $("al-list");
+    try {
+      const r = await adminFetch<{ alerts: Alert[] }>("/api/admin/traffic/alerts");
+      box.replaceChildren();
+      if (!r.alerts.length) box.innerHTML = '<li class="text-neutral-500">✓ Không có gì bất thường.</li>';
+      const color: Record<string, string> = { red: "text-red-300", orange: "text-orange-300", yellow: "text-amber-200", green: "text-emerald-300", new: "text-sky-300" };
+      for (const a of r.alerts) box.append(el("li", color[a.level] ?? "", `${a.icon} ${a.text}`));
+    } catch (err) {
+      box.innerHTML = "";
+      box.append(el("li", "text-red-300", `Lỗi tải cảnh báo: ${(err as Error).message}`));
+    }
+  }
+  document.addEventListener("admin:ready", loadAlerts);
+
+  // ---- errors ----
+  type Errors = {
+    days: number; sessions: number; sessionsWithError: number;
+    daily: { day: string; jserrors: number; notfound: number }[];
+    jsErrors: { message: string; detail: string | null; n: number; sessions: number; first_at: string; last_at: string; paths: string[]; devices: string[] }[];
+    notFound: { path: string; hits: number; sessions: number; last_at: string; internal_from: string[] | null; external_from: string[] | null }[];
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+  async function loadErrors() {
+    $("er-status").textContent = "";
+    try {
+      const r = await adminFetch<Errors>(`/api/admin/traffic/errors?days=${daysSel.value}`);
+      const k = $("er-kpis");
+      k.replaceChildren();
+      const card = (label: string, value: string, bad = false) => {
+        const c = el("div", "rounded border border-white/10 p-3");
+        c.append(el("div", "text-sm text-neutral-400", label), el("div", `text-2xl font-bold ${bad ? "text-red-300" : ""}`, value));
+        k.append(c);
+      };
+      const jsTotal = r.jsErrors.reduce((a, e) => a + e.n, 0);
+      const nfTotal = r.notFound.reduce((a, e) => a + e.hits, 0);
+      const ratePct = r.sessions ? Math.round((r.sessionsWithError / r.sessions) * 1000) / 10 : 0;
+      card("Lỗi JavaScript", fmt(jsTotal), jsTotal > 0);
+      card("Phiên gặp lỗi", `${ratePct.toLocaleString("vi-VN")}%`, ratePct >= 5);
+      card("Lượt vào trang 404", fmt(nfTotal), nfTotal > 0);
+      card("Link hỏng trong site", fmt(r.notFound.filter((p) => p.internal_from?.length).length), r.notFound.some((p) => p.internal_from?.length));
+
+      const ch = $("er-chart");
+      ch.replaceChildren();
+      const max = Math.max(1, ...r.daily.map((d) => d.jserrors + d.notfound));
+      for (const d of r.daily) {
+        const slot = el("div", "flex h-full flex-1 flex-col justify-end");
+        slot.title = `${d.day}: ${d.jserrors} lỗi JS, ${d.notfound} lượt 404`;
+        const a = el("div", "w-full bg-amber-400/70");
+        a.style.height = `${(d.notfound / max) * 100}%`;
+        const b = el("div", "w-full bg-red-400/80");
+        b.style.height = `${(d.jserrors / max) * 100}%`;
+        slot.append(b, a);
+        ch.append(slot);
+      }
+
+      const js = $("er-js");
+      js.replaceChildren();
+      for (const e of r.jsErrors) {
+        const tr = el("tr", "border-t border-white/5 align-top");
+        tr.append(
+          el("td", "min-w-[18rem] max-w-md py-1 pr-3 font-mono text-xs text-red-200 break-words", e.message),
+          el("td", "max-w-[14rem] truncate pr-3 font-mono text-xs text-neutral-400", e.detail ?? ""),
+          el("td", "pr-3 text-right tabular-nums", fmt(e.n)),
+          el("td", "pr-3 text-right tabular-nums", fmt(e.sessions)),
+          el("td", "max-w-[14rem] truncate pr-3 font-mono text-xs", (e.paths ?? []).join(", ")),
+          el("td", "pr-3 text-xs text-neutral-400", (e.devices ?? []).join(", ")),
+          el("td", "whitespace-nowrap text-xs text-neutral-400", when(e.last_at)),
+        );
+        js.append(tr);
+      }
+      if (!r.jsErrors.length) js.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Không có lỗi nào. 🎉</td></tr>';
+
+      const nf = $("er-404");
+      nf.replaceChildren();
+      for (const p of r.notFound) {
+        const tr = el("tr", "border-t border-white/5 align-top");
+        tr.append(
+          el("td", "max-w-xs truncate py-1 pr-3 font-mono text-xs", p.path),
+          el("td", "pr-3 text-right tabular-nums", fmt(p.hits)),
+          el("td", "pr-3 text-right tabular-nums", fmt(p.sessions)),
+          el("td", `max-w-[16rem] truncate pr-3 font-mono text-xs ${p.internal_from?.length ? "text-orange-300" : "text-neutral-600"}`, (p.internal_from ?? []).join(", ") || "–"),
+          el("td", "max-w-[16rem] truncate pr-3 text-xs text-neutral-400", (p.external_from ?? []).join(", ") || "–"),
+          el("td", "whitespace-nowrap text-xs text-neutral-400", when(p.last_at)),
+        );
+        nf.append(tr);
+      }
+      if (!r.notFound.length) nf.innerHTML = '<tr><td colspan="6" class="py-2 text-neutral-500">Chưa ai vào trang không tồn tại.</td></tr>';
+    } catch (err) {
+      const ae = err as AdminApiError;
+      $("er-status").textContent = `Lỗi tải phần lỗi${ae.status ? ` (HTTP ${ae.status})` : ""}: ${ae.message}`;
+    }
+  }
+
+  // ---- Google Search Console ----
+  type GscRow = { clicks: number; impressions: number; ctr: number; position: number | null };
+  type Gsc = {
+    days: number; end: string | null;
+    sync: { synced_at: string; site: string | null; first_day: string | null; last_day: string | null; rows: number; note: string | null } | null;
+    totals?: GscRow; previous?: GscRow;
+    daily?: { day: string; clicks: number; impressions: number }[];
+    queries?: (GscRow & { query: string; prev_clicks: number | null; prev_position: number | null; top_page: string | null })[];
+    pages?: (GscRow & { page: string; queries: number })[];
+    near?: (GscRow & { query: string })[];
+    lowCtr?: (GscRow & { query: string; page: string })[];
+  };
+  const ctrPct = (x: number) => `${(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+  const posTxt = (x: number | null) => (x === null ? "–" : x.toLocaleString("vi-VN", { maximumFractionDigits: 1 }));
+  const short = (u: string) => u.replace(/^https?:\/\/(www\.)?goriant\.com/, "") || "/";
+  let gscQueries: NonNullable<Gsc["queries"]> = [];
+
+  function gscQueryTable() {
+    const f = ($("gsc-filter") as HTMLInputElement).value.trim().toLowerCase();
+    const body = $("gsc-queries");
+    body.replaceChildren();
+    const rows = gscQueries.filter((q) => !f || q.query.includes(f));
+    for (const q of rows.slice(0, 200)) {
+      const tr = el("tr", "border-t border-white/5");
+      let change = "mới";
+      let cls = "text-sky-300";
+      if (q.prev_position !== null && q.position !== null) {
+        const d = Math.round((q.prev_position - q.position) * 10) / 10;
+        change = d === 0 ? "=" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d).toLocaleString("vi-VN")}`;
+        cls = d > 0 ? "text-emerald-400" : d < 0 ? "text-red-400" : "text-neutral-500";
+      }
+      tr.append(
+        el("td", "max-w-xs truncate py-1 pr-3", q.query),
+        el("td", "pr-3 text-right tabular-nums", fmt(q.clicks)),
+        el("td", "pr-3 text-right tabular-nums", fmt(q.impressions)),
+        el("td", "pr-3 text-right tabular-nums", ctrPct(q.ctr)),
+        el("td", "pr-3 text-right tabular-nums", posTxt(q.position)),
+        el("td", `whitespace-nowrap pr-3 text-right text-xs tabular-nums ${cls}`, change),
+        el("td", "max-w-[16rem] truncate font-mono text-xs text-neutral-400", q.top_page ? short(q.top_page) : ""),
+      );
+      body.append(tr);
+    }
+    if (!rows.length) body.innerHTML = '<tr><td colspan="7" class="py-2 text-neutral-500">Không có từ khoá nào.</td></tr>';
+  }
+
+  async function loadGsc() {
+    try {
+      const r = await adminFetch<Gsc>(`/api/admin/traffic/search-console?days=${($("gsc-days") as HTMLSelectElement).value}`);
+      $("gsc-sync").textContent = r.sync
+        ? `Đồng bộ lần cuối ${when(r.sync.synced_at)} · ${r.sync.site ?? ""} · dữ liệu ${r.sync.first_day ?? "?"} → ${r.sync.last_day ?? "?"} · ${fmt(r.sync.rows ?? 0)} dòng`
+        : "Chưa đồng bộ lần nào. Workflow Marketing brief sẽ chạy bước \"Sync Search Console\" mỗi sáng (hoặc chạy tay trên GitHub Actions).";
+      const note = $("gsc-note");
+      note.hidden = !r.sync?.note;
+      note.textContent = r.sync?.note ? `⚠ ${r.sync.note}` : "";
+      $("gsc-body").hidden = !r.end;
+      if (!r.end || !r.totals || !r.previous) return;
+      const t = r.totals, p = r.previous;
+      const k = $("gsc-kpis");
+      k.replaceChildren();
+      for (const [label, value, now, before, up] of [
+        ["Click", fmt(t.clicks), t.clicks, p.clicks, true],
+        ["Lượt hiển thị", fmt(t.impressions), t.impressions, p.impressions, true],
+        ["CTR", ctrPct(t.ctr), t.ctr, p.ctr, true],
+        ["Vị trí TB", posTxt(t.position), t.position ?? 0, p.position ?? 0, false],
+      ] as [string, string, number, number, boolean][]) {
+        const c = el("div", "rounded border border-white/10 p-3");
+        c.append(el("div", "text-sm text-neutral-400", label), el("div", "text-2xl font-bold", value));
+        const d = el("div", "text-xs text-neutral-500", "kỳ trước: chưa có");
+        if (before) {
+          const pctv = Math.round(((now - before) / before) * 100);
+          d.textContent = `${pctv >= 0 ? "▲" : "▼"} ${Math.abs(pctv)}% kỳ trước`;
+          if (pctv) d.className = `text-xs ${(pctv > 0) === up ? "text-emerald-400" : "text-red-400"}`;
+        }
+        c.append(d);
+        k.append(c);
+      }
+      const ch = $("gsc-chart");
+      ch.replaceChildren();
+      const daily = r.daily ?? [];
+      const maxI = Math.max(1, ...daily.map((d) => d.impressions));
+      for (const d of daily) {
+        const slot = el("div", "relative flex h-full flex-1 items-end");
+        slot.title = `${d.day}: ${d.impressions} lượt hiển thị, ${d.clicks} click`;
+        const bar = el("div", "w-full rounded-t bg-sky-500/50");
+        bar.style.height = `${(d.impressions / maxI) * 100}%`;
+        const clk = el("div", "absolute bottom-0 left-1/4 w-1/2 rounded-t bg-pink-400");
+        clk.style.height = `${d.impressions ? (d.clicks / maxI) * 100 : 0}%`;
+        slot.append(bar, clk);
+        ch.append(slot);
+      }
+      gscQueries = r.queries ?? [];
+      gscQueryTable();
+      bars("gsc-near", (r.near ?? []).map((q) => ({ label: q.query, n: q.impressions, note: `vị trí ${posTxt(q.position)} · ${fmt(q.impressions)} hiện` })));
+      bars("gsc-low", (r.lowCtr ?? []).map((q) => ({ label: `${q.query} → ${short(q.page)}`, n: q.impressions, note: `CTR ${ctrPct(q.ctr)} · ${fmt(q.impressions)} hiện` })));
+      const pg = $("gsc-pages");
+      pg.replaceChildren();
+      for (const x of r.pages ?? []) {
+        const tr = el("tr", "border-t border-white/5");
+        tr.append(
+          el("td", "max-w-xs truncate py-1 pr-3 font-mono text-xs", short(x.page)),
+          el("td", "pr-3 text-right tabular-nums", fmt(x.clicks)),
+          el("td", "pr-3 text-right tabular-nums", fmt(x.impressions)),
+          el("td", "pr-3 text-right tabular-nums", ctrPct(x.ctr)),
+          el("td", "pr-3 text-right tabular-nums", posTxt(x.position)),
+          el("td", "text-right tabular-nums", fmt(x.queries)),
+        );
+        pg.append(tr);
+      }
+    } catch (err) {
+      $("gsc-sync").textContent = `Lỗi tải Search Console: ${(err as Error).message}`;
+    }
+  }
+  $("gsc-days").addEventListener("change", loadGsc);
+  $("gsc-filter").addEventListener("input", gscQueryTable);
+  document.addEventListener("admin:ready", loadGsc);
 
   // ---- this browser is not counted (the admin pages set gt_ignore = "1") ----
   const ignoreBtn = $("tr-ignore") as HTMLButtonElement;

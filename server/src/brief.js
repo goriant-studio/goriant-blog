@@ -11,6 +11,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { pool } from './db.js';
 import { ADMIN_EMAILS, isAdmin, sessionOf } from './util.js';
 import { emailEnabled, esc, sendEmails } from './notify.js';
+import { errorsReport, trafficAlerts } from './traffic.js';
 
 const env = process.env;
 const WINDOWS = [1, 7, 28];
@@ -141,6 +142,8 @@ export async function buildBrief() {
         [BLOG_DAYS],
       ),
     ]);
+  // Unusual traffic, new sources, new errors (same rules as /admin/traffic), and the week's 404s / JS errors.
+  const [alertsOut, errors7] = await Promise.all([trafficAlerts(), errorsReport(7)]);
   const nudgesOut = {};
   for (const r of nudges.rows) (nudgesOut[r.id] ??= {})[r.action] = r.n;
   const day = await pool.query("select to_char(current_date - 1, 'YYYY-MM-DD') as d");
@@ -160,6 +163,14 @@ export async function buildBrief() {
     push: push.rows[0],
     posts: posts.rows,
     blog_traffic: { days: BLOG_DAYS, posts: blogTraffic.rows },
+    traffic_alerts: alertsOut,
+    errors: {
+      days: 7,
+      sessions: errors7.sessions,
+      sessions_with_error: errors7.sessionsWithError,
+      js: errors7.jsErrors.slice(0, 5).map((e) => ({ message: e.message, n: e.n, sessions: e.sessions, page: e.paths?.[0] ?? null })),
+      not_found: errors7.notFound.slice(0, 5).map((p) => ({ path: p.path, hits: p.hits, internal_from: p.internal_from ?? [] })),
+    },
   };
 }
 
@@ -239,4 +250,71 @@ brief.post('/email', async (c) => {
   const sent = await sendEmails([{ to, subject, html: briefHtml(markdown), text: markdown }]);
   if (!sent) return c.json({ error: 'email provider rejected the message' }, 502);
   return c.json({ emailed: to.length });
+});
+
+// ---- Search Console copy (scripts/gsc-sync.mjs, run by the marketing-brief workflow; Bearer BRIEF_TOKEN) ----
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_GSC_ROWS = 25_000;
+const SYNC_SQL = `insert into gsc_sync (id, synced_at, site, first_day, last_day, rows, note)
+  select 1, now(), $1, min(day), max(day), (select count(*) from gsc_rows), $2 from gsc_days
+  on conflict (id) do update set synced_at = excluded.synced_at, site = excluded.site, first_day = excluded.first_day,
+    last_day = excluded.last_day, rows = excluded.rows, note = excluded.note`;
+
+// GET /api/admin/brief/gsc → { last_day } : where the next sync should start
+brief.get('/gsc', async (c) => {
+  const no = await denied(c);
+  if (no) return no;
+  const { rows } = await pool.query(`select to_char(max(day), 'YYYY-MM-DD') as last_day from gsc_days`);
+  return c.json({ last_day: rows[0].last_day });
+});
+
+// POST /api/admin/brief/gsc { site, day, totals: { clicks, impressions, ctr, position }, rows: [{ query, page, clicks,
+// impressions, position }], note? } → { day, rows }. Replaces that day. `note` (e.g. "no data: the key sees …") is
+// shown on /admin/traffic.
+brief.post('/gsc', async (c) => {
+  const no = await denied(c);
+  if (no) return no;
+  const b = await c.req.json().catch(() => null);
+  if (!b) return c.json({ error: 'invalid json' }, 400);
+  const site = typeof b.site === 'string' ? b.site.slice(0, 200) : null;
+  const note = typeof b.note === 'string' ? b.note.slice(0, 500) : null;
+  if (b.day === undefined) {
+    // Nothing to store (Google returned no days): only record the sync and its note.
+    await pool.query(SYNC_SQL, [site, note]);
+    return c.json({ day: null, rows: 0 });
+  }
+  if (!DAY_RE.test(b.day) || Number.isNaN(Date.parse(b.day))) return c.json({ error: 'invalid day' }, 400);
+  const num = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const t = b.totals ?? {};
+  const list = Array.isArray(b.rows) ? b.rows : [];
+  if (list.length > MAX_GSC_ROWS) return c.json({ error: `at most ${MAX_GSC_ROWS} rows` }, 413);
+  const rows = list
+    .filter((r) => typeof r?.query === 'string' && typeof r?.page === 'string' && r.query && r.page)
+    .map((r) => [r.query.slice(0, 300), r.page.slice(0, 500), Math.round(num(r.clicks)), Math.round(num(r.impressions)), num(r.position)]);
+  const col = (i) => rows.map((r) => r[i]);
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    await db.query('delete from gsc_rows where day = $1', [b.day]);
+    if (rows.length)
+      await db.query(
+        `insert into gsc_rows (day, query, page, clicks, impressions, position)
+         select $1::date, q, p, c, i, pos from unnest($2::text[], $3::text[], $4::int[], $5::int[], $6::real[]) as t(q, p, c, i, pos)
+         on conflict (day, query, page) do update set clicks = excluded.clicks, impressions = excluded.impressions, position = excluded.position`,
+        [b.day, col(0), col(1), col(2), col(3), col(4)],
+      );
+    await db.query(
+      `insert into gsc_days (day, clicks, impressions, ctr, position) values ($1, $2, $3, $4, $5)
+       on conflict (day) do update set clicks = excluded.clicks, impressions = excluded.impressions, ctr = excluded.ctr, position = excluded.position`,
+      [b.day, Math.round(num(t.clicks)), Math.round(num(t.impressions)), num(t.ctr), Number.isFinite(t.position) ? t.position : null],
+    );
+    await db.query(SYNC_SQL, [site, note]);
+    await db.query('commit');
+  } catch (err) {
+    await db.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
+  return c.json({ day: b.day, rows: rows.length });
 });
