@@ -16,7 +16,7 @@ From today, trailers, gameplay clips, Shorts and update videos for Neon go up on
   <iframe src="https://www.youtube-nocookie.com/embed/tSVV6YcUsZY" title="Neon Survivor trailer" style="position:absolute;inset:0;width:100%;height:100%;border:0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 </div>
 
-👉 **[Watch on YouTube](https://www.youtube.com/watch?v=tSVV6YcUsZY)** · **[Subscribe](https://www.youtube.com/@lucasaivibecoding)** · **[Play free at neon.goriant.com](https://neon.goriant.com)**
+👉 **[Watch on YouTube](https://www.youtube.com/watch?v=tSVV6YcUsZY)** · **[Subscribe](https://www.youtube.com/@goriantgaming)** · **[Play free at neon.goriant.com](https://neon.goriant.com)**
 
 The second piece of news is the fun part: **not a single shot in this trailer was played by hand, and it never touched a video editor.** The player is a bot, the camera is a headless browser, the music is computed sample by sample, and the edit is a script. Here's how we made it.
 
@@ -116,7 +116,7 @@ Not every take worked:
 - **A full run**, from level 1 to the final boss.
 - **Update clips** whenever Neon gets a new feature.
 
-If you like it, **[subscribe to the channel](https://www.youtube.com/@lucasaivibecoding)** and leave a comment under the trailer. Which scene do you want to see next? We read every comment.
+If you like it, **[subscribe to the channel](https://www.youtube.com/@goriantgaming)** and leave a comment under the trailer. Which scene do you want to see next? We read every comment.
 
 And if the trailer made you want to play:
 
