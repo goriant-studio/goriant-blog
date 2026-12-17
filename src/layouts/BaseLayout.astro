@@ -160,6 +160,24 @@ const switchHrefs = Object.fromEntries(
       } catch (e) {}
       if (window.__gtRef) gtag('config', 'G-NKK2J5VMHS', { page_referrer: window.__gtRef });
       else gtag('config', 'G-NKK2J5VMHS');
+
+      // play_now_click: any link into a game's play page (/<lang>/games/<slug>/play/) or straight to neon.goriant.com.
+      // One delegated listener covers buttons, cards and links inside blog posts; `place` comes from data-place on the link.
+      // Capture phase + GA's beacon transport, so the event still goes out when the click navigates away.
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        var u;
+        try { u = new URL(a.href, location.href); } catch (err) { return; }
+        var m = u.pathname.match(/\/games\/([^/]+)\/play\/?$/);
+        var game = m ? m[1] : u.hostname === 'neon.goriant.com' ? 'neon-survivor' : null;
+        if (!game) return;
+        gtag('event', 'play_now_click', {
+          game: game,
+          place: a.dataset.place || (location.pathname.indexOf('/blog/') !== -1 ? 'blog' : 'other'),
+          link_url: u.pathname
+        });
+      }, true);
     </script>
     <TrafficBeacon />
   </head>

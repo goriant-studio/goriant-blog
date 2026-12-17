@@ -187,6 +187,7 @@ const faqLd = faq.length
           {game.play && (
             <a
               href={`${base}/play/`}
+              data-place="game_hero"
               class={`inline-flex items-center justify-center rounded-full px-7 py-3.5 text-base font-semibold text-white shadow-lg transition ${a.button}`}
             >
               {t.play}
@@ -292,7 +293,7 @@ const faqLd = faq.length
           </section>
         ))}
         {game.play && (
-          <a href={`${base}/play/`} class={`inline-block rounded-full px-6 py-3 text-sm font-semibold text-white transition ${a.button}`}>
+          <a href={`${base}/play/`} data-place="game_footer" class={`inline-block rounded-full px-6 py-3 text-sm font-semibold text-white transition ${a.button}`}>
             {t.play}
           </a>
         )}
