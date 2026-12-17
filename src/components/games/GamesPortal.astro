@@ -16,7 +16,8 @@ const { lang } = Astro.props;
 const all = gamesFor(lang);
 const featured = all.filter((g) => g.featured);
 // web-seo-task.md W1.1: category rows list games you can play now; the rest go to a "Coming soon" row at the end.
-const playable = all.filter((g) => g.playable);
+// The featured game (Neon Survivor, the site's flagship) leads every row it is in.
+const playable = all.filter((g) => g.playable).sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
 const soon = all.filter((g) => !g.playable);
 const vi = lang === "vi";
 
