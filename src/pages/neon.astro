@@ -2,12 +2,14 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import GameMoneyLinks from "../components/money/GameMoneyLinks.astro";
 import FollowButton from "../components/community/FollowButton.astro";
+import PreviewMedia from "../components/games/PreviewMedia.astro";
 import { games } from "../data/games";
 
 const neon = games.find((g) => g.slug === "neon-survivor")!;
 
 const PLAY_URL = "/vi/games/neon-survivor/play/";
 const GIF_SRC = "/images/neon-survivor-gameplay.gif";
+const preview = neon.page?.preview.kind === "image" ? neon.page.preview : { kind: "image" as const, src: GIF_SRC, alt: { en: "", vi: "" } };
 ---
 
 <BaseLayout
@@ -55,13 +57,11 @@ const GIF_SRC = "/images/neon-survivor-gameplay.gif";
       </div>
 
       <figure class="rounded-2xl border border-cyan-400/30 bg-black/40 p-2 shadow-[0_0_40px_rgba(34,211,238,0.15)]">
-        <img
-          src={GIF_SRC}
+        <PreviewMedia
+          preview={preview}
           alt="Neon Survivor gameplay"
-          width="640"
-          height="360"
-          loading="eager"
-          class="block w-full h-auto aspect-video rounded-xl"
+          class="block w-full h-auto aspect-video rounded-xl object-cover"
+          priority
         />
         <figcaption class="mt-2 text-center text-xs text-gray-400">Gameplay · 15s</figcaption>
       </figure>

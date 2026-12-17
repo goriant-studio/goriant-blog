@@ -3,6 +3,7 @@
 import Comments from "../Comments.astro";
 import GameSocial from "../community/GameSocial.astro";
 import FollowButton from "../community/FollowButton.astro";
+import PreviewMedia from "./PreviewMedia.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import GameMoneyLinks from "../money/GameMoneyLinks.astro";
 import AdSlot from "../money/AdSlot.astro";
@@ -161,18 +162,11 @@ const faqLd = faq.length
             )}
             {previewLabel}
             {preview.kind === "image" ? (
-              <picture>
-                {preview.webp && <source srcset={preview.webp} type="image/webp" />}
-                <img
-                  src={preview.src}
-                  alt={preview.alt[lang]}
-                  width={preview.width}
-                  height={preview.height}
-                  class={`mt-2 mb-2 aspect-video w-full rounded-xl object-cover border ${a.border}`}
-                  loading="eager"
-                  decoding="async"
-                />
-              </picture>
+              <PreviewMedia
+                preview={preview}
+                alt={preview.alt[lang]}
+                class={`mt-2 mb-2 aspect-video w-full rounded-xl object-cover border ${a.border}`}
+              />
             ) : (
               <div
                 class={`mt-2 mb-2 aspect-video w-full rounded-xl flex flex-col items-center justify-center bg-gradient-to-br border text-center p-6 ${a.art} ${a.border}`}

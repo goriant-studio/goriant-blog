@@ -4,6 +4,7 @@
 import Leaderboard from "./Leaderboard.astro";
 import MostRead from "../blog/MostRead.astro";
 import GameCard from "../games/GameCard.astro";
+import PreviewMedia from "../games/PreviewMedia.astro";
 import { gamesFor, type Lang } from "../../data/games";
 import en from "../../i18n/en";
 import vi from "../../i18n/vi";
@@ -86,19 +87,12 @@ const t = isVi
     >
       {
         preview ? (
-          <picture>
-            {preview.webp && <source srcset={preview.webp} type="image/webp" />}
-            <img
-              src={preview.src}
-              alt={preview.alt[lang]}
-              width={preview.width}
-              height={preview.height}
-              class="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </picture>
+          <PreviewMedia
+            preview={preview}
+            alt={preview.alt[lang]}
+            class="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            priority
+          />
         ) : (
           <img src={hero.image} alt={hero.name[lang]} class="aspect-[16/10] w-full object-cover" loading="eager" />
         )

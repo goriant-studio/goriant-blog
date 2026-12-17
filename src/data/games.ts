@@ -16,8 +16,18 @@ export type Accent = "cyan" | "purple" | "violet" | "amber" | "orange" | "pink" 
 export type L = { en: string; vi: string };
 
 export type Preview =
-  /** `webp`: smaller animated copy of `src`, served first through <picture>. width/height: intrinsic size (no layout shift). */
-  | { kind: "image"; src: string; alt: L; label?: L; webp?: string; width?: number; height?: number }
+  /** `webp`: smaller animated copy of `src`, served first through <picture>. width/height: intrinsic size (no layout shift).
+   *  `video`: muted looping clip shown instead of the picture (PreviewMedia.astro); `src` stays for og/itch and old links. */
+  | {
+      kind: "image";
+      src: string;
+      alt: L;
+      label?: L;
+      webp?: string;
+      video?: { webm: string; mp4: string; poster: string };
+      width?: number;
+      height?: number;
+    }
   | { kind: "art"; emoji: string; title?: L; subtitle?: L; label?: L }
   | { kind: "iframe"; src: string; label?: L };
 
@@ -334,6 +344,12 @@ export const games: Game[] = [
         label: { en: "Gameplay", vi: "Gameplay" },
         src: "/images/neon-survivor-gameplay.gif",
         webp: "/images/neon-survivor-gameplay.webp",
+        // ~300 KB instead of the 2.2 MB GIF / 1.3 MB WebP (encoded from the GIF with ffmpeg: VP9 crf 48, H.264 crf 31)
+        video: {
+          webm: "/images/neon-survivor-gameplay.webm",
+          mp4: "/images/neon-survivor-gameplay.mp4",
+          poster: "/images/neon-survivor-gameplay-poster.jpg",
+        },
         width: 600,
         height: 375,
         alt: {
