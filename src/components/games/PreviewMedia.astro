@@ -1,0 +1,63 @@
+---
+// Gameplay preview: a muted looping <video> when the preview has one (much lighter than an animated GIF/WebP),
+// otherwise the <picture> with the WebP and GIF.
+import type { Preview } from "../../data/games";
+
+type ImagePreview = Extract<Preview, { kind: "image" }>;
+
+interface Props {
+  preview: ImagePreview;
+  alt: string;
+  class: string;
+  /** Above the fold: load at high priority. */
+  priority?: boolean;
+}
+
+const { preview, alt, class: cls, priority = false } = Astro.props;
+const v = preview.video;
+---
+
+{
+  v ? (
+    <video
+      class={cls}
+      width={preview.width}
+      height={preview.height}
+      poster={v.poster}
+      autoplay
+      muted
+      loop
+      playsinline
+      preload={priority ? "auto" : "metadata"}
+      aria-label={alt}
+      data-preview-video
+    >
+      <source src={v.webm} type="video/webm" />
+      <source src={v.mp4} type="video/mp4" />
+    </video>
+  ) : (
+    <picture>
+      {preview.webp && <source srcset={preview.webp} type="image/webp" />}
+      <img
+        src={preview.src}
+        alt={alt}
+        width={preview.width}
+        height={preview.height}
+        class={cls}
+        loading="eager"
+        fetchpriority={priority ? "high" : undefined}
+        decoding="async"
+      />
+    </picture>
+  )
+}
+
+<script>
+  // Visitors who ask for less motion get the poster frame, not a looping video.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll<HTMLVideoElement>("video[data-preview-video]").forEach((el) => {
+      el.removeAttribute("autoplay");
+      el.pause();
+    });
+  }
+</script>
