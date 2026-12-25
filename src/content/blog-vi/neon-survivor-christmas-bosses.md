@@ -26,7 +26,7 @@ Chậm nhất trong ba con, nhưng phủ kín màn hình.
 Trâu nhất trong ba con (máu nhiều nhất, XP nhiều nhất), và ông ấy không tặng quà tử tế đâu.
 
 - **Cách đánh:** cứ 2,2 giây ông ném một chùm **7 hộp quà** hình quạt thẳng về phía bạn.
-- **Dưới nửa máu thì nổi điên:** ném nhanh hơn 40%. Để dành sát thương bùng nổ cho nửa sau trận.
+- **Dưới nửa máu thì nổi điên:** thời gian giữa hai lần ném giảm 40%, còn khoảng 1,3 giây. Để dành sát thương bùng nổ cho nửa sau trận.
 - **Dấu hiệu:** bao quà sau lưng rung lắc ngay trước khi ném.
 - **Cách hạ:** quà bay theo hình nón, nên di chuyển *ngang qua* hình nón an toàn hơn nhiều so với lùi lại. Chơi co-op thì tản ra: mỗi lần ông chỉ nhắm được một drone.
 
@@ -34,13 +34,13 @@ Trâu nhất trong ba con (máu nhiều nhất, XP nhiều nhất), và ông ấ
 
 Nhanh nhất trong ba con, chuyên kết liễu những lượt chơi chủ quan.
 
-- **Cách đánh:** nó khoá mục tiêu, ngắm 0,9 giây rồi **lao thẳng** với tốc độ 900, gây 1,5 lần sát thương. Cứ 2,2 giây lại lao được một lần.
-- **Dấu hiệu:** một **vạch đỏ nhấp nháy có mũi tên** chỉ đúng hướng lao và đúng quãng đường lao.
-- **Cách hạ:** vạch đỏ hiện là bước ngang ra khỏi nó, hoặc lướt ([Space]) xuyên qua. Rồi dồn sát thương lúc nó vừa lao xong.
+- **Cách đánh:** nó khoá mục tiêu, ngắm 0,9 giây rồi **lao thẳng** với tốc độ 900, gây 1,5 lần sát thương. Nó nghỉ khoảng 2 giây rồi mới ngắm tiếp, màn càng cao nghỉ càng ngắn.
+- **Dấu hiệu:** một **vạch đỏ nhấp nháy có mũi tên** chỉ hướng lao và đúng quãng đường lao. Vạch này xoay theo bạn cho tới lúc nó bắt đầu lao.
+- **Cách hạ:** đừng né quá sớm, vì vạch đỏ xoay theo bạn. Chờ nó bắt đầu lao rồi lướt ([Space]) sang ngang: đang lướt thì không bị thương. Rồi dồn sát thương lúc nó vừa lao xong.
 
 ## Mẹo dùng được cho cả ba
 
-- **Mang theo Băng.** Boss Noel bị làm chậm sẽ ra đòn thưa hơn hẳn: bộ đếm tung cầu tuyết, ném quà và lao đều chạy chậm lại khi bị slow. Có một **Cryo Phantom** trong đội là món quà Giáng Sinh xịn nhất.
+- **Mang theo Băng.** Khi bị làm chậm, Người Tuyết và Ông Già Noel ra đòn thưa hơn hẳn. Rudolph vẫn lao đúng nhịp, nhưng chạy chậm hơn nhiều giữa các cú lao. Có một **Cryo Phantom** trong đội là món quà Giáng Sinh xịn nhất.
 - **Cứ kích phản ứng trên bầy quái xung quanh.** Vụ nổ phản ứng trúng mọi thứ trong tầm, kể cả boss. [Hướng dẫn phản ứng nguyên tố](/vi/blog/neon-survivor-elemental-reactions-guide/) có các combo tốt nhất.
 - **Boss thường vẫn còn đó.** Boss Noel là boss *thêm*, nên đợt cuối có thể có hai boss cùng lúc. Dọn quái nhỏ trước để có chỗ né.
 - **Chơi một mình?** Bật AI wingman. Nó tự chọn lớp drone bổ trợ cho bạn, nên vẫn kích phản ứng được.
