@@ -26,7 +26,7 @@ The slowest of the three, and the one that fills the screen.
 The toughest of the three (most HP, most XP) and he does not give presents nicely.
 
 - **What it does:** every 2.2 seconds he throws a fan of **7 gifts** straight at you.
-- **Below half HP he gets angry:** he throws 40% faster. Save your burst for the second half of the fight.
+- **Below half HP he gets angry:** the wait between throws drops by 40%, to about 1.3 seconds. Save your burst for the second half of the fight.
 - **Warning sign:** the sack on his back starts shaking just before a throw.
 - **How to beat him:** gifts fly in a cone, so moving *across* the cone is much safer than backing off. In co-op, split up: he can only aim his fan at one drone at a time.
 
@@ -34,13 +34,13 @@ The toughest of the three (most HP, most XP) and he does not give presents nicel
 
 The fastest of the three and the one that ends careless runs.
 
-- **What it does:** it locks on, aims for 0.9 seconds, then **charges** at 900 speed, hitting for 1.5× damage. It can charge again every 2.2 seconds.
-- **Warning sign:** a pulsing **red line with an arrowhead** shows exactly where the charge will go, and exactly how far.
-- **How to beat it:** when the red line appears, step out of it to the side, or dash ([Space]) through. Then punish it while it recovers.
+- **What it does:** it locks on, aims for 0.9 seconds, then **charges** at 900 speed, hitting for 1.5× damage. It recovers for about 2 seconds before the next one, and less on higher levels.
+- **Warning sign:** a pulsing **red line with an arrowhead** shows where the charge is heading and exactly how far it reaches. The line keeps following you until the charge starts.
+- **How to beat it:** don't sidestep too early, because the line turns with you. Wait for the charge to start, then dash ([Space]) sideways: you can't be hurt while dashing. Then punish it while it recovers.
 
 ## Tips that work on all three
 
-- **Bring Ice.** A slowed holiday boss attacks less often: its snowball, gift and charge timers all tick much slower while it is slowed. A **Cryo Phantom** in the team is the best Christmas present.
+- **Bring Ice.** Slowed, the Snowman and Santa throw far less often. Rudolph still charges on schedule, but he runs much slower in between. A **Cryo Phantom** in the team is the best Christmas present.
 - **Keep reacting on the swarm around them.** Reaction blasts hit everything in range, bosses included. The [elemental reactions guide](/en/blog/neon-survivor-elemental-reactions-guide/) has the best combos.
 - **Remember the regular boss is still there.** The holiday boss is *extra*, so the last wave of a level can mean two bosses at once. Clear the small fry first so you have room to dodge.
 - **Playing solo?** Turn on the AI wingman. It picks the class that complements yours, so you still get reactions.
