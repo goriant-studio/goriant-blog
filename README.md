@@ -130,7 +130,8 @@ After every deploy, the `publish` job in `.github/workflows/deploys.yml` runs `s
 - **What:** posts added in the push that are live, and scheduled posts whose date came in the last 3 days
   (`src/content/blog-{en,vi}/`, not `draft: true` or `unlisted: true`, dated within 14 days). Followers get an
   in-app notification and email (`ANNOUNCE_TOKEN`), the **Goriant Gaming** Facebook Page gets one post per slug
-  with title, description and `tags` as hashtags (Vietnamese unless the `FB_POST_LANG` repo variable is `en`), and
+  with title, description and `tags` as hashtags (Vietnamese and English in the same post; the `FB_POST_LANG` repo variable, default `vi`, picks which
+  comes first and gets the link preview), and
   the Discord devlog channel gets one embed with both languages (`DISCORD_WEBHOOK_URL`).
 - **Once per post:** the API's announcement record decides. A slug it has already announced (a re-run, a late
   translation) is not shared again; a scheduled post is shared only when the API announces it for the first time,

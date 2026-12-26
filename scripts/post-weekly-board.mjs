@@ -5,7 +5,7 @@
 //   node scripts/post-weekly-board.mjs --dry-run  print the messages only
 //
 // Env: LEADERBOARD_API (default https://api.goriant.com), DISCORD_WEBHOOK_URL, FB_PAGE_ID, FB_PAGE_TOKEN,
-// FB_POST_LANG ("vi" default, or "en"). Run by .github/workflows/weekly-board.yml.
+// FB_POST_LANG (language on top: "vi" default, or "en"; the post has both). Run by .github/workflows/weekly-board.yml.
 // Only public data: the same names and scores the site's leaderboards show.
 const DRY = process.argv.includes('--dry-run');
 const API = (process.env.LEADERBOARD_API || 'https://api.goriant.com').replace(/\/$/, '');
@@ -120,7 +120,8 @@ async function main() {
   const PAGE_ID = process.env.FB_PAGE_ID;
   const TOKEN = process.env.FB_PAGE_TOKEN;
   const fbLink = link('facebook', LANG);
-  const fbMessage = [title(LANG), '', ...lines(LANG), '', `${outro(LANG)} ${fbLink}`, '', '#goriant #indiegame #leaderboard'].join('\n');
+  const fbBlock = (lang) => [`${lang === 'vi' ? '🇻🇳' : '🇬🇧'} ${title(lang)}`, '', ...lines(lang), '', `${outro(lang)} ${link('facebook', lang)}`];
+  const fbMessage = [...fbBlock(LANG), '', '———', '', ...fbBlock(LANG === 'vi' ? 'en' : 'vi'), '', '#goriant #indiegame #leaderboard'].join('\n');
   if (DRY) {
     console.log('--- Facebook\n' + fbMessage);
   } else if (!PAGE_ID || !TOKEN) {
