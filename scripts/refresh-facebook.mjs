@@ -5,8 +5,12 @@
 // mode "scrape": asks Facebook to re-read the post's og: tags, then prints what each Page post shows.
 // mode "repost": scrape, then delete the Page post(s) linking to the slug and post it again with the same
 //                text, so the new preview image is used. Likes/comments on the old post are lost.
+// mode "rewrite": replace the text of the Page post(s) linking to the slug with today's Vietnamese + English
+//                text (facebook-message.mjs). Same post, so likes/comments stay.
 // Facebook's API can't change the picture of an existing link post, hence "repost".
 // Needs FB_PAGE_ID and FB_PAGE_TOKEN; FB_POST_LANG picks the URL language (default "vi").
+import { existsSync, readFileSync } from 'node:fs';
+import { POST_DIRS, facebookPost, frontmatter } from './facebook-message.mjs';
 
 const [mode, ...slugs] = process.argv.slice(2);
 const PAGE_ID = process.env.FB_PAGE_ID;
@@ -16,7 +20,7 @@ const GRAPH = `https://graph.facebook.com/${process.env.FB_GRAPH_VERSION || 'v23
 const SITE = 'https://goriant.com';
 
 if (!PAGE_ID || !TOKEN) throw new Error('FB_PAGE_ID / FB_PAGE_TOKEN not set');
-if (!['scrape', 'repost'].includes(mode) || !slugs.length) throw new Error('usage: refresh-facebook.mjs <scrape|repost> <slug...>');
+if (!['scrape', 'repost', 'rewrite'].includes(mode) || !slugs.length) throw new Error('usage: refresh-facebook.mjs <scrape|repost|rewrite> <slug...>');
 
 const graph = async (path, init) => {
   const sep = path.includes('?') ? '&' : '?';
@@ -29,6 +33,15 @@ const post = (path, params) => graph(path, { method: 'POST', body: new URLSearch
 
 const { data: recent = [] } = await graph(`${PAGE_ID}/posts?fields=id,message,full_picture,permalink_url&limit=50`);
 const byId = (id) => graph(`${id}?fields=id,message,full_picture,permalink_url`);
+const textFor = (slug) => {
+  const fms = {};
+  for (const [lang, dir] of Object.entries(POST_DIRS)) {
+    const file = ['md', 'mdx'].map((ext) => `${dir}/${slug}.${ext}`).find((f) => existsSync(f));
+    if (file) fms[lang] = frontmatter(readFileSync(file, 'utf8'));
+  }
+  if (!Object.keys(fms).length) throw new Error('no such post');
+  return facebookPost(slug, fms, LANG).message;
+};
 
 let failed = 0;
 for (const arg of slugs) {
@@ -45,6 +58,10 @@ for (const arg of slugs) {
     if (!matches.length) console.log(`${slug}: no Page post links to ${url}`);
     for (const p of matches) {
       console.log(`${slug}: post ${p.id} ${p.permalink_url}\n  picture: ${p.full_picture ?? '(none)'}`);
+      if (mode === 'rewrite') {
+        await post(p.id, { message: textFor(slug) });
+        console.log(`${slug}: text of ${p.id} is now\n${(await byId(p.id)).message}`);
+      }
       if (mode !== 'repost') continue;
       await graph(p.id, { method: 'DELETE', body: new URLSearchParams({ access_token: TOKEN }) });
       const { id } = await post(`${PAGE_ID}/feed`, { message: p.message, link: `${url}?utm_source=facebook&utm_medium=social&utm_campaign=devlog` });

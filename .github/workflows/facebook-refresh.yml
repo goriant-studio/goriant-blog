@@ -1,13 +1,13 @@
 name: Refresh Facebook link previews
 
-# Manual: re-scrape (and optionally repost) blog posts already shared to the Facebook Page.
+# Manual: re-scrape (and optionally repost or rewrite) blog posts already shared to the Facebook Page.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "scrape = refresh preview only; repost = delete + repost (loses likes/comments)"
+        description: "scrape = refresh preview only; repost = delete + repost (loses likes/comments); rewrite = update the text to VI + EN"
         type: choice
-        options: [scrape, repost]
+        options: [scrape, repost, rewrite]
         default: scrape
       slugs:
         description: "Space-separated blog slugs"

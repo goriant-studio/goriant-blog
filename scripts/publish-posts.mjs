@@ -16,37 +16,26 @@
 //
 // Channels skip themselves when their settings are missing:
 //   ANNOUNCE_TOKEN (+ ANNOUNCE_API_URL)       follower announcement, POST /api/admin/devlogs/announce
-//   FB_PAGE_ID + FB_PAGE_TOKEN (+ FB_POST_LANG) one Page post per slug (skips a link already on the Page)
+//   FB_PAGE_ID + FB_PAGE_TOKEN (+ FB_POST_LANG) one Page post per slug, VI + EN (skips a link already on the Page);
+//                                             FB_POST_LANG = language on top and in the link preview (default vi)
 //   DISCORD_WEBHOOK_URL                        one embed per slug, VI + EN
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { games } from '../src/data/games.ts';
+import { POST_DIRS as DIRS, facebookPost, frontmatter, postUrl } from './facebook-message.mjs';
 
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
 const [base, head] = args.filter((a) => !a.startsWith('--'));
 const env = process.env;
 const NOW = env.BUILD_TIME ? new Date(env.BUILD_TIME) : new Date();
-const SITE = 'https://goriant.com';
 const DAY = 864e5;
 const MAX_AGE_DAYS = 14;
 const DUE_DAYS = 3;
 const DUE_SINCE = new Date('2026-12-15T00:00:00Z');
-const DIRS = { en: 'src/content/blog-en', vi: 'src/content/blog-vi' };
 
 if (Number.isNaN(NOW.valueOf())) throw new Error(`BUILD_TIME is not a date: ${env.BUILD_TIME}`);
-
-// Tiny frontmatter reader: scalar fields plus inline arrays kept raw ("tags: [a, b]").
-const frontmatter = (text) => {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-  const data = {};
-  for (const line of (m?.[1] ?? '').split(/\r?\n/)) {
-    const kv = /^(\w+):\s*(.*)$/.exec(line);
-    if (kv) data[kv[1]] = kv[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-  }
-  return data;
-};
 
 const readPost = (lang, file) => {
   const fm = frontmatter(readFileSync(join(DIRS[lang], file), 'utf8'));
@@ -94,7 +83,7 @@ if (!bySlug.size) {
 
 // Frontmatter `game` holds the devlog key ("Maze Escape"); map it to the site slug.
 const slugForKey = new Map(games.filter((g) => g.devlog).map((g) => [g.devlog.key, g.slug]));
-const url = (p) => `${SITE}/${p.lang}/blog/${p.slug}/`;
+const url = (p) => postUrl(p.lang, p.slug);
 
 let failed = 0;
 const fail = (what, err) => {
@@ -131,25 +120,17 @@ const graph = async (path, init) => {
   if (!res.ok) throw new Error(`HTTP ${res.status} ${JSON.stringify(json.error ?? json)}`);
   return json;
 };
-const hashtags = (raw = '') =>
-  (/^\[(.*)\]$/.exec(raw)?.[1] ?? '')
-    .split(',')
-    .map((t) => t.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/[^\p{L}\p{N}_]/gu, ''))
-    .filter(Boolean)
-    .map((t) => `#${t}`)
-    .join(' ');
+const fbPost = (entry) =>
+  facebookPost(entry.slug, Object.fromEntries(Object.entries(entry.posts).map(([lang, p]) => [lang, p.fm])), env.FB_POST_LANG === 'en' ? 'en' : 'vi');
 let fbRecent = null;
 async function postFacebook(entry) {
-  const lang = env.FB_POST_LANG === 'en' ? 'en' : 'vi';
-  const p = entry.posts[lang] ?? entry.posts.en ?? entry.posts.vi;
   fbRecent ??= await graph(`${env.FB_PAGE_ID}/posts?fields=message&limit=50&access_token=${encodeURIComponent(env.FB_PAGE_TOKEN)}`);
   // Plain URL for the duplicate check (older posts have no UTM); tagged URL so GA4 shows Facebook traffic.
-  if (fbRecent.data?.some((x) => x.message?.includes(url(p)))) return 'already on the Page';
-  const link = `${url(p)}?utm_source=facebook&utm_medium=social&utm_campaign=devlog`;
-  const message = [p.fm.title, p.fm.description, hashtags(p.fm.tags)].filter(Boolean).join('\n\n');
+  if (fbRecent.data?.some((x) => Object.values(entry.posts).some((p) => x.message?.includes(url(p))))) return 'already on the Page';
+  const { message, link } = fbPost(entry);
   const { id } = await graph(`${env.FB_PAGE_ID}/feed`, {
     method: 'POST',
-    body: new URLSearchParams({ message: `${message}\n\n👉 ${link}`, link, access_token: env.FB_PAGE_TOKEN }),
+    body: new URLSearchParams({ message, link, access_token: env.FB_PAGE_TOKEN }),
   });
   return `posted ${id}`;
 }
@@ -185,6 +166,7 @@ for (const entry of bySlug.values()) {
   const tag = `${entry.slug} [${entry.isNew ? 'new' : 'due'}: ${Object.keys(entry.posts).join('+')}]`;
   if (DRY) {
     console.log(`${tag}: would announce${FB ? ', post to Facebook' : ''}${discordOk ? ', post to Discord' : ''}`);
+    console.log(`--- Facebook text\n${fbPost(entry).message}\n---`);
     continue;
   }
   // Share when the API announced it just now. If the API can't tell (no token, or it failed), a post added by
