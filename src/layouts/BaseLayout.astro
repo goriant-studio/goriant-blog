@@ -35,7 +35,10 @@ interface Props {
 }
 
 const SITE_NAME = "Goriant";
-const DEFAULT_TITLE = "Goriant — Indie Games Built in Public";
+const DEFAULT_TITLE = {
+  en: "Goriant — Free Indie Games in Your Browser",
+  vi: "Goriant — Game Indie Miễn Phí Trên Trình Duyệt",
+};
 const DEFAULT_DESC = {
   en: "Goriant is an indie studio building free web games in public. Play Neon Survivor, Hearth, Snake 3D and more in your browser, and follow the devlogs.",
   vi: "Goriant là studio game indie làm game web miễn phí và chia sẻ hành trình. Chơi Neon Survivor, Hearth, Snake 3D ngay trên trình duyệt và đọc devlog.",
@@ -59,7 +62,7 @@ const {
   modifiedTime,
 } = Astro.props;
 
-const fullTitle = title ? (titleSuffix ? `${title} | ${SITE_NAME}` : title) : DEFAULT_TITLE;
+const fullTitle = title ? (titleSuffix ? `${title} | ${SITE_NAME}` : title) : DEFAULT_TITLE[lang];
 const site = Astro.site ?? Astro.url;
 // trailingSlash: 'always' — every page URL ends with "/" (see astro.config.mjs).
 const withSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
