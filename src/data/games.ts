@@ -53,6 +53,8 @@ export interface GamePage {
   seoTitle?: L;
   /** Meta description (140–160 chars); defaults to `desc`. */
   seoDesc?: L;
+  /** Small print under the Play button. */
+  playNote?: L;
   /** One line under the H1 with the main keyword. */
   tagline?: L;
   intro: L;
@@ -80,6 +82,8 @@ export interface GamePlay {
   note?: L;
   /** Show an "Open in new tab" button. */
   newTab?: boolean;
+  /** The game reads a co-op room code from `?room=`: adds "Play with a friend" and an invite link on the play page. */
+  rooms?: boolean;
 }
 
 export interface Game {
@@ -87,6 +91,8 @@ export interface Game {
   name: { en: string; vi: string };
   desc: { en: string; vi: string };
   categories: Category[];
+  /** Genres for structured data (default: derived from `categories`). */
+  genres?: string[];
   badge?: Badge;
   featured?: boolean;
   /** Real artwork. If missing, the card renders `emoji` on `gradient`. */
@@ -280,6 +286,7 @@ export const games: Game[] = [
       vi: "Game hành động sinh tồn phong cách Cyber hỗ trợ Solo & Co-op. Kết nối tia Laser Tether cùng đồng đội để càn quét bầy quái vật!",
     },
     categories: ["action"],
+    genres: ["Action", "Bullet heaven", "Roguelite", "Shooter"],
     badge: "hot",
     featured: true,
     image: "/images/neon-survivor.svg?v=2",
@@ -315,6 +322,10 @@ export const games: Game[] = [
         vi: "Chơi Neon Survivor online miễn phí trên trình duyệt: game bắn quái sinh tồn co-op, nối tia laser cùng bạn bè càn quét bầy quái vô tận. Không cần tải, chơi được trên điện thoại.",
       },
       guide: neonSurvivorGuide,
+      playNote: {
+        en: "No download · No sign-up · Works on your phone",
+        vi: "Không cần tải · Không cần đăng ký · Chơi được trên điện thoại",
+      },
       tagline: {
         en: "Free online co-op bullet heaven — play in your browser",
         vi: "Game bắn quái co-op online — chơi ngay trên trình duyệt",
@@ -360,6 +371,7 @@ export const games: Game[] = [
     },
     play: {
       src: "https://neon.goriant.com",
+      rooms: true,
       title: { en: "Play Neon Survivor (Web And Mobile Version)", vi: "Chơi Neon Survivor (Web Prototype)" },
       intro: {
         en: "Survive the cyber swarm solo or connect with a friend in Co-op mode! Stay close to your teammate to activate the Laser Tether.",

@@ -59,6 +59,29 @@ const other: Lang = lang === "en" ? "vi" : "en";
       </div>
     </div>
 
+    {play.rooms && (
+      <div id="invite-bar" hidden class="mt-6 rounded-xl border border-cyan-400/30 bg-cyan-500/10 p-4">
+        <p class="font-semibold text-white">{t.inviteTitle} <span id="invite-room" class="text-cyan-300"></span></p>
+        <p class="mt-1 text-sm text-white/70">{t.inviteText}</p>
+        <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="invite-link"
+            readonly
+            aria-label={t.inviteLinkLabel}
+            class="min-w-0 flex-1 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-white/90"
+          />
+          <button
+            id="invite-copy"
+            type="button"
+            data-copied={t.inviteCopied}
+            class="shrink-0 cursor-pointer rounded-full bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-500"
+          >
+            {t.inviteCopy}
+          </button>
+        </div>
+      </div>
+    )}
+
     <div
       id="game-wrapper"
       data-game={game.slug}
@@ -73,7 +96,7 @@ const other: Lang = lang === "en" ? "vi" : "en";
 
       <iframe
         id="game-iframe"
-        src={play.src}
+        src={play.rooms ? undefined : play.src}
         title={name}
         class="w-full h-full"
         allow="fullscreen; autoplay; clipboard-write"
@@ -81,6 +104,37 @@ const other: Lang = lang === "en" ? "vi" : "en";
         sandbox={gameSandbox(play.src)}
         loading="lazy"
       ></iframe>
+      {play.rooms && (
+        // Co-op rooms: ?room=CODE (invite link) or ?coop=1 ("Play with a friend", makes a new code).
+        // Sets the iframe src itself, so the game loads once and already in the right room.
+        <script is:inline define:vars={{ gameSrc: play.src }}>
+          (function () {
+            var params = new URLSearchParams(location.search);
+            // Same cleaning as the game's MenuScene: A-Z and 0-9, 2 to 8 characters.
+            var room = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+            if (room.length < 2) room = "";
+            if (!room && params.has("coop")) {
+              // No 0/O or 1/I/L, so the code is easy to read out loud.
+              var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+              var rnd = crypto.getRandomValues(new Uint8Array(4));
+              room = "RM";
+              for (var i = 0; i < rnd.length; i++) room += chars[rnd[i] % chars.length];
+              params.delete("coop");
+              params.set("room", room);
+              // Keep the room on reload.
+              history.replaceState(null, "", location.pathname + "?" + params + location.hash);
+            }
+            var src = new URL(gameSrc);
+            if (room) {
+              src.searchParams.set("room", room);
+              document.getElementById("invite-room").textContent = room;
+              document.getElementById("invite-link").value = location.origin + location.pathname + "?room=" + room;
+              document.getElementById("invite-bar").hidden = false;
+            }
+            document.getElementById("game-iframe").src = src.href;
+          })();
+        </script>
+      )}
     </div>
 
     <p class="mt-4 text-xs text-white/50">
@@ -143,6 +197,24 @@ const other: Lang = lang === "en" ? "vi" : "en";
         togglePseudoFullscreen(true);
       }
     }
+
+    const inviteBtn = document.getElementById("invite-copy") as HTMLButtonElement | null;
+    const inviteLink = document.getElementById("invite-link") as HTMLInputElement | null;
+    const inviteLabel = inviteBtn?.textContent ?? "";
+    inviteLink?.addEventListener("focus", () => inviteLink.select());
+    inviteBtn?.addEventListener("click", async () => {
+      if (!inviteLink) return;
+      try {
+        await navigator.clipboard.writeText(inviteLink.value);
+      } catch {
+        // Clipboard blocked: leave the link selected so it can be copied by hand.
+        inviteLink.focus();
+        return;
+      }
+      gtag?.("event", "game_share", { game: wrapper?.dataset.game, method: "clipboard", content_type: "room_invite", place: "play_page" });
+      inviteBtn.textContent = inviteBtn.dataset.copied ?? inviteLabel;
+      setTimeout(() => (inviteBtn.textContent = inviteLabel), 2000);
+    });
 
     btn?.addEventListener("click", enterFullscreen);
     exitBtn?.addEventListener("click", () => togglePseudoFullscreen(false));
