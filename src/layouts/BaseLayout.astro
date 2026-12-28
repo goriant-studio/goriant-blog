@@ -121,7 +121,7 @@ const switchHrefs = Object.fromEntries(
       <link rel="alternate" hreflang={l} href={new URL(hrefFor(l)!, site)} />
     ))}
     {!canonicalPath && real.length > 1 && real.includes("en") && (
-      <link rel="alternate" hreflang="x-default" href={new URL(rest === "" || rest === "/" ? "/" : hrefFor("en")!, site)} />
+      <link rel="alternate" hreflang="x-default" href={new URL(hrefFor("en")!, site)} />
     )}
 
     <meta property="og:type" content={ogType} />
