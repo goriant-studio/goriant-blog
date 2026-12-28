@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import TrafficBeacon from "../components/TrafficBeacon.astro";
 
-// Language chooser at goriant.com/ (x-default for the two home pages).
+// Language chooser at goriant.com/: redirects to /en/ or /vi/, canonical is /en/.
 const site = Astro.site!;
 const title = "Goriant — Free Indie Games in Your Browser";
 const description =
@@ -36,13 +36,12 @@ const jsonLd = {
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="canonical" href={new URL("/", site)} />
-    <link rel="alternate" hreflang="en" href={new URL("/en/", site)} />
-    <link rel="alternate" hreflang="vi" href={new URL("/vi/", site)} />
-    <link rel="alternate" hreflang="x-default" href={new URL("/", site)} />
+    <!-- Googlebot runs the redirect above and lands on /en/, so /en/ is the canonical home. A self-canonical here gives
+         "Duplicate, Google chose different canonical than user" in Search Console. hreflang lives on /en/ and /vi/. -->
+    <link rel="canonical" href={new URL("/en/", site)} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goriant" />
-    <meta property="og:url" content={new URL("/", site)} />
+    <meta property="og:url" content={new URL("/en/", site)} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image} />
