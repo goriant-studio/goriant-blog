@@ -1,7 +1,7 @@
 ---
 title: "Hướng dẫn Neon Survivor cho người mới: sống qua 10 phút đầu 🎮"
 description: "Mới chơi Neon Survivor? Xem cách điều khiển trên máy tính và điện thoại, 5 lỗi hay làm hỏng trận đầu, nên lấy thẻ nào và mua gì trước."
-date: 2026-12-27
+date: 2027-01-02
 game: "Neon Survivor"
 tags: ["neon-survivor", "guide", "huong-dan", "nguoi-moi", "bullet-heaven"]
 seoTitle: "Hướng dẫn Neon Survivor cho người mới"

@@ -1,7 +1,7 @@
 ---
 title: "Neon Survivor Beginner Guide: Survive Your First 10 Minutes 🎮"
 description: "New to Neon Survivor? Controls for PC and phone, the five mistakes that end first runs, and which upgrade cards and shop items to take first."
-date: 2026-12-27
+date: 2027-01-02
 game: "Neon Survivor"
 tags: ["neon-survivor", "guide", "beginner-guide", "bullet-heaven", "browser-game"]
 seoTitle: "Neon Survivor Beginner Guide: First 10 Minutes"
