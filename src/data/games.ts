@@ -5,6 +5,7 @@ import { alchecodeGuide } from "./guides/alchecode-td.ts";
 import { juiceFruitGuide } from "./guides/juice-fruit.ts";
 import { hearthGuide } from "./guides/hearth.ts";
 import { echoesGuide } from "./guides/echoes-of-memory.ts";
+import { kienOiGuide } from "./guides/kien-oi.ts";
 
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
@@ -134,6 +135,88 @@ export interface Game {
 }
 
 export const games: Game[] = [
+  {
+    slug: "kien-oi",
+    name: { en: "Kiến Ơi!", vi: "Kiến Ơi!" },
+    desc: {
+      en: "An ant-colony strategy game for kids. Draw a scent trail and the whole colony follows it: gather food, raise an army and take on rival nests.",
+      vi: "Game chiến thuật nuôi kiến cho trẻ em. Vẽ một đường mùi, cả đàn kiến đi theo: tha thức ăn, nuôi quân và đấu với các tổ khác.",
+    },
+    categories: ["strategy"],
+    badge: "new",
+    image: "/images/kien-oi.jpg",
+    engine: "TypeScript + Canvas 2D",
+    playable: true,
+    date: "2027-01-02",
+    accent: "amber",
+    ogImage: "/images/kien-oi-og.jpg",
+    screenshot: "/images/kien-oi-screenshot.jpg",
+    players: { min: 1, max: 1 },
+    page: {
+      pill: { en: "STRATEGY · ANT COLONY", vi: "CHIẾN THUẬT · NUÔI KIẾN" },
+      seoTitle: {
+        en: "Kiến Ơi! — Free Ant Colony Strategy Game for Kids",
+        vi: "Kiến Ơi! — Game Nuôi Kiến Chiến Thuật Cho Trẻ Em",
+      },
+      seoDesc: {
+        en: "Play Kiến Ơi! free in your browser: an ant colony strategy game for kids 8-13. Draw scent trails, gather food, hatch ants and beat rival nests. No download.",
+        vi: "Chơi Kiến Ơi! miễn phí trên trình duyệt: game nuôi kiến chiến thuật cho trẻ 8-13 tuổi. Vẽ đường mùi, tha thức ăn, ấp kiến và đấu với tổ khác. Không cần tải.",
+      },
+      tagline: {
+        en: "Free ant colony strategy game for kids — play in your browser",
+        vi: "Game nuôi kiến chiến thuật cho trẻ em — chơi miễn phí trên trình duyệt",
+      },
+      guide: kienOiGuide,
+      intro: {
+        en: "Draw a line on the ground and your ants follow it. Kiến Ơi! (“Hey, ants!”) is a small strategy game about looking after a nest: send workers for food, hatch soldiers and acid spitters, then find a clever way around to the nest next door.",
+        vi: "Vẽ một đường trên mặt đất, đàn kiến sẽ đi theo. Kiến Ơi! là game chiến thuật nhỏ về việc chăm một tổ kiến: gửi kiến thợ đi kiếm ăn, ấp kiến lính và kiến axit, rồi tìm đường vòng thật khéo sang tổ bên cạnh.",
+      },
+      features: {
+        en: [
+          "First playable version, in English and Vietnamese",
+          "Draw scent trails with a mouse or a finger",
+          "Three kinds of ants: workers, soldiers and acid spitters",
+          "One or two rival nests, three difficulty levels",
+          "Three nest upgrades, and a new map whenever you want",
+        ],
+        vi: [
+          "Bản chơi được đầu tiên, có tiếng Việt và tiếng Anh",
+          "Vẽ đường mùi bằng chuột hoặc ngón tay",
+          "Ba loại kiến: kiến thợ, kiến lính và kiến axit",
+          "Đấu với một hoặc hai tổ, ba mức độ khó",
+          "Ba hướng nâng cấp tổ, đổi bản đồ mới bất cứ lúc nào",
+        ],
+      },
+      preview: {
+        kind: "image",
+        label: { en: "Gameplay", vi: "Gameplay" },
+        src: "/images/kien-oi.jpg",
+        width: 1280,
+        height: 720,
+        alt: {
+          en: "Kiến Ơi! gameplay: blue ants follow a glowing trail to attack the yellow nest while a line of red ants marches toward the blue nest",
+          vi: "Gameplay Kiến Ơi!: kiến xanh đi theo đường mùi sáng tới đánh tổ vàng, trong khi một hàng kiến đỏ đang kéo về tổ xanh",
+        },
+      },
+    },
+    play: {
+      src: "/games/KienOi/index.html",
+      title: { en: "Play Kiến Ơi!", vi: "Chơi Kiến Ơi!" },
+      intro: {
+        en: "Drag from your nest to food to get started. On a phone, open it in a new tab for more room.",
+        vi: "Kéo từ tổ của bạn tới chỗ có thức ăn để bắt đầu. Trên điện thoại, hãy mở tab mới cho rộng.",
+      },
+      newTab: true,
+    },
+    devlog: {
+      key: "KienOi",
+      title: { en: "Kiến Ơi!", vi: "Kiến Ơi!" },
+      intro: {
+        en: "Kiến Ơi! devlog: making an ant-colony strategy game for kids, from a drawing of a scent trail to a playable game.",
+        vi: "Devlog Kiến Ơi!: làm game nuôi kiến chiến thuật cho trẻ em, từ bức vẽ một đường mùi tới bản chơi được.",
+      },
+    },
+  },
   {
     slug: "quantum",
     name: { en: "Quantum Realm Adventure", vi: "Cuộc Phiêu Lưu Trong Lượng Tử Giới" },
