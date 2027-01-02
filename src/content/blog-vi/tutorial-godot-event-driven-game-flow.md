@@ -1,7 +1,7 @@
 ---
 title: "Hướng dẫn: Game flow theo sự kiện trong Godot 4 (Autoload thay cho BaseLevel)"
 seoTitle: "Game flow theo sự kiện trong Godot 4 với Autoload"
-description: "Thay kế thừa BaseLevel bằng bus Events và autoload GameFlow trong Godot 4: level chỉ việc spawn đồ vật, luật thắng/thua nằm một chỗ, thêm level mới không phải nối dây gì."
+description: "Thay kế thừa BaseLevel bằng bus Events và autoload GameFlow trong Godot 4: level chỉ spawn node, luật thắng/thua gom một chỗ, thêm màn không cần nối dây."
 date: 2026-12-10
 game: "Maze Escape"
 tags: ["tutorial", "godot", "gdscript", "architecture", "maze"]

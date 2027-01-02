@@ -6,7 +6,7 @@ import TableOfContents from "../components/blog/TableOfContents.astro";
 import ReadingTools from "../components/blog/ReadingTools.astro";
 import MostRead from "../components/blog/MostRead.astro";
 
-const { lang = "vi", title, description, image, alternates, jsonLd, canonicalPath, headings = [] } = Astro.props;
+const { lang = "vi", title, description, image, alternates, jsonLd, canonicalPath, noindex = false, headings = [] } = Astro.props;
 const { slug } = Astro.params;
 
 // 🔁 Collection theo ngôn ngữ
@@ -70,6 +70,7 @@ const t = {
   fallbackPath="/blog"
   jsonLd={jsonLd}
   canonicalPath={canonicalPath}
+  noindex={noindex || currentPost.data.unlisted}
   ogType="article"
   publishedTime={currentPost.data.date}
   modifiedTime={currentPost.data.updatedDate}

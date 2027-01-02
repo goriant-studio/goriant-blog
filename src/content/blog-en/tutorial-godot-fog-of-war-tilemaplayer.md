@@ -1,7 +1,7 @@
 ---
 title: "Tutorial: Fog of War in Godot 4 with TileMapLayer (One Sprite, One Image)"
 seoTitle: "Fog of War in Godot 4 with TileMapLayer"
-description: "A complete fog of war for Godot 4: one Sprite2D in world space, a low-resolution Image sized from your TileMapLayer, soft circular reveal, and updates only when the player changes tile."
+description: "Complete 2D fog of war for Godot 4: one world-space Sprite2D, a low-res Image sized from TileMapLayer, soft circular reveal and tile-change updates."
 date: 2026-12-10
 game: "Maze Escape"
 tags: ["tutorial", "godot", "gdscript", "fog-of-war", "maze"]

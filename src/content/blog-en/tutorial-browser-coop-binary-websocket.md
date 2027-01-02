@@ -1,7 +1,7 @@
 ---
 title: "Tutorial: Co-op for a Browser Game with 10-Byte Binary WebSocket Packets"
 seoTitle: "Browser Game Co-op with Binary WebSockets"
-description: "How Neon Survivor's co-op works: a relay server with rooms, 10-byte binary packets with DataView, delta sending, server-owned team XP and host migration. Plain JavaScript and Node."
+description: "How Neon Survivor's co-op works: room relay server, 10-byte DataView binary packets, delta sync, server-owned team XP and host migration in JS and Node."
 date: 2026-12-10
 game: "Neon Survivor"
 tags: ["tutorial", "multiplayer", "websocket", "javascript", "nodejs", "phaser"]

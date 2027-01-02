@@ -1,7 +1,7 @@
 ---
 title: "Hướng dẫn: Làm co-op cho game trình duyệt với gói WebSocket nhị phân 10 byte"
 seoTitle: "Co-op cho game trình duyệt bằng WebSocket nhị phân"
-description: "Chế độ co-op của Neon Survivor hoạt động thế nào: server relay có phòng, gói nhị phân 10 byte với DataView, gửi delta, team XP do server quyết định và chuyển host. JavaScript thuần và Node."
+description: "Cách co-op của Neon Survivor hoạt động: relay server theo phòng, gói nhị phân 10 byte DataView, gửi delta, team XP trên server và chuyển host bằng JS/Node."
 date: 2026-12-10
 game: "Neon Survivor"
 tags: ["tutorial", "multiplayer", "websocket", "javascript", "nodejs", "phaser"]

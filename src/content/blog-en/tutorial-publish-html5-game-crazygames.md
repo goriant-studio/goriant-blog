@@ -1,7 +1,7 @@
 ---
 title: "Tutorial: How to Publish an HTML5 Game on CrazyGames (SDK v3 Checklist)"
 seoTitle: "How to Publish an HTML5 Game on CrazyGames"
-description: "Ship a browser game to CrazyGames: SDK v3 loading and gameplay events, ads, saves with the Data module, the mute setting, a separate portal build, covers, videos and QA."
+description: "Ship an HTML5 browser game to CrazyGames: SDK v3 loading and gameplay events, ads, Data module saves, mute handling, portal build, covers and QA."
 date: 2026-12-16
 game: "Neon Survivor"
 tags: ["tutorial", "publishing", "crazygames", "html5", "javascript"]

@@ -118,7 +118,15 @@ const jsonLd = [
 
   <header class="mt-6" data-pagefind-body={searchable}>
     {cover && (
-      <Image class="w-full h-auto" alt={post.data.title} width={1020} height={510} src={cover} />
+      <Image
+        class="w-full h-auto"
+        alt={post.data.heroAlt || post.data.title}
+        width={1020}
+        height={510}
+        loading="eager"
+        fetchpriority="high"
+        src={cover}
+      />
     )}
 
     <p class="mt-4 text-sm text-white/50">

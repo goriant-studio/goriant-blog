@@ -21,9 +21,6 @@ const posts = Object.fromEntries(
   (await getPosts(lang)).map((p) => [slugOf(p), { title: p.data.title, url: postUrl(lang, p) }]),
 );
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <section
   class:list={["most-read hidden", variant === "sidebar" ? "devlog-sidebar" : "mb-20 rounded-2xl border border-white/10 bg-white/5 p-6"]}
   data-most-read

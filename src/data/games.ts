@@ -3,6 +3,8 @@ import { snake3dGuide } from "./guides/snake-3d.ts";
 import { mazeEscapeGuide } from "./guides/maze-escape.ts";
 import { alchecodeGuide } from "./guides/alchecode-td.ts";
 import { juiceFruitGuide } from "./guides/juice-fruit.ts";
+import { hearthGuide } from "./guides/hearth.ts";
+import { echoesGuide } from "./guides/echoes-of-memory.ts";
 
 export type Lang = "en" | "vi";
 export type Category = "action" | "puzzle" | "strategy" | "rpg";
@@ -175,6 +177,7 @@ export const games: Game[] = [
         en: "Free kingdom-building strategy game — play in your browser",
         vi: "Game chiến thuật xây vương quốc — chơi miễn phí trên trình duyệt",
       },
+      guide: hearthGuide,
       intro: {
         en: "Hearth is a kingdom-building strategy game. Raise houses around the hearth fire, plant farms to feed your people, train soldiers and archers, then lead your army into battle against the raiders threatening your land.",
         vi: "Hearth là game chiến thuật xây dựng vương quốc. Dựng nhà quanh ngọn lửa quê hương, làm nông trại nuôi dân, huấn luyện lính giáo và cung thủ, rồi dẫn quân ra trận chống lại lũ cướp đang đe dọa vùng đất của bạn.",
@@ -241,6 +244,7 @@ export const games: Game[] = [
         en: "Free story-driven RPG — play in your browser",
         vi: "Game nhập vai cốt truyện — chơi miễn phí trên trình duyệt",
       },
+      guide: echoesGuide,
       intro: {
         en: "Echoes of Memory is a role-playing game about rediscovering what was lost. Wander through a dreamlike world, speak with the people you once knew, and piece together forgotten memories one fragment at a time.",
         vi: "Echoes of Memory là game nhập vai về hành trình tìm lại những điều đã mất. Lang thang qua một thế giới như trong mơ, trò chuyện với những người bạn từng quen biết và ghép lại từng mảnh ký ức đã bị lãng quên.",

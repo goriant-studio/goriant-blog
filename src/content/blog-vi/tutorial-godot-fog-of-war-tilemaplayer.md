@@ -1,7 +1,7 @@
 ---
 title: "Hướng dẫn: Fog of War trong Godot 4 với TileMapLayer (một Sprite, một Image)"
 seoTitle: "Làm Fog of War trong Godot 4 với TileMapLayer"
-description: "Fog of war hoàn chỉnh cho Godot 4: một Sprite2D trong không gian thế giới, một Image độ phân giải thấp lấy kích thước từ TileMapLayer, vùng mở tròn viền mềm, và chỉ cập nhật khi người chơi sang ô mới."
+description: "Fog of war 2D cho Godot 4: Sprite2D trong world space, Image độ phân giải thấp lấy khung từ TileMapLayer, vùng mở tròn mềm và chỉ cập nhật khi đổi ô."
 date: 2026-12-10
 game: "Maze Escape"
 tags: ["tutorial", "godot", "gdscript", "fog-of-war", "maze"]

@@ -14,9 +14,6 @@ interface Props {
 const { lang, topic, label, showHint = false } = Astro.props;
 const t = (lang === "en" ? en : vi).community;
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <div
   class="follow-btn inline-flex flex-col gap-1"
   data-topic={topic}

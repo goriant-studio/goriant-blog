@@ -2,6 +2,7 @@
 import TrafficBeacon from "../components/TrafficBeacon.astro";
 import Header from "../components/home/Header.astro";
 import Footer from "../components/home/Footer.astro";
+import { studioHomeJsonLd } from "../data/author";
 import "../styles/global.css";
 
 type Lang = "en" | "vi";
@@ -36,12 +37,12 @@ interface Props {
 
 const SITE_NAME = "Goriant";
 const DEFAULT_TITLE = {
-  en: "Goriant — Free Indie Games in Your Browser",
-  vi: "Goriant — Game Indie Miễn Phí Trên Trình Duyệt",
+  en: "Goriant — Free Browser Games & Indie Game Devlogs",
+  vi: "Goriant — Game Miễn Phí Trên Trình Duyệt & Nhật Ký Làm Game",
 };
 const DEFAULT_DESC = {
-  en: "Goriant is an indie studio building free web games in public. Play Neon Survivor, Hearth, Snake 3D and more in your browser, and follow the devlogs.",
-  vi: "Goriant là studio game indie làm game web miễn phí và chia sẻ hành trình. Chơi Neon Survivor, Hearth, Snake 3D ngay trên trình duyệt và đọc devlog.",
+  en: "Play free browser games with no download — Neon Survivor co-op, Hearth, Snake 3D and more — plus honest Godot 4, Three.js and Phaser game dev tutorials.",
+  vi: "Chơi game miễn phí ngay trên trình duyệt, không cần tải: Neon Survivor co-op, Hearth, Snake 3D — kèm devlog và hướng dẫn làm game Godot 4, Three.js.",
 };
 
 const pathname = Astro.url.pathname;
@@ -82,16 +83,8 @@ const langs: Lang[] = ["en", "vi"];
 const real = langs.filter((l) => hrefFor(l) !== null);
 // Home pages describe the studio and the site; other pages bring their own structured data.
 const isHome = rest === "" || rest === "/";
-const ORG_ID = `${site.origin}/#org`;
 const ldItems = [
-  ...(isHome
-    ? [
-        { "@type": "Organization", "@id": ORG_ID, name: SITE_NAME, url: `${site.origin}/`,
-          logo: new URL("/favicon.png", site).href, sameAs: ["https://www.facebook.com/goriantgaming", "https://www.youtube.com/@goriantgaming"] },
-        { "@type": "WebSite", "@id": `${site.origin}/#website`, name: SITE_NAME, url: `${site.origin}/`,
-          inLanguage: ["en", "vi"], publisher: { "@id": ORG_ID } },
-      ]
-    : []),
+  ...(isHome ? studioHomeJsonLd(site) : []),
   ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
 ];
 const ld = ldItems.length ? JSON.stringify({ "@context": "https://schema.org", "@graph": ldItems }).replace(/</g, "\\u003c") : null;
@@ -142,13 +135,23 @@ const switchHrefs = Object.fromEntries(
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
 
-    <!-- Google Font (Poppins – giống goriant.com) -->
+    <!-- Google Font (Poppins — non-blocking load for Core Web Vitals FCP/LCP) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <!-- Goriant Cloud SDK (loaded once per page, W0.7) -->
+    <script is:inline src="/js/goriant-cloud.js"></script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-NKK2J5VMHS"></script>
     <script is:inline>

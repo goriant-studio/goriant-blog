@@ -35,8 +35,9 @@ const baseBlogSchema = ({ image }: { image: any }) =>
     // linked from app stores).
     unlisted: z.boolean().optional().default(false),
 
-    // hero image nếu cần
+    // hero image nếu cần + mô tả alt riêng (W0.5)
     heroImage: image().optional(),
+    heroAlt: z.string().optional(),
 
     // B2.2: series name shared by every part (shown as-is, e.g. "Maze Escape Devlog") + position in it
     series: z.string().optional(),

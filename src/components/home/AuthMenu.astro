@@ -10,9 +10,6 @@ interface Props {
 }
 const { t, lang = "vi", profileLabel = "Profile" } = Astro.props;
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <div class="auth-menu relative" data-i18n={JSON.stringify(t)}>
   <!-- signed out -->
   <button

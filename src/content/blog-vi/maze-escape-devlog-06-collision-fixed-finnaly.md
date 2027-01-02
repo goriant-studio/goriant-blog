@@ -1,6 +1,6 @@
 ---
 title: "🧱 Devlog #06 — Mất 2 ngày vì va chạm trong Godot 4.5 🤡💥"
-description: "Hai ngày vật lộn với va chạm trong Godot 4.5: hướng dẫn thực tế về hitbox và hurtbox, collision_layer và collision_mask, tín hiệu Area2D và vật lý CharacterBody2D."
+description: "Hai ngày gỡ lỗi va chạm Godot 4.5: hướng dẫn thực tế về hitbox, hurtbox, collision_layer, collision_mask, tín hiệu Area2D và vật lý CharacterBody2D."
 date: 2025-12-26
 updatedDate: 2026-12-16
 game: "Maze Escape"

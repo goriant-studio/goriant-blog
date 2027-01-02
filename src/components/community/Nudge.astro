@@ -28,9 +28,6 @@ const posts = page === "post" && found ? (await getPublished(lang)).filter((p) =
 const name = game ? (gameNames(lang)[game] ?? game) : "";
 const show = !!game && (page === "play" || posts.length >= 2);
 ---
-
-{show && <script is:inline src="/js/goriant-cloud.js"></script>}
-
 {show && (
   <aside
     class="gnudge not-prose mt-8 hidden rounded-2xl border border-pink-400/30 bg-gradient-to-r from-pink-500/10 to-purple-500/10 p-5"

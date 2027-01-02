@@ -12,8 +12,6 @@ interface Props {
 const { lang, showEmpty = false } = Astro.props;
 const t = (lang === "en" ? en : vi).support;
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
 <section
   class="supporters-credits not-prose mt-10 hidden"
   data-lang={lang}

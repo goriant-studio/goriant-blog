@@ -20,9 +20,6 @@ const games: Record<string, { name: string; slug: string }> = {
   NeonSurvivor: { name: "Neon Survivor", slug: "neon-survivor" },
 };
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <!-- Hidden until some game has MIN_PUBLIC.rankedPlayers players: a board with one name reads as an empty site. -->
 <section class:list={["relative hidden", !compact && "pb-20"]} data-lb-section>
   <div

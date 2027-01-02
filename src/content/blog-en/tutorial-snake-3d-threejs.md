@@ -1,7 +1,7 @@
 ---
 title: "Tutorial: Build Snake in 3D with Three.js (Smooth Movement on a Grid)"
 seoTitle: "Snake 3D in Three.js: Step-by-Step Tutorial"
-description: "Build a 3D Snake game in Three.js with no build step: fixed-tick grid logic, frame-rate independent smoothing, mesh pooling, input buffering and a following camera."
+description: "Build a 3D Snake game in Three.js with no build step: fixed-tick grid logic, frame-rate independent smoothing, mesh pooling, input buffer and follow camera."
 date: 2026-12-10
 game: "Snake3D"
 tags: ["tutorial", "threejs", "javascript", "snake", "web-game"]

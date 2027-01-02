@@ -1,7 +1,7 @@
 ---
 title: "Hướng dẫn: Đưa game HTML5 lên CrazyGames (checklist SDK v3)"
 seoTitle: "Cách đưa game HTML5 lên CrazyGames từng bước"
-description: "Phát hành game trình duyệt lên CrazyGames: sự kiện loading và gameplay của SDK v3, quảng cáo, lưu dữ liệu bằng module Data, nút tắt tiếng, bản build riêng, ảnh bìa, video và QA."
+description: "Đưa game HTML5 lên CrazyGames: sự kiện SDK v3, quảng cáo, lưu game bằng module Data, xử lý tắt tiếng, bản build riêng cho portal, ảnh bìa, video và QA."
 date: 2026-12-16
 game: "Neon Survivor"
 tags: ["tutorial", "publishing", "crazygames", "html5", "javascript"]

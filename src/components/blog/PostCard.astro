@@ -21,9 +21,6 @@ const tb = (lang === "en" ? en : vi).blog;
 const minRead = tb.minRead;
 const slug = slugOf(post);
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <article
   data-post-card={slug}
   data-reading-key={readingKey(lang, slug)}

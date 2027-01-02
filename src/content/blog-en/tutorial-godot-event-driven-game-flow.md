@@ -1,7 +1,7 @@
 ---
 title: "Tutorial: Event-Driven Game Flow in Godot 4 (Autoloads Instead of a BaseLevel)"
 seoTitle: "Event-Driven Game Flow in Godot 4 with Autoloads"
-description: "Replace BaseLevel inheritance with an Events bus and a GameFlow autoload in Godot 4: levels only spawn things, win/lose logic lives in one place, and adding a level needs zero wiring."
+description: "Replace BaseLevel inheritance with an Events bus and GameFlow autoload in Godot 4: levels only spawn nodes, win/lose lives in one place, zero extra wiring."
 date: 2026-12-10
 game: "Maze Escape"
 tags: ["tutorial", "godot", "gdscript", "architecture", "maze"]

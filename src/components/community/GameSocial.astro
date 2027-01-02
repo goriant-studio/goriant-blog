@@ -11,9 +11,6 @@ interface Props {
 const { lang, slug } = Astro.props;
 const t = (lang === "en" ? en : vi).community;
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <div
   class="game-social flex flex-wrap items-center gap-3 text-sm text-white/60"
   data-slug={slug}

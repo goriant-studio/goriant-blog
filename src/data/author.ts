@@ -19,6 +19,30 @@ export const studioProfiles = [
 
 export const aboutPath = (lang: "en" | "vi") => `/${lang}/about/`;
 
+/** W0.9: single Organization + WebSite JSON-LD graph shared by index.astro and BaseLayout.astro. */
+export function studioHomeJsonLd(site: URL) {
+  const orgId = `${site.origin}/#org`;
+  return [
+    {
+      "@type": "Organization",
+      "@id": orgId,
+      name: "Goriant",
+      alternateName: "Goriant Gaming",
+      url: `${site.origin}/`,
+      logo: new URL("/favicon.png", site).href,
+      sameAs: studioProfiles.map((p) => p.href),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${site.origin}/#website`,
+      name: "Goriant",
+      url: `${site.origin}/`,
+      inLanguage: ["en", "vi"],
+      publisher: { "@id": orgId },
+    },
+  ];
+}
+
 /** schema.org author of a post: a Person once `author.name` is set, otherwise the studio. */
 export function postAuthor(lang: "en" | "vi", site: URL) {
   const url = new URL(aboutPath(lang), site).href;

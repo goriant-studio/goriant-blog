@@ -1,21 +1,17 @@
 ---
 import "../styles/global.css";
 import TrafficBeacon from "../components/TrafficBeacon.astro";
+import { studioHomeJsonLd } from "../data/author";
 
 // Language chooser at goriant.com/: redirects to /en/ or /vi/, canonical is /en/.
 const site = Astro.site!;
-const title = "Goriant — Free Indie Games in Your Browser";
+const title = "Goriant — Free Browser Games & Indie Game Devlogs";
 const description =
-  "Goriant is an indie game studio building web games in public: play Neon Survivor, Hearth, Snake 3D and more for free, and read the devlogs in English or Vietnamese.";
+  "Play free browser games with no download — Neon Survivor co-op, Hearth, Snake 3D and more — plus honest Godot 4, Three.js and Phaser game dev tutorials.";
 const image = new URL("/images/goriant-og.jpg", site);
 const jsonLd = {
   "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": `${site.origin}/#org`, name: "Goriant", url: `${site.origin}/`,
-      logo: new URL("/favicon.png", site).href, sameAs: ["https://www.facebook.com/goriantgaming", "https://www.youtube.com/@goriantgaming"] },
-    { "@type": "WebSite", "@id": `${site.origin}/#website`, name: "Goriant", url: `${site.origin}/`,
-      inLanguage: ["en", "vi"], publisher: { "@id": `${site.origin}/#org` } },
-  ],
+  "@graph": studioHomeJsonLd(site),
 };
 ---
 

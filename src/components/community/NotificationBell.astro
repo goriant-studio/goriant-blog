@@ -11,9 +11,6 @@ interface Props {
 const { lang } = Astro.props;
 const t = (lang === "en" ? en : vi).community;
 ---
-
-<script is:inline src="/js/goriant-cloud.js"></script>
-
 <details
   class="notif-bell group relative hidden"
   data-lang={lang}

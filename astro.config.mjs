@@ -36,7 +36,7 @@ for (const lang of ['en', 'vi']) {
 		const date = /^updatedDate:\s*["']?([\d-]+)/m.exec(fm)?.[1] ?? /^date:\s*["']?([\d-]+)/m.exec(fm)?.[1];
 		const path = `/${lang}/blog/${file.replace(/\.mdx?$/, '')}/`;
 		if (date) postDates.set(path, new Date(date).toISOString());
-		if (/^canonicalTo:/m.test(fm)) nonCanonical.add(path);
+		if (/^(canonicalTo:|unlisted:\s*true)/m.test(fm)) nonCanonical.add(path);
 	}
 }
 
