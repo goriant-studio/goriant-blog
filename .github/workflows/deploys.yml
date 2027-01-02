@@ -116,3 +116,9 @@ jobs:
           else
             node scripts/publish-posts.mjs
           fi
+
+      - name: Submit sitemap to Google Search Console & IndexNow
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
+        run: node scripts/submit-search-engines.mjs

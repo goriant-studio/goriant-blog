@@ -21,7 +21,7 @@ const { n, total, posts, otherHas } = Astro.props;
 <BaseLayout
   lang="en"
   title={`${t.blog.title} – ${t.blog.page(n)}`}
-  description={t.blog.intro}
+  description={`${t.blog.intro} (${t.blog.page(n)})`}
   alternates={{ vi: otherHas ? blogPageUrl("vi", n) : null }}
   fallbackPath="/blog"
 >
